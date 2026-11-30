@@ -1,0 +1,9 @@
+{
+  "name": "qudes-agent-grok",
+  "private": true,
+  "description": "Grok Build, unmodified, for the app's Assistant panel: installed only when the user asks (Agents and accounts), with npm ci --ignore-scripts; see backend/services/assistant/agents.py",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@xai-official/grok": "1.0.89"
+  }
+}

@@ -1,0 +1,99 @@
+{
+ "model": {
+  "build_sim": "q3d",
+  "project_name": "jjtest",
+  "project_dir": "",
+  "aedt_version": "",
+  "non_graphical": true,
+  "gds_file": "",
+  "top_cell": "TOP",
+  "ground_as_metal": true,
+  "junction_layer": 11,
+  "substrate_material": "silicon",
+  "substrate_props_edited": false,
+  "substrate_permittivity": 11.45,
+  "substrate_loss_tangent": 1e-07,
+  "substrate_conductivity": 0,
+  "substrate_mass_density": 2330,
+  "substrate_thermal_conductivity": 148,
+  "substrate_thickness": 430,
+  "vacuum_above": 500,
+  "vacuum_below": 500,
+  "margin_x": 0,
+  "margin_y": 0,
+  "layers": [
+   {
+    "key": "1",
+    "layer": 1,
+    "include": true,
+    "name": "metal_L1",
+    "model": "solid",
+    "elevation": 0,
+    "thickness": 150,
+    "material": "pec"
+   }
+  ],
+  "mesh_auto": true,
+  "mesh_n_across": 3,
+  "mesh_share": 10,
+  "mesh_min_len": 0.5,
+  "mesh_band": 50,
+  "junctions": [
+   {
+    "key": "Q1/rect_jj",
+    "lj": "10nH",
+    "cj": "0fF",
+    "rj": "",
+    "direction": "auto"
+   }
+  ],
+  "substrate_aedt_material": "cryo_silicon"
+ },
+ "maxwell": {
+  "enabled": false
+ },
+ "q3d": {
+  "design_name": "Q3D",
+  "box_boundary": "grounded",
+  "setup_name": "Setup1",
+  "adaptive_freq": 5,
+  "max_passes": 3,
+  "min_passes": 1,
+  "min_converged": 1,
+  "percent_refinement": 30,
+  "percent_error": 1,
+  "solution_order": "High",
+  "auto_increase_order": false,
+  "solve_cg": true,
+  "solve_ac_rl": false,
+  "solve_dc_rl": false,
+  "auto_nets": true,
+  "ground_net": "",
+  "cap_units": "fF",
+  "export_matrix": true,
+  "enabled": true
+ },
+ "drivenmodal": {
+  "enabled": false
+ },
+ "eigenmode": {
+  "design_name": "HFSS_Eigenmode",
+  "box_boundary": "perfect_e",
+  "setup_name": "Setup1",
+  "min_freq": 2,
+  "n_modes": 1,
+  "max_passes": 2,
+  "min_passes": 1,
+  "min_converged": 1,
+  "percent_refinement": 30,
+  "max_delta_freq": 0.1,
+  "basis_order": "1",
+  "converge_real_freq": false,
+  "mesh_metal": null,
+  "mesh_substrate": null,
+  "run_epr": false,
+  "cos_trunc": 8,
+  "fock_trunc": 7,
+  "enabled": false
+ }
+}

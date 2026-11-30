@@ -1,0 +1,18 @@
+{
+  "name": "QuDeS",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.13-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+  },
+  "hostRequirements": { "cpus": 4, "memory": "16gb", "storage": "64gb" },
+  "containerEnv": {
+    "QUDES_CODESPACES": "1"
+  },
+  "forwardPorts": [5174, 8767],
+  "portsAttributes": {
+    "5174": { "label": "QuDeS app", "onAutoForward": "openBrowser", "visibility": "private" },
+    "8767": { "label": "QuDeS backend", "onAutoForward": "silent", "visibility": "private" }
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "bash .devcontainer/start.sh"
+}

@@ -1,0 +1,75 @@
+/* The Modules page: the list of modules down the left, the open one filling the rest of the page. */
+.modules-shell {
+  display: flex;
+  gap: 1rem;
+  height: 100%;
+  min-height: 0;
+}
+
+.modules-subtabs {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: 11.5rem;
+  padding-right: 0.75rem;
+  border-right: 1px solid var(--color-border);
+  overflow-y: auto;
+}
+
+.modules-subtab {
+  padding: 0.5rem 0.7rem;
+  border-left: 2px solid transparent;
+  border-radius: 0 6px 6px 0;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.modules-subtab:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.modules-subtab.active {
+  color: var(--color-accent);
+  border-left-color: var(--color-accent);
+  background: var(--color-surface-hover);
+  font-weight: 600;
+}
+
+.modules-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* A narrow window: the list goes back across the top. */
+@media (max-width: 900px) {
+  .modules-shell {
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .modules-subtabs {
+    flex-direction: row;
+    width: auto;
+    padding-right: 0;
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+    overflow-x: auto;
+  }
+
+  .modules-subtab {
+    border-left: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    white-space: nowrap;
+  }
+
+  .modules-subtab.active {
+    border-bottom-color: var(--color-accent);
+    background: none;
+  }
+}

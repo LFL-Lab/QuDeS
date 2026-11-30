@@ -1,0 +1,322 @@
+/* Surface styles: how much color and depth the app's chrome carries (appearance.js STYLES, the data-style attribute on
+   <html>). Flat is the plain look; Soft and Vivid add depth on top of whichever color scheme and light or dark mode is
+   active, so every scheme gets them.
+
+   The rules follow what polished tools do. Color goes to the chrome around the work (the sidebar, the active page, the
+   primary action, the page background, empty states, Home) and the dense panels where the work happens stay calm.
+   Gradients run between a scheme's accent and a second, neighboring hue from its own story (Wafer violet to teal,
+   Cryostat copper to gold), mixed in OKLab so their middle never turns gray. Every gradient's stops are custom
+   properties (--sb-top, --btn-top, ...), so the contrast of the text on them can be measured at each stop; the high
+   contrast accessibility option takes the color out from behind text again. */
+
+/* ---------------------------------------------------------------- the second accent of each scheme */
+:root {
+  --color-accent-2: #0e7490;
+}
+:root[data-theme='dark'] {
+  --color-accent-2: #3aa0c4;
+}
+:root[data-palette='cryostat'] {
+  --color-accent-2: #a16207;
+}
+:root[data-palette='cryostat'][data-theme='dark'] {
+  --color-accent-2: #d4a12a;
+}
+:root[data-palette='safelight'] {
+  --color-accent-2: #b4470b;
+}
+:root[data-palette='safelight'][data-theme='dark'] {
+  --color-accent-2: #f59e0b;
+}
+:root[data-palette='phosphor'] {
+  --color-accent-2: #0f766e;
+}
+:root[data-palette='phosphor'][data-theme='dark'] {
+  --color-accent-2: #2dd4bf;
+}
+:root[data-palette='blueprint'] {
+  --color-accent-2: #1f6f9e;
+}
+:root[data-palette='blueprint'][data-theme='dark'] {
+  --color-accent-2: #f4a261;
+}
+:root[data-palette='wafer'] {
+  --color-accent-2: #0f766e;
+}
+:root[data-palette='wafer'][data-theme='dark'] {
+  --color-accent-2: #2dd4bf;
+}
+:root[data-palette='millikelvin'] {
+  --color-accent-2: #3b5bdb;
+}
+:root[data-palette='millikelvin'][data-theme='dark'] {
+  --color-accent-2: #8fb4ff;
+}
+
+/* ---------------------------------------------------------------- the deep band of Vivid's sidebar
+   Two dark colors per scheme, the same in light and dark mode (light text sits on them). They are chosen, not mixed
+   toward black, because a yellow accent mixed with black turns olive. */
+:root {
+  --deep-1: #1d2d78;
+  --deep-2: #0d4866;
+}
+:root[data-palette='cryostat'] {
+  --deep-1: #57290c;
+  --deep-2: #5a4108;
+}
+:root[data-palette='safelight'] {
+  --deep-1: #4a3300;
+  --deep-2: #5c2a07;
+}
+:root[data-palette='phosphor'] {
+  --deep-1: #0c3a21;
+  --deep-2: #0a3c37;
+}
+:root[data-palette='blueprint'] {
+  --deep-1: #0b2545;
+  --deep-2: #134a70;
+}
+:root[data-palette='wafer'] {
+  --deep-1: #34226f;
+  --deep-2: #0b4a4b;
+}
+:root[data-palette='millikelvin'] {
+  --deep-1: #083344;
+  --deep-2: #1f2a6e;
+}
+
+/* ---------------------------------------------------------------- the stops, per style (flat: plain surfaces) */
+:root,
+:root[data-palette] {
+  --accent-2-root: var(--color-accent-2); /* the scheme's second accent, for parts that redefine --color-accent-2 */
+  --accent-grad: linear-gradient(135deg in oklab, var(--color-accent), var(--color-accent-2));
+  --sb-top: var(--color-surface);
+  --sb-bottom: var(--color-surface);
+  --btn-top: var(--color-accent);
+  --btn-bottom: var(--color-accent);
+  --glow-1: transparent;
+  --glow-2: transparent;
+  --hero-wash: transparent;
+}
+
+:root[data-style='soft'],
+:root[data-style='soft'][data-palette] {
+  --sb-top: var(--color-surface);
+  --sb-bottom: color-mix(in oklab, var(--color-surface) 90%, var(--color-accent));
+  --btn-top: var(--color-accent);
+  --btn-bottom: color-mix(in oklab, var(--color-accent) 90%, black);
+  --glow-1: color-mix(in oklab, var(--color-accent) 16%, transparent);
+  --glow-2: color-mix(in oklab, var(--color-accent-2) 13%, transparent);
+  --hero-wash: color-mix(in oklab, var(--color-accent) 16%, transparent);
+}
+
+:root[data-style='vivid'],
+:root[data-style='vivid'][data-palette] {
+  --sb-top: var(--deep-1);
+  --sb-bottom: var(--deep-2);
+  --btn-top: var(--color-accent);
+  --btn-bottom: color-mix(in oklab, var(--color-accent) 55%, var(--color-accent-2));
+  --glow-1: color-mix(in oklab, var(--color-accent) 24%, transparent);
+  --glow-2: color-mix(in oklab, var(--color-accent-2) 20%, transparent);
+  --hero-wash: color-mix(in oklab, var(--color-accent) 26%, transparent);
+}
+
+/* Light mode: gentler glows, so muted text keeps 4.5:1 even where a glow is brightest. */
+:root[data-style='soft'][data-theme='light'] {
+  --glow-1: color-mix(in oklab, var(--color-accent) 8%, transparent);
+  --glow-2: color-mix(in oklab, var(--color-accent-2) 7%, transparent);
+}
+:root[data-style='vivid'][data-theme='light'] {
+  --glow-1: color-mix(in oklab, var(--color-accent) 11%, transparent);
+  --glow-2: color-mix(in oklab, var(--color-accent-2) 9%, transparent);
+}
+
+/* Dark mode: every scheme's accent is light there, so text on an accent (or danger) fill is a dark ink, not white.
+   White on these accents measured 1.4 to 3.0 : 1; the ink gives 7 : 1 or more. */
+:root[data-theme='dark'] {
+  --color-on-accent: #0b1019;
+}
+
+/* Light mode, every style: the active page's name a little darker than the accent, so it reads at 4.5 : 1 or more on its
+   tinted fill (the plain accent measured 4.0 to 4.4 : 1 in four schemes). */
+:root[data-theme='light'] .sidebar-link.active {
+  color: color-mix(in oklab, var(--color-accent) 78%, var(--color-text));
+}
+
+/* ---------------------------------------------------------------- Soft and Vivid */
+
+/* the page background: two faint glows of the scheme's colors, behind the panels (the panels stay solid) */
+:root[data-style]:not([data-style='flat']) .app-main {
+  background:
+    radial-gradient(1100px 520px at 8% -12%, var(--glow-1), transparent 70%),
+    radial-gradient(900px 480px at 100% -6%, var(--glow-2), transparent 70%),
+    var(--color-bg);
+}
+
+/* the sidebar: a slight tint toward the bottom (Soft), the scheme's two hues (Vivid) */
+:root[data-style]:not([data-style='flat']) .sidebar {
+  background: linear-gradient(180deg in oklab, var(--sb-top), var(--sb-bottom));
+}
+
+/* the active page: a fill that fades out to the right, and the edge bar in the scheme's gradient */
+:root[data-style]:not([data-style='flat']) .sidebar-link.active {
+  background: linear-gradient(90deg in oklab, var(--color-accent-soft), color-mix(in oklab, var(--color-accent-soft) 35%, transparent));
+}
+
+:root[data-style]:not([data-style='flat']) .sidebar-link.active::before {
+  background: linear-gradient(180deg in oklab, var(--color-accent), var(--color-accent-2));
+}
+
+/* the primary action: lit from above, with a soft glow of its own color */
+:root[data-style]:not([data-style='flat']) .btn-primary:not(.btn-danger) {
+  background: linear-gradient(180deg in oklab, var(--btn-top), var(--btn-bottom));
+  border-color: color-mix(in oklab, var(--btn-bottom) 85%, black);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 1px 2px color-mix(in oklab, var(--color-accent) 30%, transparent),
+    0 4px 12px -4px color-mix(in oklab, var(--color-accent) 50%, transparent);
+}
+
+:root[data-style]:not([data-style='flat']) .btn-primary:not(.btn-danger):hover:not(:disabled) {
+  background: linear-gradient(180deg in oklab, var(--color-accent-hover), var(--color-accent-hover));
+}
+
+:root[data-style]:not([data-style='flat']) .btn-primary:disabled {
+  box-shadow: none;
+}
+
+/* raised panels: a hairline highlight on their top edge, and a little lift in light mode */
+:root[data-style]:not([data-style='flat']) :is(.cap-panel, .layout-side, .layout-library, .shortcut-card, .empty-state, .cmdk) {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), var(--shadow-xs);
+}
+
+:root[data-style]:not([data-style='flat'])[data-theme='light'] :is(.cap-panel, .layout-side, .layout-library, .shortcut-card) {
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 1px 3px rgb(16 24 40 / 0.04);
+}
+
+/* empty states: the icon in the scheme's gradient */
+:root[data-style]:not([data-style='flat']) .empty-state-icon {
+  background: var(--accent-grad);
+  color: var(--color-on-accent);
+}
+
+/* Home: the welcome card washed with the scheme's color, the shortcut cards light up on hover */
+:root[data-style]:not([data-style='flat']) .home-hero {
+  background:
+    radial-gradient(700px 260px at 0% 0%, var(--hero-wash), transparent 75%),
+    radial-gradient(600px 260px at 100% 100%, color-mix(in oklab, var(--color-accent-2) 10%, transparent), transparent 75%),
+    var(--color-surface);
+}
+
+:root[data-style]:not([data-style='flat']) .shortcut-card {
+  transition: border-color var(--dur-mid) var(--ease-out), box-shadow var(--dur-mid) var(--ease-out), transform var(--dur-mid) var(--ease-out);
+}
+
+:root[data-style]:not([data-style='flat']) .shortcut-card:hover {
+  border-color: color-mix(in oklab, var(--color-accent) 45%, var(--color-border));
+  box-shadow: 0 6px 20px -8px color-mix(in oklab, var(--color-accent) 45%, transparent), var(--shadow-xs);
+  transform: translateY(-1px);
+}
+
+/* ---------------------------------------------------------------- Vivid only */
+
+/* the sidebar is a deep band in the scheme's two hues: its colors are redefined inside its own parts (not the whole
+   nav, which also holds the dialogs its tools open), so its links, search, tools and active page follow without rules
+   of their own */
+:root[data-style='vivid'] .sidebar {
+  border-right-color: transparent;
+}
+
+:root[data-style='vivid'] .sidebar > :is(.sidebar-brand, .sidebar-search, .sidebar-list, .sidebar-footer) {
+  --color-surface: rgb(255 255 255 / 0.06);
+  --color-surface-hover: rgb(255 255 255 / 0.1);
+  --color-fill: rgb(255 255 255 / 0.07);
+  --color-fill-hover: rgb(255 255 255 / 0.12);
+  --color-border: rgb(255 255 255 / 0.14);
+  --color-border-strong: rgb(255 255 255 / 0.28);
+  --color-text: #ffffff;
+  --color-text-muted: rgb(255 255 255 / 0.74);
+  --color-accent: color-mix(in oklab, var(--accent-2-root) 45%, white);
+  --color-accent-2: color-mix(in oklab, var(--accent-2-root) 30%, white);
+  --color-accent-soft: rgb(255 255 255 / 0.15);
+  --color-focus: rgb(255 255 255 / 0.7);
+  --color-on-accent: #0b1019; /* the accent above is light in both modes */
+  color: var(--color-text);
+}
+
+:root[data-style='vivid']:not([data-style='flat']) .sidebar-link.active {
+  color: #ffffff;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.04));
+}
+
+:root[data-style='vivid'] .sidebar-heading {
+  color: rgb(255 255 255 / 0.62);
+  opacity: 1;
+}
+
+:root[data-style='vivid'] .home-fullname {
+  color: var(--color-text);
+}
+
+:root[data-style='vivid'] .shortcut-icon {
+  color: var(--color-accent);
+}
+
+/* a selected control (the accent fill with the on-accent ink) keeps both when the pointer is over it. The page rules give every
+   button a surface-colored hover, and that fill would sit behind the light ink. The selector is deliberately specific so it
+   wins over those rules whatever the stylesheet order, in every style and mode. */
+:root :is(.btn, .gf-btn, .gf-tabs button, .lc-tool, .builder-tool, .layout-tool, .sch-engines .sch-tab):is(.active, .on, .primary):not(.mesh-cut-btn, .bc-smart-kinds *):hover:not(:disabled) {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+  color: var(--color-on-accent);
+}
+
+/* ---------------------------------------------------------------- accessibility */
+
+/* high contrast: no color behind text, in every style. The selectors repeat the style's own, plus one more attribute, so
+   they win over the Soft and Vivid rules above whatever the order. */
+:root[data-a11y-contrast][data-style] .sidebar {
+  background: var(--color-surface);
+}
+
+:root[data-a11y-contrast][data-style] .app-main {
+  background: var(--color-bg);
+}
+
+:root[data-a11y-contrast][data-style] .sidebar-link.active {
+  background: var(--color-accent-soft);
+}
+
+:root[data-a11y-contrast][data-style] .home-hero {
+  background: var(--color-surface);
+}
+
+/* Vivid's white text on the deep band goes back to the normal colors on the plain surface */
+:root[data-a11y-contrast][data-style='vivid'] .sidebar > :is(.sidebar-brand, .sidebar-search, .sidebar-list, .sidebar-footer) {
+  --color-surface: inherit;
+  --color-surface-hover: inherit;
+  --color-fill: inherit;
+  --color-fill-hover: inherit;
+  --color-border: inherit;
+  --color-border-strong: inherit;
+  --color-text: inherit;
+  --color-text-muted: inherit;
+  --color-accent: inherit;
+  --color-accent-2: inherit;
+  --color-accent-soft: inherit;
+  --color-focus: inherit;
+  --color-on-accent: inherit;
+}
+
+:root[data-a11y-contrast][data-style='vivid'] .sidebar-link.active {
+  color: var(--color-accent);
+}
+
+:root[data-a11y-contrast][data-style='vivid'] .sidebar-heading {
+  color: var(--color-text-muted);
+}
+
+/* reduce motion: no lift on hover */
+:root[data-a11y-motion] .shortcut-card:hover {
+  transform: none;
+}

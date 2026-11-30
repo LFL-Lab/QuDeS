@@ -1,0 +1,9 @@
+{
+  "name": "qudes-agent-gemini",
+  "private": true,
+  "description": "Gemini CLI, unmodified, for the app's Assistant panel: installed only when the user asks (Agents and accounts), with npm ci --ignore-scripts; see backend/services/assistant/agents.py",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@google/gemini-cli": "0.70.0"
+  }
+}

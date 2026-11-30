@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=QuDeS
+GenericName=Superconducting circuit design and simulation
+Comment=Design superconducting quantum chips and simulate them with Palace and Ansys
+Exec=@PREFIX@/bin/qudes
+Icon=qudes
+Terminal=false
+Categories=Science;Physics;Engineering;
+Keywords=quantum;superconducting;Palace;Qiskit Metal;GDS;
+StartupNotify=true
+StartupWMClass=Tk

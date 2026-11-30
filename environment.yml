@@ -1,0 +1,22 @@
+# A conda (or mamba) environment for running QuDeS from a source checkout. conda provides Python, pip, git and
+# Node.js; pip then installs the app's Python packages at the exact versions of uv.lock (requirements/app.txt, written
+# by packaging/export_requirements.py), so a conda install runs the same versions as the uv one. From the repository
+# root:
+#
+#   conda env create -f environment.yml
+#   conda activate qudes
+#   pip install --no-deps --ignore-requires-python -r requirements/app.txt
+#   python launcher/launcher.py --use-this-python --setup
+#
+# pip runs as its own step because it needs two options that cannot be given inside this file: --no-deps (the
+# requirements file is the whole locked set, installed as it is, as uv does) and --ignore-requires-python (one pinned
+# package, pyEPR, still declares Python below 3.13 although the app runs it on 3.13).
+name: qudes
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13
+  - pip
+  - git
+  # The web app needs Node.js 20.19+ or 22.12+ (21 and 22.0 to 22.11 are too old); the Claude Code assistant needs 22 or newer.
+  - nodejs=22

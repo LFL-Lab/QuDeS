@@ -1,0 +1,137 @@
+/* Panels of the Modules page's pages (LOM, Transmon design, Coherence): cap-panel sections, rows of fields, results. */
+.cap-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.cap-panel h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.cap-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  font-size: var(--text-sm);
+}
+
+.cap-row label {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cap-row label.cap-choice {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px; /* clear of the field before it, so its focus ring does not touch it */
+  padding-bottom: 0.3rem;
+}
+
+.cap-hint,
+.cap-meta,
+.cap-error {
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.cap-error {
+  color: var(--color-danger);
+}
+
+.cap-result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cap-result.stale .sim-table-scroll {
+  opacity: 0.55;
+}
+
+.cap-matrix td,
+.cap-matrix th {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cap-matrix td.diag {
+  font-weight: 600;
+}
+
+.cap-matrix tr.picked th {
+  color: var(--color-accent);
+}
+
+.cap-assumptions {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: var(--text-xs);
+}
+
+.cap-lom {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+}
+
+.cap-lom h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.cap-lom-table td {
+  padding: 2px 4px;
+}
+
+.cap-lom-table .sim-input {
+  min-width: 3.5rem;
+  width: 100%;
+}
+
+/* Net and kind selects: wide enough for a net name, never wider than the panel; the numbers stay narrow. */
+.cap-lom-table select.sim-input {
+  min-width: 4.5rem;
+  max-width: 11rem;
+}
+
+.cap-lom-table .sim-input.lp-short {
+  min-width: 3.2rem;
+  width: 4rem;
+}
+
+.cap-lom-table th {
+  white-space: nowrap;
+}
+
+.cap-lom {
+  min-width: 0;
+}
+
+/* QCap (QcapStatus.jsx): the model / dataset download line, and the network's own warnings */
+.qcap-download .btn {
+  margin-left: 4px;
+}
+
+.cap-warnings {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--color-warning, var(--color-text-muted));
+}

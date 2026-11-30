@@ -1,0 +1,48 @@
+.meshviewer {
+  --mesh-bg: #f2f4f7;
+  --mesh-edge: #44505e;
+  position: relative;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--mesh-bg);
+}
+
+:root[data-theme='dark'] .meshviewer {
+  --mesh-bg: #101216;
+  --mesh-edge: #9aa6b4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .meshviewer {
+    --mesh-bg: #101216;
+    --mesh-edge: #9aa6b4;
+  }
+}
+
+.meshviewer canvas {
+  display: block;
+  cursor: grab;
+  touch-action: none; /* a drag on a touch screen or pen rotates / pans instead of scrolling the page */
+}
+
+.meshviewer canvas:active {
+  cursor: grabbing;
+}
+
+.meshviewer-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.meshviewer-hint {
+  position: absolute;
+  left: 0.6rem;
+  bottom: 0.4rem;
+  font-size: var(--text-xs);
+  pointer-events: none;
+}

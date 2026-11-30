@@ -1,0 +1,233 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`harmonic-balance panel > setup, results, sweep and download 1`] = `
+{
+  "charts": [
+    "{"series":[{"id":"0-0","label":"S11","color":"#2f6fed","x":[4.7,4.75,4.8],"y":[0.863598306747484,6.884198220027108,10.406023401140732]},{"id":"0-1","label":"S12","color":"#d64545","x":[4.7,4.75,4.8],"y":[-13.979400086720375,-7.958800173440752,-4.4369749923271256]},{"id":"1-0","label":"S21","color":"#2f9e57","x":[4.7,4.75,4.8],"y":[-8.860566476931632,-2.839966563652009,0.6818586174616154]},{"id":"1-1","label":"S22","color":"#e0a31c","x":[4.7,4.75,4.8],"y":[8.068580295188175,14.089180208467798,17.611005389581425]}],"xLabel":"Signal frequency (GHz)","yLabel":"|S| (dB)","xFormat":"1.2346"}",
+    "{"series":[{"id":"qe0-0","label":"QE S11","color":"#2f6fed","x":[4.7,4.75,4.8],"y":[1,1,0.99]},{"id":"qe0-1","label":"QE S12","color":"#d64545","x":[4.7,4.75,4.8],"y":[0.5,0.5,0.5]},{"id":"qe1-0","label":"QE S21","color":"#2f9e57","x":[4.7,4.75,4.8],"y":[0.4,0.4,0.4]},{"id":"qe1-1","label":"QE S22","color":"#e0a31c","x":[4.7,4.75,4.8],"y":[1,0.98,1]}],"xLabel":"Signal frequency (GHz)","yLabel":"QE / ideal","xFormat":"1.2346"}",
+    "{"series":[{"id":"cm0","label":"CM port 1","color":"#8a5cf5","x":[4.7,4.75,4.8],"y":[1,1,1]},{"id":"cm1","label":"CM port 2","color":"#14a3b8","x":[4.7,4.75,4.8],"y":[1,0.99,1]}],"xLabel":"Signal frequency (GHz)","yLabel":"CM","xFormat":"1.2346"}",
+    "{"series":[{"id":"0-0","label":"S11","color":"#2f6fed","x":[4.7,4.75,4.8],"y":[5.194428907734806,5.194428907734806,5.194428907734806]},{"id":"0-1","label":"S12","color":"#d64545","x":[4.7,4.75,4.8],"y":[0,0,0]},{"id":"1-0","label":"S21","color":"#2f9e57","x":[4.7,4.75,4.8],"y":[-33.69006752597979,-33.69006752597979,-33.69006752597979]},{"id":"1-1","label":"S22","color":"#e0a31c","x":[4.7,4.75,4.8],"y":[9.090276920822323,9.090276920822323,9.090276920822324]}],"xLabel":"Signal frequency (GHz)","yLabel":"Phase (°)","xFormat":"1.2346"}",
+    "{"series":[{"id":"qe0-0","label":"QE S11","color":"#2f6fed","x":[4.7,4.75,4.8],"y":[1,1,0.99]},{"id":"qe0-1","label":"QE S12","color":"#d64545","x":[4.7,4.75,4.8],"y":[0.5,0.5,0.5]},{"id":"qe1-0","label":"QE S21","color":"#2f9e57","x":[4.7,4.75,4.8],"y":[0.4,0.4,0.4]},{"id":"qe1-1","label":"QE S22","color":"#e0a31c","x":[4.7,4.75,4.8],"y":[1,0.98,1]}],"xLabel":"Signal frequency (GHz)","yLabel":"QE / ideal","xFormat":"1.2346"}",
+    "{"series":[{"id":"cm0","label":"CM port 1","color":"#8a5cf5","x":[4.7,4.75,4.8],"y":[1,1,1]},{"id":"cm1","label":"CM port 2","color":"#14a3b8","x":[4.7,4.75,4.8],"y":[1,0.99,1]}],"xLabel":"Signal frequency (GHz)","yLabel":"CM","xFormat":"1.2346"}",
+    "{"series":[{"id":"0-0","label":"S11","color":"#2f6fed","x":[4.7,4.75,4.8],"y":[0,0,0]},{"id":"0-1","label":"S12","color":"#d64545","x":[4.7,4.75,4.8],"y":[0,0,0]},{"id":"1-0","label":"S21","color":"#2f9e57","x":[4.7,4.75,4.8],"y":[0,0,0]},{"id":"1-1","label":"S22","color":"#e0a31c","x":[4.7,4.75,4.8],"y":[0,0,0]}],"xLabel":"Signal frequency (GHz)","yLabel":"Phase (°)","xFormat":"1.2346"}",
+    "{"series":[{"id":"qe0-0","label":"QE S11","color":"#2f6fed","x":[4.7,4.75,4.8],"y":[1,1,0.99]},{"id":"qe0-1","label":"QE S12","color":"#d64545","x":[4.7,4.75,4.8],"y":[0.5,0.5,0.5]},{"id":"qe1-0","label":"QE S21","color":"#2f9e57","x":[4.7,4.75,4.8],"y":[0.4,0.4,0.4]},{"id":"qe1-1","label":"QE S22","color":"#e0a31c","x":[4.7,4.75,4.8],"y":[1,0.98,1]}],"xLabel":"Signal frequency (GHz)","yLabel":"QE / ideal","xFormat":"1.2346"}",
+    "{"series":[{"id":"cm0","label":"CM port 1","color":"#8a5cf5","x":[4.7,4.75,4.8],"y":[1,1,1]},{"id":"cm1","label":"CM port 2","color":"#14a3b8","x":[4.7,4.75,4.8],"y":[1,0.99,1]}],"xLabel":"Signal frequency (GHz)","yLabel":"CM","xFormat":"1.2346"}",
+    "{"series":[{"id":"0-0","label":"S11","color":"#2f6fed","x":[4.7,4.75,4.8],"y":[0,0,0]},{"id":"0-1","label":"S12","color":"#d64545","x":[4.7,4.75,4.8],"y":[0,0,0]},{"id":"1-0","label":"S21","color":"#2f9e57","x":[4.7,4.75,4.8],"y":[0,0,0]},{"id":"1-1","label":"S22","color":"#e0a31c","x":[4.7,4.75,4.8],"y":[0,0,0]}],"xLabel":"Signal frequency (GHz)","yLabel":"Phase (°)","xFormat":"1.2346"}",
+    "{"series":[{"id":"qe0-0","label":"QE S11","color":"#2f6fed","x":[4.7,4.75,4.8],"y":[1,1,0.99]},{"id":"qe0-1","label":"QE S12","color":"#d64545","x":[4.7,4.75,4.8],"y":[0.5,0.5,0.5]},{"id":"qe1-0","label":"QE S21","color":"#2f9e57","x":[4.7,4.75,4.8],"y":[0.4,0.4,0.4]},{"id":"qe1-1","label":"QE S22","color":"#e0a31c","x":[4.7,4.75,4.8],"y":[1,0.98,1]}],"xLabel":"Signal frequency (GHz)","yLabel":"QE / ideal","xFormat":"1.2346"}",
+    "{"series":[{"id":"cm0","label":"CM port 1","color":"#8a5cf5","x":[4.7,4.75,4.8],"y":[1,1,1]},{"id":"cm1","label":"CM port 2","color":"#14a3b8","x":[4.7,4.75,4.8],"y":[1,0.99,1]}],"xLabel":"Signal frequency (GHz)","yLabel":"CM","xFormat":"1.2346"}",
+    "{"series":[{"id":"0-0","label":"S11","color":"#2f6fed","x":[4.7,4.75,4.8],"y":[0,0,0]},{"id":"0-1","label":"S12","color":"#d64545","x":[4.7,4.75,4.8],"y":[0,0,0]},{"id":"1-0","label":"S21","color":"#2f9e57","x":[4.7,4.75,4.8],"y":[0,0,0]},{"id":"1-1","label":"S22","color":"#e0a31c","x":[4.7,4.75,4.8],"y":[0,0,0]}],"xLabel":"Signal frequency (GHz)","yLabel":"Phase (°)","xFormat":"1.2346"}",
+    "{"series":[{"id":"qe0-0","label":"QE S11","color":"#2f6fed","x":[4.7,4.75,4.8],"y":[1,1,0.99]},{"id":"qe0-1","label":"QE S12","color":"#d64545","x":[4.7,4.75,4.8],"y":[0.5,0.5,0.5]},{"id":"qe1-0","label":"QE S21","color":"#2f9e57","x":[4.7,4.75,4.8],"y":[0.4,0.4,0.4]},{"id":"qe1-1","label":"QE S22","color":"#e0a31c","x":[4.7,4.75,4.8],"y":[1,0.98,1]}],"xLabel":"Signal frequency (GHz)","yLabel":"QE / ideal","xFormat":"1.2346"}",
+    "{"series":[{"id":"cm0","label":"CM port 1","color":"#8a5cf5","x":[4.7,4.75,4.8],"y":[1,1,1]},{"id":"cm1","label":"CM port 2","color":"#14a3b8","x":[4.7,4.75,4.8],"y":[1,0.99,1]}],"xLabel":"Signal frequency (GHz)","yLabel":"CM","xFormat":"1.2346"}",
+    "{"series":[{"id":"gain","label":"S11 (dB)","color":"#2f6fed","x":[-135,-130],"y":[0.8278537031645015,13.066394410242614]}],"xLabel":"Pump power (dBm)","yLabel":"|S| (dB)","xFormat":"1.2346"}",
+    "{"series":[{"id":"J1","label":"J1 (rad)","color":"#2f6fed","x":[-135,-130],"y":[0.05,0.14]},{"id":"J2","label":"J2 (rad)","color":"#d64545","x":[-135,-130],"y":[0.1,0.2]}],"xLabel":"Pump power (dBm)","yLabel":"Pump phase across the junction (rad)","xFormat":"1.2346"}",
+    "{"series":[{"id":"0-0","label":"S11","color":"#2f6fed","x":[4.7,4.75,4.8],"y":[0,0,0]},{"id":"0-1","label":"S12","color":"#d64545","x":[4.7,4.75,4.8],"y":[0,0,0]},{"id":"1-0","label":"S21","color":"#2f9e57","x":[4.7,4.75,4.8],"y":[0,0,0]},{"id":"1-1","label":"S22","color":"#e0a31c","x":[4.7,4.75,4.8],"y":[0,0,0]}],"xLabel":"Signal frequency (GHz)","yLabel":"Phase (°)","xFormat":"1.2346"}",
+    "{"series":[{"id":"qe0-0","label":"QE S11","color":"#2f6fed","x":[4.7,4.75,4.8],"y":[1,1,0.99]},{"id":"qe0-1","label":"QE S12","color":"#d64545","x":[4.7,4.75,4.8],"y":[0.5,0.5,0.5]},{"id":"qe1-0","label":"QE S21","color":"#2f9e57","x":[4.7,4.75,4.8],"y":[0.4,0.4,0.4]},{"id":"qe1-1","label":"QE S22","color":"#e0a31c","x":[4.7,4.75,4.8],"y":[1,0.98,1]}],"xLabel":"Signal frequency (GHz)","yLabel":"QE / ideal","xFormat":"1.2346"}",
+    "{"series":[{"id":"cm0","label":"CM port 1","color":"#8a5cf5","x":[4.7,4.75,4.8],"y":[1,1,1]},{"id":"cm1","label":"CM port 2","color":"#14a3b8","x":[4.7,4.75,4.8],"y":[1,0.99,1]}],"xLabel":"Signal frequency (GHz)","yLabel":"CM","xFormat":"1.2346"}",
+    "{"series":[{"id":"gain","label":"S22 (dB)","color":"#2f6fed","x":[-135,-130],"y":[6.283889300503116,9.661417327390325]}],"xLabel":"Pump power (dBm)","yLabel":"|S| (dB)","xFormat":"1.2346"}",
+    "{"series":[{"id":"J1","label":"J1 (rad)","color":"#2f6fed","x":[-135,-130],"y":[0.05,0.14]},{"id":"J2","label":"J2 (rad)","color":"#d64545","x":[-135,-130],"y":[0.1,0.2]}],"xLabel":"Pump power (dBm)","yLabel":"Pump phase across the junction (rad)","xFormat":"1.2346"}",
+  ],
+  "edits": [
+    [
+      {
+        "components": [
+          {
+            "id": "P1",
+            "mirror": false,
+            "params": {
+              "num": "1",
+              "z0": "50",
+            },
+            "rotation": 0,
+            "type": "port",
+            "x": 0,
+            "y": 0,
+          },
+          {
+            "id": "P2",
+            "mirror": false,
+            "params": {
+              "num": "2",
+              "z0": "25",
+            },
+            "rotation": 0,
+            "type": "port",
+            "x": 0,
+            "y": 0,
+          },
+        ],
+        "engine": "jc",
+        "hb": {
+          "dc": {
+            "current": "0",
+            "port": "1",
+          },
+          "mixing": "both",
+          "nmod": "6",
+          "npump": "12",
+          "pumps": [
+            {
+              "freq": "4.75",
+              "port": "1",
+              "power": "-127",
+            },
+            {
+              "freq": "7.3",
+              "port": "1",
+              "power": "",
+            },
+          ],
+          "signal": {
+            "points": "101",
+            "start": "4.5",
+            "stop": "5",
+          },
+        },
+        "name": "amp",
+        "wires": [],
+      },
+      {
+        "transient": false,
+      },
+    ],
+    [
+      {
+        "components": [
+          {
+            "id": "P1",
+            "mirror": false,
+            "params": {
+              "num": "1",
+              "z0": "50",
+            },
+            "rotation": 0,
+            "type": "port",
+            "x": 0,
+            "y": 0,
+          },
+          {
+            "id": "P2",
+            "mirror": false,
+            "params": {
+              "num": "2",
+              "z0": "25",
+            },
+            "rotation": 0,
+            "type": "port",
+            "x": 0,
+            "y": 0,
+          },
+        ],
+        "engine": "jc",
+        "hb": {
+          "dc": {
+            "current": "0",
+            "port": "2",
+          },
+          "mixing": "both",
+          "nmod": "6",
+          "npump": "12",
+          "pumps": [
+            {
+              "freq": "4.75",
+              "port": "1",
+              "power": "-127",
+            },
+            {
+              "freq": "7.3",
+              "port": "2",
+              "power": "",
+            },
+          ],
+          "signal": {
+            "points": "101",
+            "start": "4.5",
+            "stop": "5",
+          },
+        },
+        "name": "amp",
+        "wires": [],
+      },
+      {
+        "transient": false,
+      },
+    ],
+    [
+      {
+        "components": [
+          {
+            "id": "P1",
+            "mirror": false,
+            "params": {
+              "num": "1",
+              "z0": "50",
+            },
+            "rotation": 0,
+            "type": "port",
+            "x": 0,
+            "y": 0,
+          },
+          {
+            "id": "P2",
+            "mirror": false,
+            "params": {
+              "num": "2",
+              "z0": "25",
+            },
+            "rotation": 0,
+            "type": "port",
+            "x": 0,
+            "y": 0,
+          },
+        ],
+        "engine": "jc",
+        "hb": {
+          "dc": {
+            "current": "0",
+            "port": "1",
+          },
+          "mixing": "both",
+          "nmod": "6",
+          "npump": "12",
+          "pumps": [
+            {
+              "freq": "4.75",
+              "port": "1",
+              "power": "-100",
+            },
+            {
+              "freq": "7.3",
+              "port": "2",
+              "power": "",
+            },
+          ],
+          "signal": {
+            "points": "101",
+            "start": "4.5",
+            "stop": "5",
+          },
+        },
+        "name": "amp",
+        "wires": [],
+      },
+      {
+        "transient": true,
+      },
+    ],
+  ],
+  "file": "! amp: S-parameters from the QuDeS Schematic tab
+! Port impedances: P1=50, P2=25 (file reference: 50)
+! Ports: 1=P1, 2=P2
+# GHz S RI R 50
+4.7 1.100000000e+0 1.000000000e-1 3.000000000e-1 -2.000000000e-1 2.000000000e-1 0.000000000e+0 2.500000000e+0 4.000000000e-1
+4.75 2.200000000e+0 2.000000000e-1 6.000000000e-1 -4.000000000e-1 4.000000000e-1 0.000000000e+0 5.000000000e+0 8.000000000e-1
+4.8 3.300000000e+0 3.000000000e-1 9.000000000e-1 -6.000000000e-1 6.000000000e-1 0.000000000e+0 7.500000000e+0 1.200000000e+0
+",
+  "names": [
+    "amp.s2p",
+  ],
+  "setup": "<div class="hb" data-testid="hb-panel"><p class="muted hb-intro">Junctions are nonlinear here (Lj / cos φ). The pump tones are solved for by harmonic balance (JosephsonCircuits.jl) and the circuit is linearized around them: gain, frequency conversion, quantum efficiency and pump drive. The pump tones and the DC bias are currents driven into ports. <span>JosephsonCircuits 0.5.4.</span></p><section class="hb-setup" aria-label="Harmonic balance setup"><div class="hb-row"><h4>Signal</h4><label class="hb-field narrow"><span class="muted">From</span><span class="hb-field-input"><input class="sim-input" aria-label="Signal start" spellcheck="false" value="4.5"><span class="sim-unit">GHz</span></span></label><label class="hb-field narrow"><span class="muted">To</span><span class="hb-field-input"><input class="sim-input" aria-label="Signal stop" spellcheck="false" value="5"><span class="sim-unit">GHz</span></span></label><label class="hb-field narrow"><span class="muted">Points</span><span class="hb-field-input"><input class="sim-input" aria-label="Signal points" spellcheck="false" value="101"></span></label></div><div class="hb-pumps"><h4>Pump tones</h4><div class="hb-row"><span class="hb-tone">1</span><label class="hb-field narrow"><span class="muted">Frequency</span><span class="hb-field-input"><input class="sim-input" aria-label="Pump 1 frequency" spellcheck="false" value="4.75"><span class="sim-unit">GHz</span></span></label><label class="hb-field narrow"><span class="muted">Port</span><select class="sim-input" aria-label="Pump 1 port"><option value="1">1</option><option value="2">2</option></select></label><label class="hb-field narrow"><span class="muted">Power</span><span class="hb-field-input"><input class="sim-input" aria-label="Pump 1 power" spellcheck="false" value="-127"><span class="sim-unit">dBm</span></span></label><span class="muted hb-current">I = 0.00565 µA</span><button type="button" class="btn btn-small btn-icon" aria-label="Remove pump 1"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash lucide-trash-2" aria-hidden="true"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button></div><div class="hb-row"><span class="hb-tone">2</span><label class="hb-field narrow"><span class="muted">Frequency</span><span class="hb-field-input"><input class="sim-input" aria-label="Pump 2 frequency" spellcheck="false" value="7.3"><span class="sim-unit">GHz</span></span></label><label class="hb-field narrow"><span class="muted">Port</span><select class="sim-input" aria-label="Pump 2 port"><option value="1">1</option><option value="2">2</option></select></label><label class="hb-field narrow"><span class="muted">Power</span><span class="hb-field-input"><input class="sim-input" aria-label="Pump 2 power" spellcheck="false" value=""><span class="sim-unit">dBm</span></span></label><span class="muted hb-current"></span><button type="button" class="btn btn-small btn-icon" aria-label="Remove pump 2"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash lucide-trash-2" aria-hidden="true"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button></div></div><div class="hb-row"><h4>Mixing</h4><label class="hb-field wide"><span class="muted">Processes</span><select class="sim-input" aria-label="Mixing"><option value="four">Four-wave mixing (Kerr: JPA, TWPA)</option><option value="both">Three- and four-wave mixing, with DC (SNAIL, DC-biased)</option></select></label><label class="hb-field narrow"><span class="muted">DC port</span><select class="sim-input" aria-label="DC bias port"><option value="1">1</option><option value="2">2</option></select></label><label class="hb-field narrow"><span class="muted">DC bias</span><span class="hb-field-input"><input class="sim-input" aria-label="DC bias current" spellcheck="false" value="0"><span class="sim-unit">µA</span></span></label></div><div class="hb-row"><h4>Accuracy</h4><label class="hb-field narrow"><span class="muted">Pump harmonics</span><span class="hb-field-input"><input class="sim-input" aria-label="Pump harmonics" spellcheck="false" value="12"></span></label><label class="hb-field narrow"><span class="muted">Signal harmonics</span><span class="hb-field-input"><input class="sim-input" aria-label="Signal harmonics" spellcheck="false" value="6"></span></label><span class="muted hb-hint">more harmonics: slower, closer to the exact solution</span></div><div class="hb-actions"><button type="button" class="btn btn-primary"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg> Run harmonic balance</button><span class="save-sim-button"><button type="button" class="btn btn-small" title="Keep this run for good under its design: whole, or its key results only"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg> Save simulation results</button></span></div></section><section class="hb-sweep" aria-label="Pump power sweep"><h4>Pump power sweep</h4><p class="muted">The S-parameters at one signal frequency while one pump tone's power is swept: where the gain peaks and where it compresses.</p><div class="hb-row"><label class="hb-field narrow"><span class="muted">From</span><span class="hb-field-input"><input class="sim-input" aria-label="Sweep start power" spellcheck="false" value="-135"><span class="sim-unit">dBm</span></span></label><label class="hb-field narrow"><span class="muted">To</span><span class="hb-field-input"><input class="sim-input" aria-label="Sweep stop power" spellcheck="false" value="-115"><span class="sim-unit">dBm</span></span></label><label class="hb-field narrow"><span class="muted">Points</span><span class="hb-field-input"><input class="sim-input" aria-label="Power sweep points" spellcheck="false" value="21"></span></label><label class="hb-field narrow"><span class="muted">Signal at</span><span class="hb-field-input"><input class="sim-input" aria-label="Sweep signal frequency" spellcheck="false" value=""><span class="sim-unit">GHz</span></span></label><label class="hb-field narrow"><span class="muted">Tone</span><select class="sim-input" aria-label="Pump tone to sweep"><option value="1">1</option><option value="2">2</option></select></label><button type="button" class="btn btn-small"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg> Sweep power</button></div><p class="muted">Leave "Signal at" empty to use the middle of the signal sweep.</p></section></div>",
+  "solved": "<div class="hb" data-testid="hb-panel"><p class="muted hb-intro">Junctions are nonlinear here (Lj / cos φ). The pump tones are solved for by harmonic balance (JosephsonCircuits.jl) and the circuit is linearized around them: gain, frequency conversion, quantum efficiency and pump drive. The pump tones and the DC bias are currents driven into ports. <span>JosephsonCircuits 0.5.4.</span></p><section class="hb-setup" aria-label="Harmonic balance setup"><div class="hb-row"><h4>Signal</h4><label class="hb-field narrow"><span class="muted">From</span><span class="hb-field-input"><input class="sim-input" aria-label="Signal start" spellcheck="false" value="4.5"><span class="sim-unit">GHz</span></span></label><label class="hb-field narrow"><span class="muted">To</span><span class="hb-field-input"><input class="sim-input" aria-label="Signal stop" spellcheck="false" value="5"><span class="sim-unit">GHz</span></span></label><label class="hb-field narrow"><span class="muted">Points</span><span class="hb-field-input"><input class="sim-input" aria-label="Signal points" spellcheck="false" value="101"></span></label></div><div class="hb-pumps"><h4>Pump tones</h4><div class="hb-row"><span class="hb-tone">1</span><label class="hb-field narrow"><span class="muted">Frequency</span><span class="hb-field-input"><input class="sim-input" aria-label="Pump 1 frequency" spellcheck="false" value="4.75"><span class="sim-unit">GHz</span></span></label><label class="hb-field narrow"><span class="muted">Port</span><select class="sim-input" aria-label="Pump 1 port"><option value="1">1</option><option value="2">2</option></select></label><label class="hb-field narrow"><span class="muted">Power</span><span class="hb-field-input"><input class="sim-input" aria-label="Pump 1 power" spellcheck="false" value="-127"><span class="sim-unit">dBm</span></span></label><span class="muted hb-current">I = 0.00565 µA</span><button type="button" class="btn btn-small btn-icon" aria-label="Remove pump 1"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash lucide-trash-2" aria-hidden="true"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button></div><div class="hb-row"><span class="hb-tone">2</span><label class="hb-field narrow"><span class="muted">Frequency</span><span class="hb-field-input"><input class="sim-input" aria-label="Pump 2 frequency" spellcheck="false" value="7.3"><span class="sim-unit">GHz</span></span></label><label class="hb-field narrow"><span class="muted">Port</span><select class="sim-input" aria-label="Pump 2 port"><option value="1">1</option><option value="2">2</option></select></label><label class="hb-field narrow"><span class="muted">Power</span><span class="hb-field-input"><input class="sim-input" aria-label="Pump 2 power" spellcheck="false" value=""><span class="sim-unit">dBm</span></span></label><span class="muted hb-current"></span><button type="button" class="btn btn-small btn-icon" aria-label="Remove pump 2"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash lucide-trash-2" aria-hidden="true"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button></div></div><div class="hb-row"><h4>Mixing</h4><label class="hb-field wide"><span class="muted">Processes</span><select class="sim-input" aria-label="Mixing"><option value="four">Four-wave mixing (Kerr: JPA, TWPA)</option><option value="both">Three- and four-wave mixing, with DC (SNAIL, DC-biased)</option></select></label><label class="hb-field narrow"><span class="muted">DC port</span><select class="sim-input" aria-label="DC bias port"><option value="1">1</option><option value="2">2</option></select></label><label class="hb-field narrow"><span class="muted">DC bias</span><span class="hb-field-input"><input class="sim-input" aria-label="DC bias current" spellcheck="false" value="0"><span class="sim-unit">µA</span></span></label></div><div class="hb-row"><h4>Accuracy</h4><label class="hb-field narrow"><span class="muted">Pump harmonics</span><span class="hb-field-input"><input class="sim-input" aria-label="Pump harmonics" spellcheck="false" value="12"></span></label><label class="hb-field narrow"><span class="muted">Signal harmonics</span><span class="hb-field-input"><input class="sim-input" aria-label="Signal harmonics" spellcheck="false" value="6"></span></label><span class="muted hb-hint">more harmonics: slower, closer to the exact solution</span></div><div class="hb-actions"><button type="button" class="btn btn-primary"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg> Run harmonic balance</button><span class="save-sim-button"><button type="button" class="btn btn-small" title="Keep this run for good under its design: whole, or its key results only"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg> Save simulation results</button></span></div></section><div class="banner banner-warn" role="status"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert lucide-alert-triangle" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg><ul class="sch-warnings"><li>careful</li></ul></div><section class="hb-results" aria-label="Harmonic balance results"><div class="hb-summary"><span class="status-badge status-ok" data-testid="hb-peak">Peak gain 17.61 dB in S22 at 4.8 GHz</span><span class="status-badge">Pump 1: 4.75001 GHz, -127 dBm (0.005 µA) at port 1</span><span class="status-badge">Pump 2: 7.3 GHz, -120 dBm (0.01 µA) at port 2</span></div><div class="sch-trace-bar"><label><span class="muted">Output</span><select class="sim-input" aria-label="Output mode"><option value="signal">Signal (ωs)</option><option value="[1,-1]">(ωs + ωp1 − ωp2)</option></select></label><label><span class="muted">Show</span><select class="sim-input" aria-label="Quantity to plot"><option value="db">Magnitude (dB)</option><option value="phase">Phase (°)</option><option value="mag">Magnitude (linear)</option><option value="real">Real part</option><option value="imag">Imaginary part</option></select></label><div class="sch-chips" role="group" aria-label="Traces"><label class="sch-chip" style="--chip: #2f6fed;"><input type="checkbox" checked="">S11</label><label class="sch-chip" style="--chip: #d64545;"><input type="checkbox" checked="">S12</label><label class="sch-chip" style="--chip: #2f9e57;"><input type="checkbox" checked="">S21</label><label class="sch-chip" style="--chip: #e0a31c;"><input type="checkbox" checked="">S22</label></div><button type="button" class="btn btn-small sch-export" title="Download the signal-mode S-parameters as a Touchstone file"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg> .s2p</button></div><p class="muted sch-portline">Signal in → signal out. Ports: 1 = P1 (50 Ω) · 2 = P2 (25 Ω)</p><div class="linechart"></div><div><h4>Pump drive across the junctions</h4><div class="sim-table-scroll"><table class="sim-table" data-testid="hb-drive"><thead><tr><th>Junction</th><th>Pump 1 phase (rad)</th><th>Pump 2 phase (rad)</th></tr></thead><tbody><tr><th>J1</th><td>0.1454</td><td class="hb-hot">1.2</td></tr></tbody></table></div><p class="muted">Above about 1 rad the junction is strongly driven: the Kerr model of a weakly nonlinear amplifier no longer holds.</p></div><details class="hb-qe"><summary>Quantum efficiency and commutation</summary><p class="muted">QE is the quantum efficiency relative to the ideal (1 = no added noise beyond the quantum limit). CM is the commutation relation of each output; it should be 1 - if it is not, the result is not a physical amplifier (too few harmonics or modes).</p><div class="linechart"></div><div class="linechart"></div></details></section><section class="hb-sweep" aria-label="Pump power sweep"><h4>Pump power sweep</h4><p class="muted">The S-parameters at one signal frequency while one pump tone's power is swept: where the gain peaks and where it compresses.</p><div class="hb-row"><label class="hb-field narrow"><span class="muted">From</span><span class="hb-field-input"><input class="sim-input" aria-label="Sweep start power" spellcheck="false" value="-135"><span class="sim-unit">dBm</span></span></label><label class="hb-field narrow"><span class="muted">To</span><span class="hb-field-input"><input class="sim-input" aria-label="Sweep stop power" spellcheck="false" value="-115"><span class="sim-unit">dBm</span></span></label><label class="hb-field narrow"><span class="muted">Points</span><span class="hb-field-input"><input class="sim-input" aria-label="Power sweep points" spellcheck="false" value="21"></span></label><label class="hb-field narrow"><span class="muted">Signal at</span><span class="hb-field-input"><input class="sim-input" aria-label="Sweep signal frequency" spellcheck="false" value=""><span class="sim-unit">GHz</span></span></label><label class="hb-field narrow"><span class="muted">Tone</span><select class="sim-input" aria-label="Pump tone to sweep"><option value="1">1</option><option value="2">2</option></select></label><button type="button" class="btn btn-small"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg> Sweep power</button></div><p class="muted">Leave "Signal at" empty to use the middle of the signal sweep.</p></section></div>",
+  "swept": "<div class="hb" data-testid="hb-panel"><p class="muted hb-intro">Junctions are nonlinear here (Lj / cos φ). The pump tones are solved for by harmonic balance (JosephsonCircuits.jl) and the circuit is linearized around them: gain, frequency conversion, quantum efficiency and pump drive. The pump tones and the DC bias are currents driven into ports. <span>JosephsonCircuits 0.5.4.</span></p><section class="hb-setup" aria-label="Harmonic balance setup"><div class="hb-row"><h4>Signal</h4><label class="hb-field narrow"><span class="muted">From</span><span class="hb-field-input"><input class="sim-input" aria-label="Signal start" spellcheck="false" value="4.5"><span class="sim-unit">GHz</span></span></label><label class="hb-field narrow"><span class="muted">To</span><span class="hb-field-input"><input class="sim-input" aria-label="Signal stop" spellcheck="false" value="5"><span class="sim-unit">GHz</span></span></label><label class="hb-field narrow"><span class="muted">Points</span><span class="hb-field-input"><input class="sim-input" aria-label="Signal points" spellcheck="false" value="101"></span></label></div><div class="hb-pumps"><h4>Pump tones</h4><div class="hb-row"><span class="hb-tone">1</span><label class="hb-field narrow"><span class="muted">Frequency</span><span class="hb-field-input"><input class="sim-input" aria-label="Pump 1 frequency" spellcheck="false" value="4.75"><span class="sim-unit">GHz</span></span></label><label class="hb-field narrow"><span class="muted">Port</span><select class="sim-input" aria-label="Pump 1 port"><option value="1">1</option><option value="2">2</option></select></label><label class="hb-field narrow"><span class="muted">Power</span><span class="hb-field-input"><input class="sim-input" aria-label="Pump 1 power" spellcheck="false" value="-127"><span class="sim-unit">dBm</span></span></label><span class="muted hb-current">I = 0.00565 µA</span><button type="button" class="btn btn-small btn-icon" aria-label="Remove pump 1"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash lucide-trash-2" aria-hidden="true"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button></div><div class="hb-row"><span class="hb-tone">2</span><label class="hb-field narrow"><span class="muted">Frequency</span><span class="hb-field-input"><input class="sim-input" aria-label="Pump 2 frequency" spellcheck="false" value="7.3"><span class="sim-unit">GHz</span></span></label><label class="hb-field narrow"><span class="muted">Port</span><select class="sim-input" aria-label="Pump 2 port"><option value="1">1</option><option value="2">2</option></select></label><label class="hb-field narrow"><span class="muted">Power</span><span class="hb-field-input"><input class="sim-input" aria-label="Pump 2 power" spellcheck="false" value=""><span class="sim-unit">dBm</span></span></label><span class="muted hb-current"></span><button type="button" class="btn btn-small btn-icon" aria-label="Remove pump 2"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash lucide-trash-2" aria-hidden="true"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button></div></div><div class="hb-row"><h4>Mixing</h4><label class="hb-field wide"><span class="muted">Processes</span><select class="sim-input" aria-label="Mixing"><option value="four">Four-wave mixing (Kerr: JPA, TWPA)</option><option value="both">Three- and four-wave mixing, with DC (SNAIL, DC-biased)</option></select></label><label class="hb-field narrow"><span class="muted">DC port</span><select class="sim-input" aria-label="DC bias port"><option value="1">1</option><option value="2">2</option></select></label><label class="hb-field narrow"><span class="muted">DC bias</span><span class="hb-field-input"><input class="sim-input" aria-label="DC bias current" spellcheck="false" value="0"><span class="sim-unit">µA</span></span></label></div><div class="hb-row"><h4>Accuracy</h4><label class="hb-field narrow"><span class="muted">Pump harmonics</span><span class="hb-field-input"><input class="sim-input" aria-label="Pump harmonics" spellcheck="false" value="12"></span></label><label class="hb-field narrow"><span class="muted">Signal harmonics</span><span class="hb-field-input"><input class="sim-input" aria-label="Signal harmonics" spellcheck="false" value="6"></span></label><span class="muted hb-hint">more harmonics: slower, closer to the exact solution</span></div><div class="hb-actions"><button type="button" class="btn btn-primary"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg> Run harmonic balance</button><span class="save-sim-button"><button type="button" class="btn btn-small" title="Keep this run for good under its design: whole, or its key results only"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg> Save simulation results</button></span></div></section><div class="banner banner-warn" role="status"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert lucide-alert-triangle" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg><ul class="sch-warnings"><li>careful</li></ul></div><section class="hb-results" aria-label="Harmonic balance results"><div class="hb-summary"><span class="status-badge status-ok" data-testid="hb-peak">Peak gain 17.61 dB in S22 at 4.8 GHz</span><span class="status-badge">Pump 1: 4.75001 GHz, -127 dBm (0.005 µA) at port 1</span><span class="status-badge">Pump 2: 7.3 GHz, -120 dBm (0.01 µA) at port 2</span></div><div class="sch-trace-bar"><label><span class="muted">Output</span><select class="sim-input" aria-label="Output mode"><option value="signal">Signal (ωs)</option><option value="[1,-1]">(ωs + ωp1 − ωp2)</option></select></label><label><span class="muted">Show</span><select class="sim-input" aria-label="Quantity to plot"><option value="db">Magnitude (dB)</option><option value="phase">Phase (°)</option><option value="mag">Magnitude (linear)</option><option value="real">Real part</option><option value="imag">Imaginary part</option></select></label><div class="sch-chips" role="group" aria-label="Traces"><label class="sch-chip" style="--chip: #2f6fed;"><input type="checkbox" checked="">S11</label><label class="sch-chip" style="--chip: #d64545;"><input type="checkbox" checked="">S12</label><label class="sch-chip" style="--chip: #2f9e57;"><input type="checkbox" checked="">S21</label><label class="sch-chip" style="--chip: #e0a31c;"><input type="checkbox" checked="">S22</label></div><button type="button" class="btn btn-small sch-export" title="Download the signal-mode S-parameters as a Touchstone file"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg> .s2p</button></div><p class="muted sch-portline">Output at the converted frequency, for a signal at the horizontal-axis frequency. Ports: 1 = P1 (50 Ω) · 2 = P2 (25 Ω)</p><div class="linechart"></div><div><h4>Pump drive across the junctions</h4><div class="sim-table-scroll"><table class="sim-table" data-testid="hb-drive"><thead><tr><th>Junction</th><th>Pump 1 phase (rad)</th><th>Pump 2 phase (rad)</th></tr></thead><tbody><tr><th>J1</th><td>0.1454</td><td class="hb-hot">1.2</td></tr></tbody></table></div><p class="muted">Above about 1 rad the junction is strongly driven: the Kerr model of a weakly nonlinear amplifier no longer holds.</p></div><details class="hb-qe"><summary>Quantum efficiency and commutation</summary><p class="muted">QE is the quantum efficiency relative to the ideal (1 = no added noise beyond the quantum limit). CM is the commutation relation of each output; it should be 1 - if it is not, the result is not a physical amplifier (too few harmonics or modes).</p><div class="linechart"></div><div class="linechart"></div></details></section><section class="hb-sweep" aria-label="Pump power sweep"><h4>Pump power sweep</h4><p class="muted">The S-parameters at one signal frequency while one pump tone's power is swept: where the gain peaks and where it compresses.</p><div class="hb-row"><label class="hb-field narrow"><span class="muted">From</span><span class="hb-field-input"><input class="sim-input" aria-label="Sweep start power" spellcheck="false" value="-135"><span class="sim-unit">dBm</span></span></label><label class="hb-field narrow"><span class="muted">To</span><span class="hb-field-input"><input class="sim-input" aria-label="Sweep stop power" spellcheck="false" value="-115"><span class="sim-unit">dBm</span></span></label><label class="hb-field narrow"><span class="muted">Points</span><span class="hb-field-input"><input class="sim-input" aria-label="Power sweep points" spellcheck="false" value="21"></span></label><label class="hb-field narrow"><span class="muted">Signal at</span><span class="hb-field-input"><input class="sim-input" aria-label="Sweep signal frequency" spellcheck="false" value=""><span class="sim-unit">GHz</span></span></label><label class="hb-field narrow"><span class="muted">Tone</span><select class="sim-input" aria-label="Pump tone to sweep"><option value="1">1</option><option value="2">2</option></select></label><button type="button" class="btn btn-small"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg> Sweep power</button></div><p class="muted">Leave "Signal at" empty to use the middle of the signal sweep.</p><div data-testid="hb-sweep-result"><div class="sch-trace-bar"><label><span class="muted">Parameter</span><select class="sim-input" aria-label="Swept S-parameter"><option value="0-0">S11</option><option value="0-1">S12</option><option value="1-0">S21</option><option value="1-1">S22</option></select></label><span class="muted">at 4.75 GHz, pump tone 2</span></div><div class="linechart"></div><div class="linechart"></div></div></section></div>",
+  "type": "text/plain",
+}
+`;

@@ -1,0 +1,264 @@
+.appearance-dialog {
+  width: min(640px, 94vw);
+}
+
+.appearance-dialog h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 1rem 0 0.5rem;
+  font-size: var(--text-md);
+}
+
+.appearance-modes {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.appearance-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.appearance-mode.active,
+.appearance-palette.active {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent) inset;
+}
+
+.appearance-palettes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.5rem;
+}
+
+.appearance-palette {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.appearance-palette:hover,
+.appearance-mode:hover {
+  background: var(--color-surface-hover);
+}
+
+.appearance-swatch {
+  display: flex;
+  flex: 0 0 auto;
+  width: 54px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+}
+
+.appearance-swatch > span {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 6px;
+}
+
+.appearance-swatch i {
+  display: block;
+  width: 14px;
+  height: 6px;
+  border-radius: var(--radius-sm);
+}
+
+.appearance-palette-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.appearance-palette-text strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.appearance-palette-text small,
+.appearance-a11y-main small,
+.appearance-a11y-list small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.appearance-a11y-main,
+.appearance-a11y-list label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  cursor: pointer;
+}
+
+.appearance-a11y-main {
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.appearance-a11y-list {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0 0 0 1.6rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.appearance-dialog input[type='checkbox'] {
+  margin-top: 0.2rem;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-accent);
+}
+
+.appearance-foot {
+  margin: 1rem 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Surface style: three cards, each with a strip that previews the style in the current scheme */
+.appearance-styles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.appearance-style {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.appearance-style:hover {
+  border-color: var(--color-border-strong);
+}
+
+.appearance-style.active {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.appearance-style strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-sm);
+}
+
+.appearance-style small {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
+.appearance-style-preview {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 34px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+/* the strip: a sidebar on the left (i) and a primary button (b) */
+.appearance-style-preview i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 26%;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+}
+
+.appearance-style-preview b {
+  position: absolute;
+  right: 8px;
+  top: 9px;
+  width: 34%;
+  height: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+}
+
+.appearance-style-soft .appearance-style-preview {
+  background:
+    radial-gradient(120px 40px at 30% -20%, color-mix(in oklab, var(--color-accent) 16%, transparent), transparent 70%),
+    var(--color-bg);
+}
+
+.appearance-style-soft .appearance-style-preview i {
+  background: linear-gradient(180deg in oklab, var(--color-surface), color-mix(in oklab, var(--color-surface) 92%, var(--color-accent)));
+}
+
+.appearance-style-soft .appearance-style-preview b {
+  background: linear-gradient(180deg in oklab, color-mix(in oklab, var(--color-accent) 85%, white), var(--color-accent));
+  box-shadow: 0 3px 8px -3px var(--color-accent);
+}
+
+.appearance-style-vivid .appearance-style-preview {
+  background:
+    radial-gradient(120px 40px at 30% -20%, color-mix(in oklab, var(--color-accent) 26%, transparent), transparent 70%),
+    radial-gradient(120px 40px at 100% 0%, color-mix(in oklab, var(--color-accent-2) 22%, transparent), transparent 70%),
+    var(--color-bg);
+}
+
+.appearance-style-vivid .appearance-style-preview i {
+  background: linear-gradient(180deg in oklab, var(--deep-1), var(--deep-2));
+  border-right-color: transparent;
+}
+
+.appearance-style-vivid .appearance-style-preview b {
+  background: linear-gradient(135deg in oklab, var(--color-accent), var(--color-accent-2));
+  box-shadow: 0 3px 8px -3px var(--color-accent);
+}
+
+@media (max-width: 560px) {
+  .appearance-styles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* the keyboard focus of an option is a dashed ring set off from the box, so it does not read as a second selection beside the
+   accent border of the chosen one */
+.appearance-palette:focus-visible,
+.appearance-mode:focus-visible,
+.appearance-style:focus-visible {
+  outline: 2px dashed var(--color-text-muted);
+  outline-offset: 3px;
+}

@@ -1,0 +1,574 @@
+/* The Assistant: the sidebar agents in the right-hand panel (like the Tutorials panel), styled with the app's tokens. */
+
+.assistant-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-width: 320px;
+  height: 100%;
+  border-left: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.asst-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 5;
+}
+
+.asst-resize:hover,
+body.asst-resizing .asst-resize {
+  background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+body.asst-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+body.asst-resizing .asst-term {
+  pointer-events: none;
+}
+
+.assistant-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 0.7rem 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-accent);
+}
+
+.assistant-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--color-text);
+}
+
+.asst-icon-btn {
+  display: flex;
+  padding: 0.35rem;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.asst-icon-btn:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.assistant-note {
+  margin: 0;
+  padding: 0.9rem;
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+
+.assistant-note p {
+  margin: 0 0 0.6rem;
+}
+
+.asst-error {
+  color: var(--color-danger);
+}
+
+.asst-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.asst-link.muted {
+  color: var(--color-text-muted);
+}
+
+/* the chats */
+.asst-tabs {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.4rem 0.6rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.asst-tab {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  max-width: 11rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+}
+
+.asst-tab.active {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.asst-tab.ended {
+  opacity: 0.6;
+}
+
+.asst-tab-name {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.25rem 0.2rem 0.25rem 0.5rem;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.asst-tab-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asst-state-waiting {
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.asst-state-idle {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-success);
+}
+
+.asst-tab-close,
+.asst-tab-add {
+  display: flex;
+  padding: 0.25rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.asst-tab-close:hover,
+.asst-tab-add:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+/* the terminals: one per chat, the hidden ones kept running */
+.asst-screens {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.asst-term {
+  position: absolute;
+  inset: 0;
+  padding: 0.5rem 0.3rem 0.4rem 0.7rem;
+}
+
+.asst-term.hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.asst-term-screen {
+  width: 100%;
+  height: 100%;
+}
+
+.asst-term .xterm-viewport {
+  scrollbar-width: thin;
+}
+
+.asst-term.dropping {
+  outline: 2px dashed var(--color-accent);
+  outline-offset: -6px;
+  border-radius: var(--radius-lg);
+}
+
+.asst-drop {
+  position: absolute;
+  inset: auto 1rem 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--text-md);
+  text-align: center;
+  pointer-events: none;
+}
+
+.asst-drop-error {
+  position: absolute;
+  inset: auto 1rem 1rem;
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-danger);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+/* what Claude changed, with Undo */
+.asst-changes {
+  padding: 0.4rem 0.8rem;
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+}
+
+.asst-changes-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.asst-changes-last {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+.asst-rot {
+  transform: rotate(-90deg);
+}
+
+.asst-changes ul {
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 9rem;
+  overflow-y: auto;
+}
+
+.asst-changes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.2rem 0;
+}
+
+/* shortcuts */
+.asst-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.5rem 0.8rem 0.7rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.asst-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.asst-chip:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+  border-color: var(--color-accent);
+}
+
+.asst-chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* account menu */
+.asst-menu {
+  position: relative;
+}
+
+.asst-account {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 12rem;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.asst-account span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asst-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  width: 19rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  color: var(--color-text);
+}
+
+.asst-menu-list button {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.5rem;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.asst-menu-list button:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.asst-menu-list button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.asst-menu-note {
+  margin: 0.25rem 0.5rem 0.4rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+.asst-menu-sep {
+  height: 1px;
+  margin: 0.3rem 0;
+  background: var(--color-border);
+}
+
+.asst-menu-list .asst-menu-cmd {
+  justify-content: space-between;
+  background: var(--color-bg);
+}
+
+.asst-menu-cmd code {
+  font-size: var(--text-xs);
+  word-break: break-all;
+}
+
+/* notices */
+.asst-notices {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 24rem;
+}
+
+.asst-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.6rem 0.55rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  color: var(--color-text);
+  font-size: var(--text-md);
+}
+
+.asst-notice span {
+  flex: 1;
+}
+
+.asst-spin {
+  animation: asst-spin 1s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes asst-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 768px) {
+  .assistant-panel {
+    position: fixed;
+    inset: 0;
+    width: 100% !important;
+    z-index: 50;
+  }
+}
+
+.asst-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.asst-primary {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* --- agents: the agent of a chat on its tab, the menu's fields, the Agents and accounts dialog --------------------- */
+.asst-tab-agent {
+  flex: none;
+  padding: 0 0.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+}
+
+.asst-menu-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0.25rem 0.5rem 0.4rem;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.asst-menu-field .asst-link {
+  align-self: flex-start;
+}
+
+.asst-agents-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
+}
+
+.asst-agents-dialog .rpt-body {
+  overflow-y: auto;
+}
+
+.asst-agents-intro {
+  margin: 0 0 0.6rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.asst-agents {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.asst-agent {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+.asst-agent.open {
+  border-color: var(--color-accent);
+}
+
+.asst-agent-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem;
+}
+
+.asst-agent-head > .asst-link:first-child {
+  flex: 1;
+  min-width: 0;
+  gap: 0.35rem;
+  color: var(--color-text);
+}
+
+.asst-agent-state {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.asst-agent-state.ok {
+  color: var(--color-success);
+}
+
+.asst-agent-body {
+  padding: 0 0.6rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.asst-agent-body p {
+  margin: 0.3rem 0;
+  line-height: 1.4;
+}
+
+.asst-agent-form .asst-menu-field {
+  margin: 0.4rem 0;
+}
+
+.asst-agent-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: 0.5rem;
+}
+
+.asst-agent-head .asst-link:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

@@ -1,0 +1,140 @@
+/* Modules > Meander resonator > From the design (MeanderFromDesign.jsx): the design on the left, the mapping and the
+   result on the right; stacked on a narrow window. */
+.md-page {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(280px, 0.9fr) minmax(420px, 1.4fr);
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+.md-page.is-narrow {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.md-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 360px;
+}
+
+.md-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.md-panel p,
+.md-panel h3 {
+  margin: 0;
+}
+
+.md-panel h3 {
+  font-size: var(--text-md);
+}
+
+.md-pad {
+  padding: 1rem;
+}
+
+.md-model,
+.md-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  font-size: var(--text-md);
+  color: var(--color-text-muted);
+}
+
+.md-model label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.md-num {
+  padding: 0.15rem 0.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-md);
+}
+
+.md-table {
+  width: 100%;
+}
+
+.md-table tbody tr {
+  cursor: pointer;
+}
+
+.md-table tbody tr.picked {
+  background: var(--color-surface-hover);
+}
+
+.md-name {
+  font-weight: 600;
+}
+
+.md-all {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.md-error {
+  color: var(--color-danger);
+}
+
+.md-map,
+.md-result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.md-facts {
+  font-size: var(--text-sm);
+  border-collapse: collapse;
+}
+
+.md-facts th {
+  padding: 0.1rem 1rem 0.1rem 0;
+  text-align: left;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.md-facts td {
+  font-variant-numeric: tabular-nums;
+}
+
+.md-bends {
+  font-size: var(--text-sm);
+}
+
+.md-legend {
+  margin: 0.3rem 0 0;
+  font-size: var(--text-sm);
+}
+
+.md-key {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  margin: 0 0.2rem 0 0.4rem;
+  vertical-align: middle;
+}
+
+.md-coupled { background: #2f6fed; }
+.md-bend { background: #f59e0b; }
+.md-single { background: #94a3b8; }

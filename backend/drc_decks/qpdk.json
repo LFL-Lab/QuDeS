@@ -1,0 +1,320 @@
+{
+  "version": 2,
+  "name": "QPDK (gdsfactory quantum-rf-pdk)",
+  "checks": {
+    "width": "width(L) >= 2, also <= or ==: the width of the shapes of L everywhere (== both a minimum and a maximum). width(L, waive(D, 2)) leaves out what lies within 2 um of a junction of the device layer D (the distance is the deck's).",
+    "length": "length(L) >= 30, also <= or ==: the longer side of each shape (its bounding box).",
+    "area": "area(L) >= 4, also <= or ==: the area of each shape, um2.",
+    "hole_area": "hole_area(L) >= 1, also <= or ==: the area of each hole L encloses, um2.",
+    "size": "size(L) == 20 x 10, also >= or <=: == each shape is a rectangle of exactly 20 by 10 (either way round); >= or <= the sides of its bounding box, the shorter against the smaller number.",
+    "diameter": "diameter(L) == 15, also >= or <=: each shape as a circle, the distance between its two farthest corners.",
+    "vertices": "vertices(L) between 16 and 32, or vertices(L) == 4 (also >=, <=): the corners of each shape.",
+    "angle": "angle(L) >= 90: every corner, measured inside the material, in degrees (90: no acute angles).",
+    "space": "space(L) >= 3: shapes of L at least this far apart, and the sides of a notch in one shape (space and notch); space(L, no_notch) only between shapes; space(L, waive(D, 2)) leaves out what lies within 2 um of a junction of D. space(A, B) >= 5: shapes of A at least this far from B.",
+    "space_unconnected": "space_unconnected(A, B) >= 5: each shape of A this far from the shapes of B it does not touch.",
+    "boundary_clearance": "boundary_clearance(A, B) >= 10: shapes of A keep this far from the boundary of B, inside or out.",
+    "enclosure": "enclosure(A, B) >= 1, or == 1: B extends at least (exactly) this far beyond A all around (0: A just inside B). enclosure(A, B, interacting) checks only the shapes of A that touch or overlap B.",
+    "overlap_width": "overlap_width(A, B) >= 2: where A and B overlap, the overlap is at least this wide.",
+    "overlap_area": "overlap_area(A, B) >= 4, also <= or ==: the area of each overlap of A and B, um2.",
+    "overlap_length": "overlap_length(A, B) == 2.5: one side of each overlap (its bounding box) is this long.",
+    "overlap_depth": "overlap_depth(A, B) >= 1: each shape of A that overlaps B reaches at least this far into it.",
+    "weighted_area": "weighted_area(A / 100 + B / 300) <= 10: the whole cell, area of A / 100 + area of B / 300.",
+    "rectangle": "rectangle(L): every shape is a rectangle with its edges along x and y; rectangle(L, rotated): a rectangle at any angle.",
+    "centered": "centered(L): the bounding box of L is centered on the origin.",
+    "no_overlap": "no_overlap(A, B): A and B do not overlap anywhere.",
+    "not_inside": "not_inside(A, B): no shape of A lies completely inside B.",
+    "grid": "grid(L, 0.001): every corner of L lies on this grid, um.",
+    "corner_keepout": "corner_keepout(A, B, 300 x 150, lower-right): no shape of B in that corner of the bounding box of A (upper-left, upper-right, lower-left, lower-right, or all, the default).",
+    "reaches": "reaches(A, B, 300): every shape of A touches or overlaps B shrunk by 300 um.",
+    "dolan_finger": "dolan_finger(device, junction).finger_width >= 0.1: a finger-style Dolan junction; measures orientation and recognized (pass or fail: the device lies on the finger and taper), base_extension, taper_extension, finger_width, finger_length, total_length.",
+    "dolan_array": "dolan_array(device, junction).window_width >= 0.2: an array-style Dolan junction; measures aligned (pass or fail), window_width, window_length.",
+    "bridge": "bridge(AB, LAND).landing_length[2] == 20: an air bridge on layer AB landing on LAND; measures symmetric, rectangular, structure, landing_valid (pass or fail), short_edges (== 2: exactly four boundary edges of that length, in um), crossover_width, landing_width_extra, landing_length, pitch (center to center, to the nearest parallel bridge); [n] is crossover length bin n of span_bins.",
+    "x_width": "x_width(L) == 0.2, also >= or <=: the extent along x of each shape (its bounding box).",
+    "overlap_vertices": "overlap_vertices(A, B) >= 4, also <= or ==: the corners of each overlap of A and B.",
+    "total_area": "total_area(L) <= 5000, also >=: the area of L over the whole cell, um2.",
+    "empty": "empty(L): nothing may be drawn on L (a layer reserved for something else).",
+    "manual": "manual(): not a geometric check (a symmetry the DRC cannot judge, a version line); listed with its note.",
+    "?": "a number not known yet, as in space(M2) >= ?: the rule is listed but not checked. 0 where only a number above 0 means anything (a width, a space) is read the same way; an enclosure of 0 is a real value.",
+    "tiers": "\"tiers\": {\"T\": \"B\", \"B\": \"T\"}: a rule may name a layer without its tier (PAD: TPAD and BPAD) and opposite(JJ) for the other tier's; it is checked on each tier, its code led by the tier (TKO.1, BKO.1)."
+  },
+  "layers": {
+    "M1_METAL": {
+      "gds": "1/0",
+      "description": "Bottom chip front metal as the Design tab writes it: the drawn shapes and the ground plane (positive metal)",
+      "color": "#ACF1EA",
+      "group": "base_metal",
+      "tier": "QPDK"
+    },
+    "M2_DRAW": {
+      "gds": "2/0",
+      "description": "Top chip front metal, added back",
+      "color": "#FFA9A4",
+      "group": "base_metal",
+      "tier": "QPDK"
+    },
+    "M2_ETCH": {
+      "gds": "2/1",
+      "description": "Top chip front metal, removed",
+      "color": "#FE5F55",
+      "group": "base_metal",
+      "tier": "QPDK"
+    },
+    "MB_DRAW": {
+      "gds": "3/0",
+      "description": "Bottom chip backside metal, added back",
+      "color": "#C9B6F2",
+      "group": "base_metal",
+      "tier": "QPDK"
+    },
+    "MB_ETCH": {
+      "gds": "3/1",
+      "description": "Bottom chip backside metal, removed",
+      "color": "#8E6FD8",
+      "group": "base_metal",
+      "tier": "QPDK"
+    },
+    "MB2_DRAW": {
+      "gds": "4/0",
+      "description": "Top chip backside metal, added back",
+      "color": "#F5DC83",
+      "group": "base_metal",
+      "tier": "QPDK"
+    },
+    "MB2_ETCH": {
+      "gds": "4/1",
+      "description": "Top chip backside metal, removed",
+      "color": "#C9A227",
+      "group": "base_metal",
+      "tier": "QPDK"
+    },
+    "AB_DRAW": {
+      "gds": "10/0",
+      "description": "Air bridge",
+      "color": "#FEA82F",
+      "group": "fabricated",
+      "tier": "QPDK"
+    },
+    "AB_VIA": {
+      "gds": "10/1",
+      "description": "Air bridge landing pad (via)",
+      "color": "#FEBB5D",
+      "group": "fabricated",
+      "tier": "QPDK"
+    },
+    "JJ_AREA": {
+      "gds": "20/0",
+      "description": "Josephson junction area (e-beam)",
+      "color": "#C4B7CB",
+      "group": "fabricated",
+      "tier": "QPDK"
+    },
+    "JJ_PATCH": {
+      "gds": "20/1",
+      "description": "Junction contact patch",
+      "color": "#947DA1",
+      "group": "fabricated",
+      "tier": "QPDK"
+    },
+    "NbTiN": {
+      "gds": "25/0",
+      "description": "NbTiN nanowire (e-beam)",
+      "color": "#4A90E2",
+      "group": "fabricated",
+      "tier": "QPDK"
+    },
+    "IND": {
+      "gds": "30/0",
+      "description": "Indium bump",
+      "color": "#65F69C",
+      "group": "fabricated",
+      "tier": "QPDK"
+    },
+    "TSV": {
+      "gds": "31/0",
+      "description": "Through-silicon via, bottom chip",
+      "color": "#E637BF",
+      "group": "fabricated",
+      "tier": "QPDK"
+    },
+    "TSV2": {
+      "gds": "32/0",
+      "description": "Through-silicon via, top chip",
+      "color": "#F28AD9",
+      "group": "fabricated",
+      "tier": "QPDK"
+    },
+    "DICE": {
+      "gds": "70/0",
+      "description": "Dicing frame",
+      "color": "#FF0000",
+      "group": "auxiliary",
+      "tier": "QPDK"
+    },
+    "ALN_TOP": {
+      "gds": "80/0",
+      "description": "Alignment mark, top chip",
+      "color": "#FFFF00",
+      "group": "auxiliary",
+      "tier": "QPDK"
+    },
+    "ALN_BOT": {
+      "gds": "81/0",
+      "description": "Alignment mark, bottom chip",
+      "color": "#FFFF00",
+      "group": "auxiliary",
+      "tier": "QPDK"
+    },
+    "SUBSTRATE": {
+      "gds": "95/0",
+      "description": "Bottom chip footprint (the blanket film)",
+      "color": "#DDDDDD",
+      "group": "auxiliary",
+      "tier": "QPDK"
+    },
+    "SUBSTRATE_TOP": {
+      "gds": "96/0",
+      "description": "Top chip footprint (the blanket film)",
+      "color": "#CCCCCC",
+      "group": "auxiliary",
+      "tier": "QPDK"
+    },
+    "WG": {
+      "gds": "102/0",
+      "description": "Intent: CPW center conductor (one net per merged polygon)",
+      "color": "#88AAFF",
+      "group": "auxiliary",
+      "tier": "QPDK"
+    },
+    "COUPLING": {
+      "gds": "103/0",
+      "description": "Intent: a corridor where two nets are coupled on purpose",
+      "color": "#FFAA88",
+      "group": "auxiliary",
+      "tier": "QPDK"
+    },
+    "M1_FILM": "M1_METAL",
+    "M2_FILM": "SUBSTRATE_TOP - M2_ETCH",
+    "MB_FILM": "SUBSTRATE - MB_ETCH",
+    "MB2_FILM": "SUBSTRATE_TOP - MB2_ETCH",
+    "M1_SLOT": "SUBSTRATE - M1_METAL",
+    "M2_SLOT": "M2_ETCH - M2_DRAW",
+    "MB_SLOT": "MB_ETCH - MB_DRAW",
+    "MB2_SLOT": "MB2_ETCH - MB2_DRAW",
+    "DRAWN": "M1_METAL + M2_DRAW + MB_DRAW + MB2_DRAW + AB_DRAW + AB_VIA + TSV + TSV2 + IND"
+  },
+  "rules": {
+    "MET.W.1": {
+      "check": "width(M1_FILM) >= 2",
+      "note": "Minimum effective bottom-chip front metal width: the blanket film minus the etch mask (additive metal drawn in an etched window is fill, not a process feature). Optical minimum: QPDK skips e-beam geometry within 2 um of JJ_AREA, NbTiN, CNT_CONTACT and TOP_GATE, which this language cannot express, so such geometry is reported here. Here the film is the metal the Design tab writes on 1/0."
+    },
+    "MET.S.1": {
+      "check": "width(M1_SLOT) >= 2",
+      "note": "Minimum bottom-chip front metal spacing: the width of the etch slot (etch minus draw), since in a subtractive process metal is separated by an etched slot. Optical minimum: QPDK skips e-beam geometry within 2 um of JJ_AREA, NbTiN, CNT_CONTACT and TOP_GATE, which this language cannot express, so such geometry is reported here. Here the slot is the chip (SUBSTRATE) minus the metal the Design tab writes on 1/0."
+    },
+    "M2.W.1": {
+      "check": "width(M2_FILM) >= 2",
+      "note": "Minimum effective top-chip front metal width: the blanket film minus the etch mask (additive metal drawn in an etched window is fill, not a process feature). Optical minimum: QPDK skips e-beam geometry within 2 um of JJ_AREA, NbTiN, CNT_CONTACT and TOP_GATE, which this language cannot express, so such geometry is reported here."
+    },
+    "M2.S.1": {
+      "check": "width(M2_SLOT) >= 2",
+      "note": "Minimum top-chip front metal spacing: the width of the etch slot (etch minus draw), since in a subtractive process metal is separated by an etched slot. Optical minimum: QPDK skips e-beam geometry within 2 um of JJ_AREA, NbTiN, CNT_CONTACT and TOP_GATE, which this language cannot express, so such geometry is reported here."
+    },
+    "MB.W.1": {
+      "check": "width(MB_FILM) >= 2",
+      "note": "Minimum effective bottom-chip backside metal width: the blanket film minus the etch mask (additive metal drawn in an etched window is fill, not a process feature). Optical minimum: QPDK skips e-beam geometry within 2 um of JJ_AREA, NbTiN, CNT_CONTACT and TOP_GATE, which this language cannot express, so such geometry is reported here."
+    },
+    "MB.S.1": {
+      "check": "width(MB_SLOT) >= 2",
+      "note": "Minimum bottom-chip backside metal spacing: the width of the etch slot (etch minus draw), since in a subtractive process metal is separated by an etched slot. Optical minimum: QPDK skips e-beam geometry within 2 um of JJ_AREA, NbTiN, CNT_CONTACT and TOP_GATE, which this language cannot express, so such geometry is reported here."
+    },
+    "MB2.W.1": {
+      "check": "width(MB2_FILM) >= 2",
+      "note": "Minimum effective top-chip backside metal width: the blanket film minus the etch mask (additive metal drawn in an etched window is fill, not a process feature). Optical minimum: QPDK skips e-beam geometry within 2 um of JJ_AREA, NbTiN, CNT_CONTACT and TOP_GATE, which this language cannot express, so such geometry is reported here."
+    },
+    "MB2.S.1": {
+      "check": "width(MB2_SLOT) >= 2",
+      "note": "Minimum top-chip backside metal spacing: the width of the etch slot (etch minus draw), since in a subtractive process metal is separated by an etched slot. Optical minimum: QPDK skips e-beam geometry within 2 um of JJ_AREA, NbTiN, CNT_CONTACT and TOP_GATE, which this language cannot express, so such geometry is reported here."
+    },
+    "NBTHIN.W.1": {
+      "check": "width(NbTiN) >= 0.04",
+      "note": "Minimum nanowire width."
+    },
+    "NBTHIN.S.1": {
+      "check": "space(NbTiN) >= 0.09",
+      "note": "Minimum nanowire spacing."
+    },
+    "JJ.W.1": {
+      "check": "width(JJ_AREA) >= 0.09",
+      "note": "Minimum junction width."
+    },
+    "JJ.O.1": {
+      "check": "manual()",
+      "note": "Contact overlap along the junction at least 0.3 um, measured along the long axis of the intersection; patches touching the gatemon layers are ignored. This language has no along-the-axis overlap: checked by hand."
+    },
+    "AB.E.1": {
+      "check": "enclosure(AB_VIA, M1_FILM) >= 1",
+      "note": "Air bridge landing pad enclosed by effective M1 by 1 um. Effective M1 here is the film minus the etch mask; a pad on metal drawn back inside an etched window is reported."
+    },
+    "AB.O.1": {
+      "check": "manual()",
+      "note": "Every landing pad touches its AB_DRAW bridge: checked by hand (no \"touches\" check yet)."
+    },
+    "AB.C.1": {
+      "check": "no_overlap(AB_VIA, WG)",
+      "note": "A landing pad must not land on a CPW center conductor."
+    },
+    "TSV.E.1.front": {
+      "check": "enclosure(TSV, M1_FILM) >= 2",
+      "note": "TSV enclosed by landing metal on the front face by 2 um.",
+      "if_absent": "skip"
+    },
+    "TSV.E.1.back": {
+      "check": "enclosure(TSV, MB_FILM) >= 2",
+      "note": "TSV enclosed by landing metal on the back face by 2 um.",
+      "if_absent": "skip"
+    },
+    "JOIN.E.1.bottom": {
+      "check": "enclosure(IND, M1_FILM) >= 5",
+      "note": "Indium bump enclosed by the bottom chip's landing metal by 5 um (needs a chip: SUBSTRATE).",
+      "if_absent": "skip"
+    },
+    "JOIN.E.1.top": {
+      "check": "enclosure(IND, M2_FILM) >= 5",
+      "note": "Indium bump enclosed by the top chip's landing metal by 5 um (needs a chip: SUBSTRATE_TOP).",
+      "if_absent": "skip"
+    },
+    "CUT.K.1": {
+      "check": "no_overlap(DICE, DRAWN)",
+      "note": "No drawn metal, via, bump or bridge inside the dicing frame."
+    },
+    "ALN.E.1": {
+      "check": "manual()",
+      "note": "A die frame needs both alignment marks, ALN_TOP and ALN_BOT (QPDK tapeout profile): checked by hand (no \"present\" check yet)."
+    },
+    "RF.C.1": {
+      "check": "space(WG) >= 20",
+      "enabled": false,
+      "note": "Unrelated nets closer than the crosstalk distance (QPDK design profile, off here). Measured on the merged WG markers; QPDK waives the markers inside a COUPLING corridor, which this language cannot, so turn it on with that in mind."
+    },
+    "RF.C.2": {
+      "check": "manual()",
+      "note": "A COUPLING corridor covers a real conductor gap (QPDK design profile): checked by hand."
+    }
+  },
+  "library": {
+    "title": "QPDK layers (gdsfactory quantum-rf-pdk)",
+    "summary": "QPDK's layers, with the bottom chip's front metal as the Design tab writes it (positive metal on 1/0). The rules are those of https://github.com/gdsfactory/quantum-rf-pdk/blob/ad1c9824c3/docs/design_rules.md, written in this app's rule language. QPDK, Copyright (c) 2024 gdsfactory, MIT License (see docs/drc/examples/README.md). The numbers are what QPDK's cells draw, not an independent process specification: confirm them with your fab."
+  },
+  "design_map": {
+    "center_on_chip": false,
+    "chip_edge": "95/0",
+    "layers": {
+      "1": {
+        "shapes": "1/0",
+        "ground": "1/0"
+      }
+    },
+    "junction": null,
+    "note": "How a Design-tab layout is written for these checks: design layer 1 (its drawn shapes and its ground plane) becomes QPDK's bottom-chip front metal, written as positive metal on 1/0, and the chip rectangle becomes SUBSTRATE (95/0). QPDK itself draws that metal subtractively (a blanket film, an etch mask on 1/1 and metal drawn back on 1/0); here the film is the metal written and the slot is the chip minus that metal, which is what QPDK's width and spacing rules measure. A Qiskit Metal junction is a placeholder line, not a layout, so it is not written; the junction, air-bridge, bump, via and second-chip rules find no shapes on a single-chip Design-tab layout and are listed as skipped."
+  }
+}

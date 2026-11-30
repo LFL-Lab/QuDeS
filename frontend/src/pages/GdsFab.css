@@ -1,0 +1,471 @@
+.gf-page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+}
+
+.gf-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gf-bar h1 {
+  font-size: var(--text-xl);
+  margin: 0 12px 0 0;
+}
+
+.gf-file {
+  margin-left: 12px;
+  font-weight: 600;
+}
+
+.gf-sep {
+  width: 1px;
+  align-self: stretch;
+  background: var(--color-border);
+  margin: 0 4px;
+}
+
+.gf-spacer {
+  flex: 1;
+}
+
+.gf-alert {
+  padding: 8px 12px;
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-lg);
+  color: var(--color-danger);
+  background: var(--color-surface);
+}
+
+.gf-start {
+  padding: 40px;
+  text-align: center;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.gf-main {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 280px;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* One column below 1100 px: each part takes its own height and the page scrolls. Each part keeps the height of its content, so the
+   canvas never lies over the panels below it. */
+@media (max-width: 1100px) {
+  .gf-main {
+    grid-template-columns: 1fr;
+    flex: none;
+  }
+
+  .gf-center {
+    min-height: 460px;
+  }
+
+  .gf-side {
+    overflow-y: visible;
+  }
+}
+
+.gf-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* A side column taller than the window scrolls; its parts keep their height, so the Layers | Cells tabs (overflow
+   hidden) stay clickable in a short window. */
+.gf-side > * {
+  flex-shrink: 0;
+}
+
+.gf-center {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.gf-tools,
+.gf-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gf-options:empty {
+  display: none;
+}
+
+.gf-status {
+  display: flex;
+  gap: 16px;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.gf-warn {
+  color: var(--color-danger);
+}
+
+.gf-tabs {
+  display: flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.gf-tabs button {
+  flex: 1;
+  padding: 6px;
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.gf-tabs button.active {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.gf-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.gf-panel h3,
+.gf-panel h4 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.gf-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gf-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+}
+
+.gf-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.gf-meta .gf-row,
+.gf-row.wrap {
+  flex-wrap: wrap;
+}
+
+.gf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  flex: 1;
+  min-width: 0;
+}
+
+.gf-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.gf-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+}
+
+.gf-in {
+  min-width: 0;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.gf-in.narrow {
+  width: 64px;
+  flex: none;
+}
+
+/* a size the user has still to set (nothing is filled in), or a cut-out that does not read */
+.gf-in.invalid {
+  border-color: var(--color-danger);
+}
+
+.gf-error {
+  margin: 4px 0;
+  color: var(--color-danger);
+  font-size: 12px;
+}
+
+.gf-color {
+  width: 44px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: none;
+}
+
+.gf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gf-btn:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.gf-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.gf-btn.on,
+.gf-btn.primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.gf-btn.danger {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.gf-mini,
+.gf-icon {
+  padding: 2px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.gf-icon {
+  display: inline-flex;
+  align-items: center;
+  border-color: transparent;
+}
+
+.gf-layers,
+.gf-tree,
+.gf-tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* cell rows sit a few pixels apart, so the highlight and active outlines of one do not run into the next */
+.gf-tree li + li,
+.gf-tree ul {
+  margin-top: 4px;
+}
+
+.gf-layers {
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.gf-layer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border-radius: var(--radius-md);
+}
+
+.gf-layer.active {
+  background: var(--color-surface-hover);
+  outline: 1px solid var(--color-accent);
+}
+
+.gf-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-sm);
+  flex: none;
+}
+
+.gf-layer-name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gf-count {
+  margin-left: auto;
+  font-size: var(--text-2xs);
+}
+
+.gf-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gf-cell:hover,
+.gf-cell.active {
+  background: var(--color-surface-hover);
+}
+
+.gf-cell.active {
+  outline: 1px solid var(--color-accent);
+}
+
+.gf-empty {
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.gf-library {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+}
+
+.gf-library > summary {
+  cursor: pointer;
+}
+
+.gf-library h4 {
+  margin: 10px 0 4px;
+  font-size: var(--text-sm);
+}
+
+.gf-library-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.gf-library-table th,
+.gf-library-table td {
+  padding: 2px 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.gf-library-table tr.waiver td {
+  opacity: 0.6;
+}
+
+.gf-library-table .gf-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+}
+
+.gf-library-notes {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.gf-recent { margin-top: 18px; text-align: left; max-width: 640px; margin-left: auto; margin-right: auto; }
+.gf-recent h3 { font-size: var(--text-md); margin: 0 0 6px; color: var(--color-text-muted); font-weight: 600; }
+.gf-recent ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.gf-recent li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-md); }
+
+/* the Junction tool's sizes */
+.gf-jj-sizes summary {
+  cursor: pointer;
+  margin: 4px 0;
+}
+
+.gf-jj-group {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  margin: 6px 0;
+  padding: 4px 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.gf-jj-group legend {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+/* the junction being edited, and the junctions drawn in the cell */
+.gf-jj-edit,
+.gf-jj-list {
+  border-top: 1px solid var(--color-border);
+  margin-top: 8px;
+  padding-top: 6px;
+}
+
+.gf-jj-edit h4,
+.gf-jj-list h4 {
+  margin: 2px 0 6px;
+  font-size: var(--text-sm);
+}

@@ -1,0 +1,10 @@
+/* The layout open in GDS 4 Fab as a module's input (GdsSourcePanel.jsx). */
+.gsp { display: flex; flex-direction: column; gap: 0.4rem; font-size: var(--text-md); }
+.gsp-pad { padding: 0.4rem 0; }
+.gsp-error { color: var(--color-danger); }
+.gsp-head { margin: 0; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.gsp-table { border-collapse: collapse; width: 100%; }
+.gsp-table th, .gsp-table td { text-align: left; padding: 0.15rem 0.5rem 0.15rem 0; }
+.gsp-note { margin: 0; }
+.gsp-strip { display: inline-flex; align-items: center; gap: 0.4rem; }
+.gsp-short { width: 5rem; }

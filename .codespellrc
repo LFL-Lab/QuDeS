@@ -1,0 +1,14 @@
+[codespell]
+# American spelling in prose and docs; the second list catches the rarer typos.
+builtin = clear,rare,en-GB_to_en-US
+skip = .git,Manifest.toml,.venv,node_modules,dist,dist-demo,uv.lock,package-lock.json,*.lock,.test_tmp,_build,wheels,frontend/public/tutorials/search-model,frontend/public/tutorials/media,docs/tutorials.md,requirements,LICENSES,LICENSE,NOTICE,frontend/src/tutorials/search/thesaurus.js,frontend/src/tutorials/search/text.js,frontend/src/tutorials/search/search.test.js
+# Code identifiers and technical words that are not typos (codespell compares them in lower case):
+#   camelCase names joined from words (doubleClick, afterAll, chainIn, ...), short variable names (nd, ue, te, fo, ans,
+#   nin, dout, vor), shapely's join_style value "mitre", astroid (a curve and a Python package), MapPin and similar
+#   component names.
+ignore-words-list = doubleclick,afterall,chainin,scrollin,labelin,uptodate,atleast,localy,defaulty,openend,numberin,mappin,searchin,listin,fetchin,exportin,editin,dout,nd,ue,te,vor,numer,nin,fo,ans,mater,astroid,mitre,thirdparty
+# The tutorial search files list British and apostrophe-less words on purpose (synonyms and stop words),
+# so they are skipped. Identifiers and status values that must keep their spelling, including the QCap
+# dataset's "labelled" key: the quoted string 'cancelled' (job and download
+# states), a variable or attribute named cancelled, and the Slurm state CANCELLED. Prose still has to say "canceled".
+ignore-regex = (['"]cancelled['"]|\bcancelled(?=\s*(=|:|\[|;|&&|\|\||\(|\]|\}))|(?<=[!._])cancelled\b|\b(let|const|var|nonlocal)\s+cancelled\b|\b(if|while)\s*\(\s*!?cancelled\s*\)|\bCANCELLED\b|`+cancelled`+|notifications/cancelled|`+labelled`+|(?<=[.'"])labelled\b|\blabelled(?=['"]|\s*(==|[:=)},])|\s+is\b)|\bcolour=)

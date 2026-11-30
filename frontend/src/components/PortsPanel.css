@@ -1,0 +1,130 @@
+.ports-table td {
+  vertical-align: middle;
+}
+
+.port-name {
+  width: 6.5rem;
+}
+
+.port-sizes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.port-sizes label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.ports-table tr.port-bad {
+  --row-tint: color-mix(in srgb, var(--color-danger) 7%, transparent);
+}
+
+.port-error-row td {
+  padding-top: 0 !important;
+  border-bottom: 1px solid var(--color-border);
+  /* the message wraps inside the table's width instead of making the table wider */
+  max-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.port-error-row .shape-error {
+  display: block;
+  margin: 0;
+  /* the message stays at the left and wraps at the width of the visible table box, not of the scrolled table */
+  position: sticky;
+  left: 0;
+  width: calc(100cqw - 0.6rem);
+  white-space: normal;
+}
+
+.port-error-row .shape-error > svg {
+  margin-right: 0.3rem;
+  vertical-align: -1px;
+}
+
+/* Wide enough for the digits plus the number spinner, and never squeezed by the narrow table. */
+.ports-table .jj-num {
+  width: 5.25rem;
+  min-width: 5.25rem;
+  flex-shrink: 0;
+}
+
+.ports-table .jj-num.port-name {
+  width: 6rem;
+  min-width: 6rem;
+}
+
+/* The long header wraps at its space; the short ones stay on one line ("De-embed" never breaks at its hyphen). */
+.ports-table th:nth-child(6) {
+  white-space: normal;
+}
+
+.ports-table td:nth-child(6) .port-sizes {
+  flex-wrap: wrap;
+  white-space: normal;
+  max-width: 7.5rem;
+}
+
+.ports-table tbody tr:not(.port-error-row) {
+  cursor: pointer;
+}
+
+.ports-table tr.selected {
+  --row-tint: color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.ports-table tr.selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+/* One port per row, clearly apart. */
+.ports-table tbody tr:not(.port-error-row) td {
+  border-top: 1px solid var(--color-border);
+}
+
+/* Flip button of a lumped port's default integration line: pressed = reversed. */
+.ports-table .icon-btn.active {
+  color: var(--accent, currentColor);
+  background: var(--color-fill-hover);
+}
+
+/* At 1280 px the ports table fits the panel, so a focused cell never scrolls it sideways under the sticky name column:
+   the number boxes drop the spinner (the digits are typed, the arrow keys still step) and take only the room of the
+   digits, like the junction table's. */
+.ports-table .jj-num {
+  width: 3.7rem;
+  min-width: 3.7rem;
+  padding-inline: 0.3rem;
+  font-size: var(--text-xs);
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.ports-table .jj-num::-webkit-inner-spin-button,
+.ports-table .jj-num::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.ports-table .jj-num.port-name {
+  width: 4.5rem;
+  min-width: 4.5rem;
+}
+
+/* The size fields (width, height, bottom z) stack in their cell, whichever column it is, so they never set the
+   table's width. */
+.ports-table .port-sizes {
+  flex-wrap: wrap;
+  white-space: normal;
+  max-width: 7.8rem;
+  row-gap: 0.25rem;
+}
+
+.ports-table .port-sizes label {
+  white-space: nowrap;
+}

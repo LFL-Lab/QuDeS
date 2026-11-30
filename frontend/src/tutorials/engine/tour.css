@@ -1,0 +1,233 @@
+/* Guided tour: a highlight ring around the target (never blocks clicks) and a coach card. */
+
+.tour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-tour);
+  pointer-events: none; /* the app underneath stays fully usable */
+}
+
+.tour-ring {
+  position: fixed;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--color-accent) 28%, transparent),
+    0 0 0 9999px var(--color-scrim-soft);
+  pointer-events: none;
+  transition:
+    left var(--dur-mid) var(--ease-out),
+    top var(--dur-mid) var(--ease-out),
+    width var(--dur-mid) var(--ease-out),
+    height var(--dur-mid) var(--ease-out),
+    border-color var(--dur-mid) var(--ease-out);
+  animation: tour-pulse 1.6s ease-in-out infinite;
+}
+
+.tour-ring--done {
+  border-color: var(--color-success);
+  animation: none;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--color-success) 30%, transparent),
+    0 0 0 9999px color-mix(in srgb, var(--color-scrim-soft) 62%, transparent);
+}
+
+@keyframes tour-pulse {
+  50% {
+    box-shadow:
+      0 0 0 8px color-mix(in srgb, var(--color-accent) 18%, transparent),
+      0 0 0 9999px var(--color-scrim-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-ring {
+    animation: none;
+    transition: none;
+  }
+}
+
+.tour-card {
+  position: fixed;
+  width: min(340px, calc(100vw - 24px));
+  padding: 0.75rem 0.9rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+  font-size: var(--text-md);
+  line-height: 1.45;
+}
+
+.tour-card--wide {
+  width: min(420px, calc(100vw - 24px));
+}
+
+.tour-card--sheet {
+  left: 8px;
+  right: 8px;
+  bottom: calc(var(--bottom-nav-height) + 8px);
+  width: auto;
+}
+
+.tour-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.tour-kicker {
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tour-x {
+  display: flex;
+  padding: 0.2rem;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.tour-x:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.tour-progress {
+  height: 3px;
+  margin: 0.35rem 0 0.55rem;
+  border-radius: 2px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.tour-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+  transition: width 0.25s ease;
+}
+
+.tour-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.3rem;
+  font-size: var(--text-lg);
+}
+
+.tour-tick {
+  color: var(--color-success);
+}
+
+.tour-title--done {
+  color: var(--color-success);
+}
+
+.tour-text {
+  margin: 0 0 0.55rem;
+}
+
+.tour-text code,
+.tut-text code {
+  padding: 0.05rem 0.3rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-hover);
+  font-size: 0.85em;
+}
+
+.tour-text kbd,
+.tut-text kbd {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--color-border);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-hover);
+  font-family: inherit;
+  font-size: 0.8em;
+}
+
+.tour-missing,
+.tour-hint {
+  margin: 0 0 0.55rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-hover);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.tour-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.tour-count {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.tour-buttons {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.tour-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.tour-btn:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.tour-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.tour-btn--primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.tour-btn--primary:hover:not(:disabled) {
+  background: var(--color-accent);
+  filter: brightness(1.1);
+}
+
+/* Link-looking button used for "Go there" and tutorial cross-references. */
+.tut-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

@@ -1,0 +1,35 @@
+.app-shell {
+  display: flex;
+  flex-direction: row;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+/* the page, with the status bar under it */
+.app-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2rem;
+}
+
+@media (max-width: 768px) {
+  .app-shell {
+    /* Sidebar re-flows into a bottom nav bar (see Sidebar.css); content
+       scrolls above it. */
+    flex-direction: column-reverse;
+  }
+
+  .app-content {
+    padding: 1rem;
+  }
+}

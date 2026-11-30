@@ -1,0 +1,79 @@
+/* the height the bar takes from the pages above it, which size themselves to the window minus it */
+:root {
+  --statusbar-h: 24px;
+}
+
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: var(--statusbar-h);
+  flex-shrink: 0;
+  padding: 0 var(--space-4);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.sb-item:hover {
+  color: var(--color-text);
+}
+
+.sb-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  opacity: 0.5;
+}
+
+.sb-ok {
+  background: var(--color-success);
+  opacity: 1;
+}
+
+.sb-warn {
+  background: var(--color-warning);
+  opacity: 1;
+}
+
+.sb-bad {
+  background: var(--color-danger);
+  opacity: 1;
+}
+
+.sb-spacer {
+  flex: 1;
+}
+
+.sb-hint kbd {
+  display: inline-block;
+  margin-right: 2px;
+  padding: 0 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 14px;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --statusbar-h: 0px;
+  }
+
+  .statusbar {
+    display: none;
+  }
+}

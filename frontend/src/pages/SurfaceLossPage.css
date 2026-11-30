@@ -1,0 +1,109 @@
+/* The Modules page's Surface loss subtab (SurfaceLossPage.jsx): the inputs on the left, the analytic / Palace
+   comparison and the size scan on the right; stacked on a narrow window. */
+.sl-page {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(340px, 0.9fr) minmax(380px, 1.1fr);
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+.sl-inputs,
+.sl-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.sl-inputs h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.sl-inputs p,
+.sl-results p {
+  margin: 0;
+}
+
+.sl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.5rem 0.7rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.sl-group legend {
+  padding: 0 0.3rem;
+  font-weight: 600;
+  font-size: var(--text-md);
+}
+
+.sl-row,
+.sl-radios,
+.sl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  font-size: var(--text-md);
+}
+
+.sl-row label,
+.sl-radios label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.sl-num {
+  padding: 2px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.sl-layers {
+  width: auto;
+}
+
+.sl-note {
+  font-size: var(--text-sm);
+}
+
+.sl-error {
+  color: var(--color-danger);
+  font-size: var(--text-md);
+}
+
+.sl-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.sl-total th,
+.sl-total td {
+  border-top: 1px solid var(--color-border);
+  font-weight: 600;
+}
+
+.sl-chart h3 {
+  margin: 0 0 0.3rem;
+  font-size: var(--text-md);
+}
+
+@media (max-width: 1100px) {
+  .sl-page {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* one column when its own area is narrow (hooks/useNarrow.js): the window can be wide with the assistant drawer open */
+.sl-page.is-narrow {
+  grid-template-columns: 1fr;
+}

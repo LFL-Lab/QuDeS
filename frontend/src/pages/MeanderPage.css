@@ -1,0 +1,20 @@
+/* Modules > Meander resonator: the mode switch above the two modes. */
+.mp-shell {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.mp-modes {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.mp-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}

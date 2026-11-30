@@ -1,0 +1,272 @@
+.results-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 1400px;
+}
+
+.results-page .lom-source .sim-input {
+  flex: 1 1 28rem;
+}
+
+.results-export,
+.results-pickers,
+.results-toolbar,
+.results-quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.results-quick {
+  gap: 0.3rem;
+}
+
+.results-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--color-border);
+  overflow-x: auto;
+}
+
+.results-tab {
+  padding: 0.5rem 0.9rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.results-tab:hover {
+  color: var(--color-text);
+}
+
+.results-tab.active {
+  color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
+  font-weight: 600;
+}
+
+.results-split {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .results-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.results-side,
+.results-main,
+.results-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+/* The convergence report's stop criteria, above the plot (their targets are the plot's dashed lines). */
+.results-criteria {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-md);
+  color: var(--color-text-muted);
+}
+
+.results-criteria strong {
+  color: var(--color-text);
+}
+
+.results-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: var(--text-md);
+}
+
+.results-inline {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.results-check,
+.results-list label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-md);
+}
+
+.results-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.3rem;
+  max-height: 16rem;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.results-list.results-tall {
+  max-height: 28rem;
+}
+
+.results-list li {
+  padding: 0.12rem 0.2rem;
+}
+
+.results-list li.results-off {
+  opacity: 0.55;
+}
+
+.results-objname {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.results-count {
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.results-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.results-err {
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+}
+
+.results-num {
+  width: 5rem;
+}
+
+.results-seg {
+  display: inline-flex;
+  gap: 0.15rem;
+}
+
+.btn.active {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.results-raw {
+  margin: 0;
+  padding: 0.6rem;
+  max-height: 24rem;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.results-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.results-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.results-card-label {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.results-card-value {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.results-block h3 {
+  margin: 0 0 0.4rem;
+  font-size: var(--text-md);
+}
+
+/* The Profile tab is the profile text itself, in a box down to the bottom of the window (ProfileTab sets its height)
+   that scrolls inside. */
+.results-profile-text {
+  max-height: none;
+}
+
+/* Palace: the 3D view of the final mesh / the fields, the color scale */
+.palace-stage {
+  height: 560px;
+}
+
+.palace-colorbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-sm);
+}
+
+.palace-colorbar-ramp {
+  display: inline-block;
+  width: 9rem;
+  height: 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+}
+
+.palace-card-value {
+  word-break: break-all;
+}
+
+.palace-slider input[type='range'] {
+  width: 14rem;
+}
+
+.lom-intro {
+  margin: 0;
+}
+
+.lom-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.lom-source .sim-input {
+  flex: 1 1 28rem;
+  font-family: Consolas, 'Cascadia Mono', monospace;
+}
+
+.lom-num td {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,130 @@
+/* The Modules page's Transmon design and Coherence subtabs (TransmonDesignPage.jsx, CoherencePage.jsx): one column of
+   panels (cap-*, from ModulePanels.css), result tiles (tile-*). */
+.td-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 980px;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+}
+
+.td-page p {
+  margin: 0;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.panel-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.tile-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tile {
+  display: flex;
+  flex: 1 1 140px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.tile-label,
+.tile-sub {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.tile-value {
+  font-size: 1.3rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile-details {
+  font-size: 12px;
+}
+
+.tile-details th {
+  text-align: left;
+  font-weight: 500;
+}
+
+.td-table {
+  font-size: 12px;
+}
+
+.td-table td {
+  vertical-align: middle;
+}
+
+.td-name {
+  width: 9em;
+}
+
+.td-target {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 4px;
+  align-items: center;
+}
+
+.td-wrap {
+  flex-wrap: wrap;
+}
+
+.co-share {
+  position: relative;
+  min-width: 7em;
+  font-variant-numeric: tabular-nums;
+}
+
+.co-bar {
+  display: inline-block;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--color-accent);
+  opacity: 0.6;
+  vertical-align: middle;
+}
+
+.co-chart {
+  margin-top: 8px;
+}
+
+.co-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-bottom: 4px;
+  font-size: var(--text-xs);
+}
+
+.co-legend i {
+  display: inline-block;
+  width: 18px;
+  margin-right: 5px;
+  border-top-width: 2px;
+  vertical-align: middle;
+}
+
+/* Transmon design: the last good circuit kept after a refused spec */
+.td-stale .tile-row,
+.td-stale .tile-details {
+  opacity: 0.55;
+}

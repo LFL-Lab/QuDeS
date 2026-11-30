@@ -1,0 +1,146 @@
+# Installers
+
+The installed app is the same backend + Vite web app as in development,
+started by `launcher/launcher.py`. The launcher starts both servers,
+opens the browser and shows a small window; closing that window stops both.
+
+Requirements on the target machine: [uv](https://docs.astral.sh/uv/), git and
+Node.js 20.19+ or 22.12+ (21 and 22.0 to 22.11 are too old; the Claude Code assistant needs Node.js 22 or newer). The installers offer to install any that are missing or too old.
+A fresh install needs about 10 GB of free disk space on the install drive. Building
+and solving with Ansys also need AEDT, which runs on Windows and Linux, not on macOS. The user guide for Linux and
+macOS is [docs/install-linux-macos.md](../docs/install-linux-macos.md).
+
+| | Build (from the app folder) | Output |
+|---|---|---|
+| Windows | `powershell -ExecutionPolicy Bypass -File packaging\windows\build_installer.ps1` | `dist\QuDeS-Setup-<version>.exe` |
+| macOS (any OS) | `uv run python packaging/macos/make_app.py` | `dist/QuDeS-macOS-<version>.zip` |
+| macOS (on a Mac) | `./packaging/macos/build_dmg.sh` (`SIGN_ID=...` to sign, `NOTARY_PROFILE=...` to notarize) | `dist/QuDeS-<version>.dmg` |
+| Linux (any OS) | `uv run python packaging/linux/make_tarball.py` | `dist/QuDeS-linux-<version>.tar.gz` |
+
+**Windows.** `QuDeS-Setup-<version>.exe` is a normal setup wizard (Inno Setup, `packaging/windows/QuDeS.iss`): welcome,
+license, install folder (default `%LOCALAPPDATA%\Programs\QuDeS`; no admin rights are needed), optional desktop shortcut,
+progress, finish. After copying the files it opens a console window that sets up the environments (`setup-env.ps1`:
+`uv sync --frozen` on Python 3.13, the design tools and the Mesh subtab's Meshwell / Gmsh environment, `npm ci`; the first
+time several minutes, internet needed) and offers to install
+uv, git or Node.js if they are missing. If that step fails the files stay installed and **QuDeS - finish setup** in
+the Start menu runs it again. Start menu and Apps & features (Uninstall) entries are added; uninstalling removes the whole
+folder including the environments and the logs.
+
+Running a newer setup upgrades in place: the code folders are replaced (no stale files), the environments and
+`config\site.json` are kept, there is still one Apps & features entry, and `npm ci` only runs again when the web app's
+lock file changed. An upgrade that changes the Python version rebuilds the Python environment (uv does it by
+itself: the old one no longer fits the project) and adds the mesh environment, so it needs about 4 GB free.
+Installing an older version over a newer one asks first. Quit the app before upgrading (the setup
+stops if its ports are in use).
+
+Disk space and drives: the wizard refuses a fresh install on a drive with less than 10 GB free (also when silent).
+`setup-env.ps1` then keeps everything on the install drive, so a nearly full `C:` does not matter: uv's download cache,
+npm's cache and the temp folder go to `<app>\.setup` (deleted when the setup ends), the Python the environment is built
+on goes to `<app>\python` (uv never uses a Windows Store or system Python), and Julia's packages go to
+`<app>\tools\julia-depot` (the launcher points the app's Julia workers at it). Only Git, Node.js and uv themselves, when
+they have to be installed, land where their own installers put them. An environment built on some other Python (an older
+setup) is rebuilt on the one in `<app>\python`. The script also requires Node.js 20.19+ or 22.12+ (Vite 8) and offers to install
+the current LTS with winget. `setup-env.ps1 -CheckOnly` runs just the checks.
+
+Uninstall: Apps & features (or **Uninstall QuDeS** in the Start menu) removes the program folder, the environments
+and the logs. It asks whether to also delete your files in `user_data` and `custom_components`, which hold your
+designs, your settings with the GitHub token and any unsent reports. By default they are kept. A silent uninstall
+deletes them only with `/PURGE=1`.
+Julia's package manager gives its files a permission set without the Delete right (not even for the owner), which makes a plain
+delete leave the package folder behind; the uninstaller first resets the permissions of the install folder (`icacls /reset`, allowed
+for the owner) and then deletes it, including read-only files and very long paths.
+
+Silent install: `QuDeS-Setup-<version>.exe /VERYSILENT /DIR="D:\apps\QuDeS"`. `/NOENV=1` skips the environment step,
+`/IGNORERUNNING=1` skips the check for a running app, `/LOG=<file>` writes Inno Setup's log.
+
+Building the Windows setup needs Inno Setup 6 on the build computer, once: `winget install -e --id JRSoftware.InnoSetup`.
+
+**Assistant (Claude Code).** The sidebar's Assistant is the unmodified Claude Code CLI in a terminal, signed in by each
+person with their own Claude account (no API key, no billing through the app). It is pinned in
+`tools/claude_code/package.json` / `package-lock.json` (the official npm package), shipped in the payload, and installed
+by the setup with `npm ci` into `tools\claude_code\node_modules` - inside the app folder, like the web app's packages, and
+again only when its lock file changed; its auto-updater is off, so an app update is what moves it (change the version
+there and run `npm install` in that folder). It runs with its own configuration folder, `user_data\claude`
+(`CLAUDE_CONFIG_DIR`): its login and history are separate from Claude Desktop and any other Claude Code on the computer.
+Its instructions, skills and subagents are `assistant/` (`AGENTS.md`, which `CLAUDE.md` imports, `.claude/skills`,
+`.claude/agents`), replaced by each update. A failed install of it never fails the setup: the panel says how to retry. The chats run in their own
+process, the assistant host (`backend/assistant_server.py`, the API port + 2, log `assistant.log`), which the launcher
+starts with the app, so Restart backend and backend code edits never end a chat. In a source folder, an edit to the
+host's own code restarts it once no chat is busy and the open tabs reopen their chats resumed; `claude_code.py`,
+`statusline.py` and `agent_hook.py` apply without any restart.
+
+**Other agents.** The panel also runs Codex CLI (ChatGPT, and Perplexity or any other OpenAI Responses-compatible
+service as a model provider), Gemini CLI, Grok Build and GitHub Copilot CLI (`backend/services/assistant/agents.py`).
+None of them is installed by the setup: each is pinned in `tools/agents/<agent>/package.json` / `package-lock.json`,
+shipped in the payload, and installed only when the user clicks **Install** in the panel's **Agents and accounts**
+(`npm ci --ignore-scripts` into `tools/agents/<agent>/node_modules`, from the npm registry; they need Node.js). Each
+runs unmodified with its own home in `user_data/agents/<agent>` (its login, history and settings) and the app's MCP
+server, and on the account the user picks there: signing in inside the chat (personal, team or enterprise plans), or
+an API key or a cloud account (Azure OpenAI, Vertex AI, Bedrock) billed by usage. Keys are kept in
+`user_data/agents/secrets.json`, encrypted for the Windows user (DPAPI), and passed only to that agent's process.
+For these agents the app asks the user itself (a dialog in the app tab) before the tools that need approval.
+
+The app's tools reach Claude Code over MCP at `http://127.0.0.1:8767/mcp` (local only); browser-side tools run in an open
+app tab. Claude Desktop or another Claude Code can use them too: `claude mcp add --transport http qudes
+http://127.0.0.1:8767/mcp` (the panel's account menu has the command).
+
+**DRC rules (Windows).** The app ships the open QPDK rules (`backend/drc_decks`), which need no service. To check against a foundry's rules, copy its deck into
+`<install folder>\user_data\drc_vault\` (e.g. `foundry.json`) and press **Start DRC service** in the Design tab. The file name is the rule set's name: lowercase letters, digits and underscores, starting with a letter. A foundry profile uses the deck it names (`drc_ruleset`), else the one named like the foundry (`acme.json`), else its newest versioned deck such as `acme3_1.json` (docs/foundry/README.md). The first
+time, it sets up the DRC service (`packaging/windows/drc-service-setup.ps1` -> `drc-service-install.ps1`). A message box
+says what the request is for, then Windows asks once for administrator rights (its prompt only names "Windows
+PowerShell"), and the setup asks for a passphrase you choose. The deck is encrypted with that passphrase (`foundry.qdeck`;
+the plain file is overwritten and deleted), and only the service and administrators can read the file. The service runs
+as Windows' built-in Local Service account, which needs no password or batch-logon right, and only while it is started
+from the app. The app and agents get rule codes and regions only. The passphrase is never stored. After each start of
+the service the rules are locked until you type it. Start DRC service opens the passphrase window, and **Unlock rules**
+next to Stop DRC service opens it again. An encrypted `.qdeck` is safe to copy to another computer instead of the plain
+deck. The setup also makes a recovery key in `<drive>\QuDeS-DRC-recovery`, a folder only Administrators and SYSTEM
+can open (not your account, and not the service). Every deck written while it is there carries a second copy that this
+key opens, so an administrator can recover the rules when the passphrase is forgotten.
+The **DRC rules** menu next to Start DRC service has four items, and each asks for administrator rights. **Edit
+rules** opens a deck in a window that decrypts it in memory only. **Change passphrase** encrypts every deck again with a
+new passphrase once you have typed the current one. **Recover rules** is for a forgotten passphrase: you choose a new
+one, and every deck is opened with the recovery key and encrypted again with it. **Start over** stops the service,
+moves the encrypted decks to `<drive>\QuDeS-DRC-recovery\set-aside` (only administrators can open it; the decks there
+stay encrypted, and those with a recovery copy can still be recovered), and gives the empty rule folder back to your
+account. Copy the foundry's deck into it and press Start DRC service to choose a new passphrase.
+`packaging\windows\drc-edit.ps1` does the same from a terminal (`-ChangePassphrase`, `-Recover`, `-StartOver`). Keep
+the passphrase in a password manager, and the foundry's original deck somewhere off this computer. An upgrade that changes the DRC code asks again for administrator rights at the next Start DRC service,
+because the service runs its own checked copy of it (`docs/drc-signing.md`). Uninstalling removes the service and
+unlocks the vault folder (an encrypted deck stays encrypted). Uninstalling leaves the recovery folder
+(`<drive>\QuDeS-DRC-recovery`; `/opt/qudes-drc-recovery` on Linux, `/Library/Application Support/QuDeS-DRC-recovery` on
+macOS) in place on purpose: it holds the recovery key and the decks set aside by Start over, and a later install reuses
+the key. Delete it yourself when you no longer need them. A first release must run `packaging/sign_drc.py keygen` and
+then `sign` (the key outside the app folder) and commit the manifest, its signature and the public key before the
+release is built; the repository ships none of the three, so until then every setup shows the unsigned prompt
+(`docs/drc-signing.md`).
+
+**macOS.** Unzip the file and drag the app to Applications. On first open it
+copies itself to `~/Library/Application Support/QuDeS` and sets up the
+environments, with progress in its window. The app is unsigned: the first
+time, right-click it and choose Open. Apple silicon only.
+
+**Linux.** Unpack the tarball and run `./install.sh` (`packaging/linux/install.sh`, the port of `setup-env.ps1`): it
+checks uv, git and Node.js, copies `app/` to `~/.local/share/QuDeS`, runs `uv sync`, `launcher/layout_setup.py` and
+`npm ci` with every cache inside the app folder, and adds a menu entry and a `qudes` command. `uninstall.sh` removes it.
+
+**The DRC service.** Windows: `packaging/windows/drc-service-*.ps1` (a scheduled task as Local Service). Linux and
+macOS: `packaging/drc_service_install.py` with thin wrappers in `packaging/linux` and `packaging/macos` (a systemd unit
+as the system user `qudes-drc`, or a LaunchDaemon as `_qudesdrc`). The Design tab's Start DRC service runs the right one.
+
+**Other details**
+
+- Logs: `<app>/user_data/logs` (the launcher's), and on macOS the launch script's in `~/Library/Logs/QuDeS`.
+- Ports 5174 / 8767 are the same as in development. If the app is already
+  running on them, the icon just opens the browser.
+- The icon is drawn by `launcher/make_icons.py`.
+
+**Bug reports and feature requests.** The sidebar's Report Bug / Request Feature buttons save a report
+(name, related project, description and the files or folders the user attached) under `user_data/settings/reports`, then
+send it to GitHub by themselves whenever the machine is online and set up: the attachments become assets of a
+`user-reports` release and an Issue links to them. Reports that cannot be sent stay in that folder and are retried
+every few minutes. Per machine, set `{"reports": {"repo": "owner/name"}}` in `config/site.json` (or
+`user_data/settings/site.json`) and put a fine-grained GitHub token (Issues + Contents read/write on that one
+repository) in `user_data/settings/report_token`
+(or `QUDES_REPORT_TOKEN`; a logged-in `gh` also works). To pull a report's files on another machine:
+`python -m backend.services.reports fetch <report-id>`.

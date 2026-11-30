@@ -1,0 +1,20 @@
+/* The Design tab's "Design from targets" (SQuADDS) dialog. Its frame is GdsImportDialog's (gdsi-backdrop / -dialog). */
+.sq-dialog { width: min(1040px, 100%); }
+.sq-dialog h2 { display: flex; align-items: center; gap: 6px; }
+.sq-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.sq-targets .sim-input { width: 8em; }
+.sq-targets .lp-short { width: 4em; }
+.sq-targets .lp-field { gap: 0.3rem; }
+.sq-download { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.sq-download progress { width: min(420px, 100%); }
+.sq-download p { margin: 0; }
+.sq-table { border-collapse: collapse; font-size: var(--text-md); width: 100%; }
+.sq-table th,
+.sq-table td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+.sq-table tbody tr { cursor: pointer; }
+.sq-table tbody tr:hover { background: var(--color-surface-hover); }
+.sq-table tr.sq-chosen { background: var(--color-surface-hover); }
+.sq-table .sq-geom { font-family: var(--font-mono); font-size: var(--text-xs); white-space: normal; }
+.sq-warn { color: var(--color-danger); margin: 0; display: flex; gap: 6px; align-items: baseline; }
+.sq-options pre { font-size: var(--text-xs); max-height: 220px; overflow: auto; margin: 4px 0 0; }
+.sq-cite { font-size: var(--text-xs); margin: 0; }

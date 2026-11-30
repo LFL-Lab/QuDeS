@@ -1,0 +1,474 @@
+/* The app's main navigation, in groups (Build, Analyze, Help) under small headings. Expanded (.is-wide), each page is
+   an icon with its name beside it; collapsed (.is-rail), a narrow rail with the name under the icon. The rules below
+   are the rail; the expanded look is at the end. The tools at the bottom are small icon buttons with tooltips. The
+   page list scrolls by itself when the window is too short, so the tools always stay on screen. */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0 6px;
+}
+
+/* visually hidden, still read by screen readers (the brand name, the tool names) */
+.sidebar-sr,
+.sidebar-footer .theme-toggle-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 0 4px;
+}
+
+.sidebar-brand img {
+  display: block;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+}
+
+.sidebar-name {
+  display: none;
+}
+
+/* expand / collapse */
+.sidebar-collapse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.sidebar-collapse:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.sidebar-collapse:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.sidebar-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-list::-webkit-scrollbar {
+  display: none;
+}
+
+.sidebar-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar-heading {
+  margin: 4px 4px 0;
+  padding: 5px 0 2px;
+  border-top: 1px solid var(--color-border);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.sidebar-link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px 3px;
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  text-align: center;
+  font-size: 10.5px;
+  line-height: 1.15;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+/* Tutorials and Assistant are buttons (they open a panel) that look like the page links. */
+.sidebar-button {
+  width: 100%;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.sidebar-link:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.sidebar-link.active {
+  color: var(--color-accent);
+  background: var(--color-surface-hover);
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  font-weight: 600;
+}
+
+/* the accent bar on the rail's left edge */
+.sidebar-link.active::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--color-accent);
+}
+
+.sidebar-link:focus-visible,
+.sidebar-tool:focus-visible,
+.sidebar-footer .theme-toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.sidebar-icon {
+  flex-shrink: 0;
+}
+
+/* the tools, two to a row */
+.sidebar-footer {
+  display: grid;
+  grid-template-columns: repeat(2, 28px);
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 0 4px;
+  border-top: 1px solid var(--color-border);
+}
+
+.sidebar-tool,
+.sidebar-footer .theme-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  gap: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.sidebar-tool:hover,
+.sidebar-footer .theme-toggle:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.sidebar-footer .version-tag {
+  grid-column: 1 / -1;
+  padding: 2px 0 4px;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* a source checkout's "(dev)" goes on its own line in the narrow rail */
+.sidebar-footer .version-dev {
+  display: block;
+}
+
+/* how many tabs share this tab's work (this one included) */
+.sidebar-tool[data-count]::after {
+  content: attr(data-count);
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 2px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 13px;
+  text-align: center;
+}
+
+/* a tab that works separately from the others */
+/* The label keeps the text color, which reads on every surface style; only the icon carries the amber, shifted toward the text color. */
+.sidebar-separate {
+  color: var(--color-text);
+}
+
+.sidebar-separate svg {
+  color: color-mix(in srgb, var(--color-warning) 55%, var(--color-text));
+}
+
+/* Expanded: the icon and the name side by side, headings on the left, and the browser tabs button with its words on
+   a row of its own under the other tools. (Phones always get the bottom bar below.) */
+@media (min-width: 769px) {
+  .sidebar.is-wide {
+    width: var(--sidebar-wide-width);
+    padding: 0 8px;
+  }
+
+  .is-wide .sidebar-brand {
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 12px 4px 8px;
+  }
+
+  .is-wide .sidebar-name {
+    display: block;
+    font-size: var(--text-md);
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--color-text);
+  }
+
+  .is-wide .sidebar-collapse {
+    width: 26px;
+    height: 26px;
+    margin-left: auto;
+  }
+
+  .is-wide .sidebar-heading {
+    margin: 10px 0 0;
+    padding: 0 8px 4px;
+    border-top: none;
+    font-size: 10.5px;
+    text-align: left;
+  }
+
+  .is-wide .sidebar-link {
+    flex-direction: row;
+    gap: 10px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .is-wide .sidebar-link.active::before {
+    left: -8px;
+    top: 7px;
+    bottom: 7px;
+  }
+
+  /* expanded: each tool is a row with its icon and name, like the page links above */
+  .is-wide .sidebar-footer {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 6px 0 4px;
+  }
+
+  .is-wide .sidebar-tool,
+  .is-wide .sidebar-footer .theme-toggle {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 0 8px;
+    font-size: var(--text-sm, 13px);
+    text-align: left;
+  }
+
+  .is-wide .sidebar-sr,
+  .is-wide .sidebar-footer .theme-toggle-label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    clip: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* the words already give the count */
+  .is-wide .sidebar-tool[data-count]::after {
+    display: none;
+  }
+
+  .is-wide .sidebar-footer .version-tag {
+    order: 2;
+    padding: 2px 4px 4px;
+    text-align: left;
+  }
+
+  .is-wide .sidebar-footer .version-dev {
+    display: inline;
+  }
+}
+
+/* Mobile: the rail becomes a bottom bar of the same entries (same links, same routes, just re-flowed); it scrolls
+   sideways when they do not fit. */
+@media (max-width: 768px) {
+  .sidebar {
+    width: 100%;
+    height: var(--bottom-nav-height);
+    padding: 0;
+    border-right: none;
+    border-top: 1px solid var(--color-border);
+    flex-direction: row;
+  }
+
+  .sidebar-brand,
+  .sidebar-heading,
+  .sidebar-link.active::before {
+    display: none;
+  }
+
+  .sidebar-list {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .sidebar-group,
+  .sidebar-group ul {
+    display: contents;
+  }
+
+  .sidebar-group li {
+    flex: 1 0 64px;
+    display: flex;
+  }
+
+  .sidebar-link {
+    flex: 1;
+    justify-content: center;
+    border-radius: 0;
+  }
+
+  .sidebar-footer {
+    grid-template-columns: repeat(3, 28px);
+    align-content: center;
+    padding: 0 6px;
+    border-top: none;
+    border-left: 1px solid var(--color-border);
+  }
+
+  .sidebar-footer .version-tag {
+    display: none;
+  }
+}
+
+/* Search: opens the command palette (Ctrl+K, Cmd+K on a Mac). On the rail an icon with its name under it, expanded a full row with the
+   shortcut. */
+.sidebar-search {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 2px 0 4px;
+  padding: 5px 2px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-fill, var(--color-surface-hover));
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 10.5px;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+.sidebar-search:hover {
+  color: var(--color-text);
+  border-color: var(--color-border-strong, var(--color-border));
+}
+
+.sidebar-search:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.sidebar-search kbd {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  .is-wide .sidebar-search {
+    flex-direction: row;
+    gap: 10px;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: var(--text-sm, 13px);
+  }
+
+  .is-wide .sidebar-search-label {
+    flex: 1;
+    text-align: left;
+  }
+
+  .is-wide .sidebar-search kbd {
+    display: inline-block;
+    padding: 1px 5px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-surface);
+    font-family: var(--font-mono, monospace);
+    font-size: var(--text-2xs, 11px);
+  }
+}
+
+/* In the bottom bar Search is an icon button at the left end */
+@media (max-width: 768px) {
+  .sidebar-search {
+    flex: 0 0 44px;
+    align-self: center;
+    justify-content: center;
+    height: 40px;
+    margin: 0 4px;
+    padding: 0;
+  }
+
+  .sidebar-search-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

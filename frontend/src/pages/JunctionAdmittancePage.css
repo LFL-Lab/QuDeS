@@ -1,0 +1,161 @@
+/* The Modules page's Junction admittance subtab (JunctionAdmittancePage.jsx): the file and its ports' roles on the
+   left, the modes, the cross-Kerr matrix and the Purcell T1 plot on the right; stacked on a narrow window. */
+.ja-page {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(340px, 0.85fr) minmax(400px, 1.15fr);
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+.ja-inputs,
+.ja-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  overflow-x: hidden; /* a wide table scrolls inside its own wrapper, never the whole pane */
+  overflow-y: auto;
+}
+
+.ja-inputs h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.ja-inputs p,
+.ja-results p {
+  margin: 0;
+}
+
+.ja-file,
+.ja-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  font-size: var(--text-md);
+}
+
+.ja-file {
+  gap: 0.4rem;
+}
+
+.ja-path {
+  flex: 1;
+  min-width: 200px;
+  padding: 4px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.ja-num {
+  padding: 2px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.ja-row label,
+.ja-values label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.ja-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+}
+
+.ja-note {
+  font-size: var(--text-sm);
+}
+
+.ja-error {
+  color: var(--color-danger);
+  font-size: var(--text-md);
+}
+
+.ja-warn {
+  color: var(--color-warning);
+  font-size: var(--text-md);
+}
+
+.ja-pad {
+  padding: 1rem;
+}
+
+.ja-table td {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap; /* a number such as -4.797e-4 never breaks at its sign */
+}
+
+.ja-table th,
+.ja-table td {
+  padding-left: 0.3rem;
+  padding-right: 0.3rem;
+}
+
+.ja-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.ja-table caption {
+  caption-side: top;
+  padding-bottom: 0.3rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.ja-qubit th {
+  color: var(--color-accent);
+}
+
+.ja-chart h3 {
+  margin: 0 0 0.3rem;
+  font-size: var(--text-md);
+}
+
+/* One column: the page scrolls as a whole and the two panes stack at their full height, so neither slides behind the other. */
+@media (max-width: 900px) {
+  .ja-page {
+    grid-template-columns: 1fr;
+    grid-auto-rows: max-content;
+    align-content: start;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .ja-page .ja-inputs,
+  .ja-page .ja-results {
+    overflow: visible;
+  }
+}
+
+/* one column when its own area is narrow (hooks/useNarrow.js): the window can be wide with the assistant drawer open */
+.ja-page.is-narrow {
+  grid-template-columns: 1fr;
+  grid-auto-rows: max-content;
+  align-content: start;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.ja-page.is-narrow .ja-inputs,
+.ja-page.is-narrow .ja-results {
+  overflow: visible;
+}
+
+.ja-inputs > *,
+.ja-results > * {
+  flex-shrink: 0;
+}

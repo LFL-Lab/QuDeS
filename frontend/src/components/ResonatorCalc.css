@@ -1,0 +1,80 @@
+.rc {
+  position: relative;
+  display: inline-flex;
+}
+
+.rc-pop {
+  /* Placed by ResonatorCalc (fixed to its button). */
+  position: fixed;
+  z-index: 60;
+  width: 21rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface, var(--color-bg));
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+  text-align: left;
+  white-space: normal;
+}
+
+.rc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.rc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem 0.6rem;
+}
+
+.rc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.rc-field input,
+.rc-field select {
+  width: 100%;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.rc-result {
+  margin-top: 0.55rem;
+  line-height: 1.45;
+}
+
+.rc-result dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.1rem 0.75rem;
+  margin: 0;
+}
+
+.rc-result dt {
+  color: var(--color-text-muted);
+}
+
+.rc-result dd {
+  margin: 0;
+  text-align: right;
+}
+
+.rc-note {
+  margin: 0.5rem 0 0;
+}
+
+.rc-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.5rem;
+}

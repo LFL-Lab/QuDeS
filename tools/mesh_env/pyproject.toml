@@ -1,0 +1,16 @@
+[project]
+name = "qudes-mesh-env"
+version = "0.1.0"
+description = "Sidecar environment for Meshwell / Gmsh: builds and exports the Palace meshes locally (Meshwell needs numpy 2, the main app is pinned to numpy 1 by Qiskit Metal)"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "meshwell>=2.3,<3",
+    "gmsh",
+    "meshio",
+    "gdstk",
+    "shapely",
+    "numpy",
+]
+
+[tool.uv]
+package = false

@@ -1,0 +1,206 @@
+.sch-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.sch-canvas {
+  display: block;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  user-select: none;
+  cursor: default;
+}
+
+.sch-canvas.placing {
+  cursor: copy;
+}
+
+.sch-bg {
+  fill-opacity: 1;
+}
+
+.sch-grid-dot {
+  fill: var(--color-text-muted);
+  opacity: 0.45;
+}
+
+/* symbols: strokes in the text color, recolored when selected / failing */
+.sch-symbol {
+  stroke: var(--color-text);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.sch-symbol text {
+  stroke: none;
+  fill: var(--color-text);
+}
+
+.sch-symbol .sch-fill {
+  fill: var(--color-text);
+}
+
+.sch-port-num {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.sch-pin-num {
+  font-size: 10px;
+}
+
+.sch-hit {
+  fill: transparent;
+  stroke: none;
+  cursor: move;
+}
+
+.sch-comp.selected .sch-symbol {
+  stroke: var(--color-accent);
+}
+
+.sch-comp.selected .sch-symbol text {
+  fill: var(--color-accent);
+}
+
+.sch-comp.selected .sch-hit {
+  fill: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  stroke: var(--color-accent);
+  stroke-dasharray: 3 3;
+  stroke-width: 1;
+}
+
+.sch-comp.error .sch-symbol {
+  stroke: var(--color-danger);
+}
+
+.sch-comp.error .sch-hit {
+  fill: color-mix(in srgb, var(--color-danger) 12%, transparent);
+}
+
+.sch-label {
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  fill: var(--color-text);
+  pointer-events: none;
+}
+
+.sch-value {
+  font-weight: 400;
+  fill: var(--color-text-muted);
+}
+
+.sch-comp.selected .sch-label {
+  fill: var(--color-accent);
+}
+
+/* wires */
+.sch-wire-line {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.sch-wire-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 10;
+  cursor: pointer;
+}
+
+.sch-wire.selected .sch-wire-line {
+  stroke: var(--color-accent);
+  stroke-width: 2.6;
+}
+
+.sch-draft {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.6;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+
+/* terminals */
+.sch-term-hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.sch-term-dot {
+  fill: var(--color-surface);
+  stroke: var(--color-accent);
+  stroke-width: 1.4;
+  pointer-events: none;
+}
+
+.sch-term.wired .sch-term-dot {
+  fill: var(--color-text);
+  stroke: var(--color-text);
+}
+
+.sch-term.hot .sch-term-dot,
+.sch-term.active .sch-term-dot {
+  fill: var(--color-accent);
+  stroke: var(--color-accent);
+  r: 5;
+}
+
+.sch-ghost {
+  opacity: 0.55;
+}
+
+.sch-box {
+  fill: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  stroke: var(--color-accent);
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+/* overlays */
+.sch-zoom {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sch-zoom-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.sch-zoom-btn:hover {
+  background: var(--color-surface-hover);
+}
+
+/* a line under the sheet, so it never covers a part */
+.sch-hint {
+  flex: none;
+  padding: 0.25rem 60px 0.3rem 10px;
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  pointer-events: none;
+}

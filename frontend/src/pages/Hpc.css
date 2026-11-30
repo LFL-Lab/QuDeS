@@ -1,0 +1,596 @@
+.hpc-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 1200px;
+}
+
+.hpc-card {
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.hpc-card h2 {
+  margin: 0 0 0.6rem;
+  font-size: var(--text-lg);
+}
+
+.hpc-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.hpc-head h2 {
+  margin: 0;
+}
+
+.hpc-head .btn {
+  margin-left: auto;
+}
+
+.hpc-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.55rem 0.8rem;
+  align-items: end;
+}
+
+.hpc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.hpc-field.wide {
+  grid-column: 1 / -1;
+}
+
+.hpc-row {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.hpc-form .mono,
+.hpc-script,
+.hpc-log {
+  font-family: var(--font-mono);
+}
+
+.hpc-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.hpc-terminal {
+  height: 420px;
+  margin-top: 0.6rem;
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  background: var(--color-terminal-bg);
+  overflow: hidden;
+}
+
+.hpc-terminal-screen {
+  height: 100%;
+}
+
+.hpc-state {
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.hpc-state.ok {
+  color: var(--color-success);
+}
+
+.hpc-state.bad {
+  color: var(--color-danger);
+}
+
+.hpc-state.run {
+  color: var(--color-accent);
+}
+
+.hpc-state.wait {
+  color: var(--color-warning);
+}
+
+.hpc-wait {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.hpc-msg {
+  font-size: var(--text-xs);
+}
+
+.hpc-log,
+.hpc-script {
+  max-height: 16rem;
+  overflow: auto;
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+}
+
+.hpc-download {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.4rem 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: normal;
+}
+
+.hpc-download-dest {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.hpc-download-dest .sim-input {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.hpc-parallel {
+  margin: 0.4rem 0 0;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.hpc-parallel.warn {
+  color: var(--color-warning);
+}
+
+.hpc-resweep-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.hpc-resweep-row .sim-input {
+  flex: 1;
+  min-width: 10rem;
+}
+
+.hpc-resweep-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+
+.hpc-resweep-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: var(--text-xs);
+}
+
+.hpc-resweep-fields .sim-input {
+  width: 7.5rem;
+}
+
+.hpc-replace {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-md);
+}
+
+.hpc-replace ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.hpc-download-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.hpc-job-actions {
+  white-space: nowrap;
+}
+
+/* icon buttons are block-level flex boxes by default: in a table cell they stack, so here they sit in one row */
+.hpc-job-actions .icon-btn {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.hpc-password {
+  position: relative;
+  display: flex;
+}
+
+.hpc-password .sim-input {
+  flex: 1;
+  padding-right: 2rem;
+}
+
+.hpc-eye {
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  transform: translateY(-50%);
+  display: inline-flex;
+  padding: 0.15rem;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.hpc-eye:hover {
+  color: var(--color-text);
+}
+
+.hpc-login-actions {
+  align-items: center;
+}
+
+.hpc-conn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-md);
+  color: var(--color-text-muted);
+}
+
+.hpc-conn .hpc-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+}
+
+.hpc-conn.on {
+  color: var(--color-success);
+}
+
+.hpc-conn.on .hpc-dot {
+  background: var(--color-success);
+}
+
+.hpc-term-btn {
+  margin-left: auto;
+}
+
+/* the terminal tabs of one login: Shell 1, Shell 2 (closable), + */
+.hpc-term-tabs {
+  align-items: center;
+  margin-top: 0.6rem;
+}
+
+.hpc-term-tab {
+  display: inline-flex;
+  align-items: center;
+}
+
+.hpc-term-tab .icon-btn {
+  padding: 0.1rem;
+}
+
+.hpc-new-shell {
+  margin-left: 0.5rem;
+}
+
+/* the other clusters logged in to, under the login form: one row each */
+.hpc-hosts {
+  list-style: none;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.hpc-hosts li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* who the login is: user@host:port */
+.hpc-login-who {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+/* the "Connect to host" form under the list */
+.hpc-login-form + .sim-hint,
+.hpc-hosts + .hpc-actions {
+  margin-top: 0.4rem;
+}
+
+/* logged in to several clusters: which one the settings below are for */
+.hpc-run-on {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.hpc-run-on-label {
+  font-weight: 600;
+}
+
+.hpc-prompt {
+  margin-top: 0.7rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  max-width: 32rem;
+}
+
+.hpc-prompt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+
+.hpc-prompt-text {
+  margin: 0 0 0.3rem;
+  font-family: inherit;
+  white-space: pre-wrap;
+  color: var(--color-text);
+}
+
+.hpc-storage {
+  width: auto;
+  min-width: 10rem;
+}
+
+.hpc-remote-path {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.hpc-remote-path.bad {
+  color: var(--color-danger);
+}
+
+/* Remote folder browser (RemoteBrowser.jsx). */
+.rb-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--color-scrim);
+}
+
+.rb-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(44rem, 100%);
+  max-height: min(40rem, 90vh);
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.rb-head,
+.rb-bar,
+.rb-foot,
+.rb-new {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.rb-head {
+  justify-content: space-between;
+}
+
+.rb-crumbs {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.rb-list {
+  flex: 1;
+  min-height: 12rem;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.25rem;
+}
+
+.rb-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.3rem 0.45rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-md);
+  text-align: left;
+}
+
+.rb-item.dir {
+  cursor: pointer;
+}
+
+.rb-item.dir:hover {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+
+.rb-item.file {
+  color: var(--color-text-muted);
+}
+
+.rb-item.file .muted {
+  margin-left: auto;
+  font-size: var(--text-xs);
+}
+
+.rb-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.5rem;
+}
+
+.rb-here {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+}
+
+/* Cluster reference card (HpcResources.jsx), collapsed by default. */
+.hpc-resources > summary {
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.hpc-resources[open] > summary {
+  margin-bottom: 0.4rem;
+}
+
+.hpc-res-table h3 {
+  margin: 0.7rem 0 0.35rem;
+  font-size: var(--text-md);
+}
+
+.hpc-res-table td,
+.hpc-res-table th {
+  white-space: nowrap;
+}
+
+.hpc-res-table tr.hpc-res-hit td {
+  background: color-mix(in srgb, var(--color-accent) 13%, transparent);
+}
+
+.hpc-resources-group > .hpc-form {
+  margin-top: 0.2rem;
+}
+
+.hpc-problems {
+  margin: 0.6rem 0 0;
+  padding-left: 1.2rem;
+  color: var(--color-danger);
+  font-size: var(--text-md);
+}
+
+.hpc-queue-row {
+  align-items: center;
+  min-height: 2rem;
+}
+
+.hpc-queue-text {
+  flex: 1;
+  color: var(--color-text);
+  font-size: var(--text-md);
+}
+
+.hpc-queue-times {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: var(--text-sm);
+}
+
+.hpc-queue-eta {
+  color: var(--color-text);
+}
+
+.hpc-queue-note {
+  font-size: var(--text-xs);
+}
+
+.hpc-queue-jobs summary {
+  cursor: pointer;
+}
+
+.hpc-queue-jobs ul {
+  margin: 0.2rem 0 0;
+  padding-left: 1.1rem;
+  max-height: 10rem;
+  overflow-y: auto;
+}
+
+.hpc-logs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.hpc-logtitle {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.hpc-log-err {
+  border-left: 3px solid var(--color-danger);
+}
+
+.hpc-fairshare-note {
+  font-size: var(--text-xs);
+  line-height: 1.3;
+}
+
+/* the user's accounts side by side: fairshare, who uses them now and lately */
+.hpc-usage-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+  color: var(--color-text);
+}
+
+.hpc-usage-table th,
+.hpc-usage-table td {
+  text-align: left;
+  padding: 0.2rem 0.45rem;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.hpc-usage-table th {
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.hpc-usage-table tbody tr {
+  cursor: pointer;
+}
+
+.hpc-usage-table tbody tr:hover {
+  background: var(--color-fill);
+}
+
+.hpc-usage-table tbody tr.selected {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}

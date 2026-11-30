@@ -1,0 +1,121 @@
+/* Modules > Capacitance database (CapacitanceDatabasePage.jsx): the dataset browser on the left, the picked design,
+   its Q3D matrix and the comparison on the right; stacked on a narrow window. */
+.cdb-page {
+  display: grid;
+  flex: 1;
+  /* two columns when the body is wide enough, else one under the other */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 470px), 1fr));
+  gap: 0.75rem;
+  min-height: 0;
+  /* the page scrolls as a whole when the panes stack; each pane keeps its full height */
+  grid-auto-rows: max-content;
+  align-content: start;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.cdb-browse,
+.cdb-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow: auto;
+}
+
+/* The panes scroll; their children keep their height instead of being squeezed over one another. */
+.cdb-browse > *,
+.cdb-detail > * {
+  flex-shrink: 0;
+}
+
+.cdb-browse h2,
+.cdb-detail h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-md);
+  word-break: break-all;
+}
+
+.cdb-detail h3 {
+  margin: 6px 0 2px;
+  font-size: var(--text-md);
+}
+
+.cdb-list {
+  max-height: 46vh;
+  overflow: auto;
+}
+
+.cdb-list tbody tr {
+  cursor: pointer;
+}
+
+.cdb-list tbody tr:hover,
+.cdb-list tbody tr.picked {
+  background: var(--color-accent-soft);
+}
+
+.cdb-layout {
+  width: 100%;
+  max-height: 320px;
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+}
+
+.cdb-ground {
+  fill: var(--color-text-muted);
+  opacity: 0.35;
+}
+
+.cdb-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cdb-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.cdb-params {
+  max-height: 200px;
+  overflow: auto;
+  font-size: var(--text-2xs);
+}
+
+.cdb-compare td small {
+  opacity: 0.75;
+}
+
+.cdb-compare td.cdb-good small {
+  color: var(--color-success);
+}
+
+.cdb-compare td.cdb-fair small {
+  color: var(--color-warning);
+}
+
+.cdb-compare td.cdb-off small {
+  color: var(--color-danger);
+}
+
+.cdb-summary {
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 900px) {
+  .cdb-page {
+    grid-template-columns: 1fr;
+  }
+}

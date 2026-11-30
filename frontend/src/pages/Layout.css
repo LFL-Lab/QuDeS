@@ -1,0 +1,1053 @@
+.layout-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: calc(100vh - var(--statusbar-h) - 2rem);
+  min-height: 560px;
+}
+
+.layout-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+
+.layout-bar h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.layout-tools {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.layout-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.8rem;
+  border: 0;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.layout-tool:last-child {
+  border-right: 0;
+}
+
+.layout-tool:hover {
+  background: var(--color-surface-hover);
+}
+
+.layout-tool.active {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.layout-tool.unavailable:not(.active) {
+  color: var(--color-text-muted);
+}
+
+.layout-name,
+.layout-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-md);
+  color: var(--color-text-muted);
+}
+
+.layout-name .sim-input {
+  width: 9rem;
+}
+
+.layout-chip .sim-input {
+  width: 4.5rem;
+}
+
+.layout-chip select.sim-input {
+  width: 8.5rem;
+}
+
+/* a chip size typed as 0 or below: why it is not taken (while the box is being edited) */
+.layout-chip-note {
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+/* the Component builder's actions (ComponentBuilder.jsx) */
+.layout-actions {
+  display: inline-flex;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+
+.layout-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* The Design page's actions: one row of 32 px controls under the design's name and chip, in groups - history, file,
+   checks - with the primary action at the right end. Labels never wrap. */
+.layout-actionbar {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.layout-bar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.layout-bar-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 0.25rem;
+  background: var(--color-border);
+}
+
+.layout-actionbar .btn,
+.layout-actionbar .drc-ruleset {
+  height: 32px;
+  padding: 0 0.75rem;
+  gap: 0.4rem;
+  font-size: var(--text-md);
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.layout-actionbar .layout-icon-btn {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+
+/* the foundry and Run DRC as one control: the rules the check uses, and the check */
+.layout-drc-joined {
+  gap: 0;
+}
+
+.layout-drc-joined .drc-ruleset {
+  padding: 0 0.4rem 0 0.6rem;
+  border-radius: 8px 0 0 8px;
+  border-right-width: 0;
+}
+
+.layout-drc-joined .btn {
+  border-radius: 0 8px 8px 0;
+}
+
+.layout-actionbar .layout-send {
+  margin-left: auto;
+}
+
+.layout-banner,
+.layout-saved {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: var(--text-md);
+}
+
+.layout-banner[role='alert'] {
+  border-color: var(--color-danger);
+}
+
+.layout-saved code {
+  word-break: break-all;
+}
+
+.layout-docs {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.layout-docs ul {
+  margin: 0.4rem 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.layout-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr) 21rem;
+  gap: 0.75rem;
+}
+
+/* Narrow windows: the page scrolls, the preview keeps its height, the side panel goes underneath. */
+@media (max-width: 1100px) {
+  .layout-page {
+    height: auto;
+  }
+  .layout-body {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    grid-template-rows: minmax(480px, auto) auto;
+  }
+  .layout-side {
+    grid-column: 1 / -1;
+    overflow: visible;
+  }
+}
+
+.layout-library,
+.layout-side {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* the search, and the other ways to get components: they stay at the top while the library scrolls */
+.layout-library-head {
+  position: sticky;
+  top: -0.6rem;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: -0.6rem -0.6rem 0;
+  padding: 0.6rem 0.6rem 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.layout-library-get {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+}
+
+.layout-library-get .btn {
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.4rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.layout-library ul,
+.layout-instances,
+.layout-connections {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.layout-library summary,
+.layout-instance-group > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--text-md);
+}
+
+.layout-component,
+.layout-instance-group + .layout-instance-group {
+  margin-top: 0.3rem;
+}
+
+/* the library: each category a two-column grid of boxes, each box the component's picture (ComponentThumb) over its
+   name; a click adds the component to the design */
+.layout-library ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.layout-library li {
+  min-width: 0;
+}
+
+.layout-library .layout-component {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  width: 100%;
+  height: 100%;
+  margin-top: 0;
+  padding: 0.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.layout-library .layout-component:hover {
+  border-color: var(--color-accent);
+}
+
+.layout-library .layout-component:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.layout-library .component-thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+
+.layout-library .component-thumb svg {
+  box-sizing: border-box;
+  padding: 3px;
+}
+
+.layout-component-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.layout-instance {
+  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.layout-component:hover,
+.layout-instance:hover {
+  background: var(--color-surface-hover);
+}
+
+.layout-instance.active {
+  border-color: var(--color-accent);
+}
+
+.layout-center {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  min-height: 0;
+}
+
+.layout-status {
+  min-height: 1.2rem;
+  font-size: var(--text-sm);
+  display: flex;
+  gap: 0.8rem;
+}
+
+.layout-side h2 {
+  margin: 0 0 0.3rem;
+  font-size: var(--text-md);
+}
+
+/* a component's properties, open under its row in the component list */
+.layout-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0.5rem 0.45rem;
+  padding: 0.4rem 0 0.4rem 0.6rem;
+  border-left: 2px solid var(--color-accent);
+}
+
+.layout-inspector > h2 {
+  display: none; /* its name is the row right above */
+}
+
+.lp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.lp-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.lp-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.lp-pair {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.lp-json textarea {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.sim-input.invalid {
+  border-color: var(--color-danger);
+}
+
+.lp-error {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.layout-connections li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.layout-connections li.bad .layout-conn-head {
+  color: var(--color-danger);
+}
+
+.lc-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-size: var(--text-sm);
+}
+
+.lc-row .sim-input {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+/* a labeled field in the row: the field takes the row's share, its input the field's width (not a 6rem height) */
+.lc-row .lp-field {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+.lc-row .lp-field .sim-input {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+.lc-row-kind .sim-input {
+  flex: 1 1 100%; /* the kind and the ending are long: one select per line, each shows its chosen text in full */
+}
+
+.layout-newconn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--color-border);
+}
+
+.spin {
+  animation: layout-spin 1s linear infinite;
+}
+
+@keyframes layout-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.layout-handles-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--color-text-muted);
+}
+
+.layout-inspector-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* putting a component into a route */
+.layout-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.4rem 0;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+}
+
+.layout-insert {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  align-items: flex-start;
+}
+
+.layout-insert-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: 100%;
+  padding: 0.4rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+/* short to ground */
+.layout-terms {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.4rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.layout-term {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.4rem;
+  align-items: center;
+}
+
+.layout-term small {
+  grid-column: 1 / -1;
+}
+
+.layout-conn-head {
+  flex: 1;
+  min-width: 0;
+}
+
+.layout-conn-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-left: 0.45rem;
+  padding: 0.3rem 0 0.3rem 0.5rem;
+  border-left: 2px solid var(--color-border);
+}
+
+/* a box with a small tool button (the resonator length calculator) beside it */
+.lp-with-tool {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.lp-with-tool input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* the chips of a stack, above the canvas */
+.layout-chip-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.4rem;
+  border-bottom: 1px solid var(--color-border);
+  flex-wrap: wrap;
+}
+
+.layout-chip-tablist {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.layout-chip-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.layout-chip-tab.active {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+
+/* several components selected together */
+.layout-selection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+}
+
+.layout-selection p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.layout-selection-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  font-size: var(--text-xs);
+}
+
+.layout-selection-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.layout-selection .lp-short {
+  width: 4.5rem;
+}
+
+/* the parameters of a component: two to a row, the wide editors across */
+.lp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 0.6rem;
+  align-items: start;
+}
+
+.lp-grid .lp-field {
+  min-width: 0;
+}
+
+.lp-grid .lp-field .sim-input {
+  width: 100%;
+}
+
+.lp-grid .lp-json,
+.lp-grid .cp,
+.lp-grid .lp-pair-field,
+.lp-grid .lp-check {
+  grid-column: 1 / -1;
+}
+
+/* what a script import brought in */
+.layout-import-report {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.4rem 0.8rem;
+}
+
+.layout-import-report > span {
+  flex: 1 1 24rem;
+}
+
+.layout-import-report details {
+  flex-basis: 100%;
+  order: 3;
+}
+
+.layout-import-report ul {
+  margin: 0.3rem 0;
+  padding-left: 1.2rem;
+}
+
+/* the sides of a custom component's attachment: one check box each */
+.lp-sides-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.7rem;
+}
+
+/* the History list under its button: every step, newest first, each with Revert */
+.layout-history-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.layout-history {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 50;
+  width: min(440px, 90vw);
+  max-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-md);
+}
+
+.layout-history-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.layout-history-head .muted {
+  flex: 1;
+  font-size: var(--text-xs);
+}
+
+.layout-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0;
+  overflow-y: auto;
+}
+
+.layout-history-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.6rem;
+}
+
+.layout-history-list li:hover {
+  background: var(--color-surface-hover);
+}
+
+.layout-history-time {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+}
+
+.layout-history-what {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.layout-history > .muted {
+  padding: 0.6rem;
+  margin: 0;
+}
+
+/* clearing the facing chip's metal opposite a component: the switch, then the spacing; the parts it is opposite */
+.layout-opposite-parts {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  align-items: center;
+}
+
+.layout-opposite-cut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.75rem;
+}
+
+.layout-opposite-cut .layout-opposite-spacing {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: 7rem;
+}
+
+/* a route's CPW: trace width and gap side by side, and the pin's own to match */
+.layout-cpw {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.4rem 0;
+}
+
+.layout-cpw-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.layout-cpw-pin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: var(--text-sm);
+}
+
+.layout-cpw-taper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.layout-cpw-taper input {
+  width: 4rem;
+}
+
+/* a side a component cannot have its attachment on: shown, grayed out, not offered */
+.lp-check.lp-blocked {
+  color: var(--color-text-muted);
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* a component's parameters: folded by default */
+.lp-params > summary,
+.layout-gds-layer > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--text-md);
+  padding: 0.3rem 0;
+  color: var(--color-text);
+}
+
+.lp-params[open] > summary,
+.layout-gds-layer[open] > summary {
+  margin-bottom: 0.35rem;
+}
+
+/* a parameter's name: wraps (after underscores, or anywhere) inside its column, the full name on hover */
+.lp-name {
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+/* the boxes of a row line up at the bottom when one name wraps to more lines than the other */
+.lp-params .lp-grid {
+  align-items: end;
+}
+
+/* a lock next to a field: clearly on (filled, in the accent color) or off */
+.lp-lock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.lp-lock-btn.on {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+}
+
+.lp-lock-btn.on:hover {
+  filter: brightness(1.1);
+}
+
+/* the ground fillets' corner marks: switch and legend swatch (a teal square, as on the canvas) */
+.layout-fillet-marks {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--text-sm);
+}
+
+.layout-fillet-legend {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: rgba(25, 167, 181, 0.25);
+  border: 1.5px solid #19a7b5;
+}
+
+/* the right column's tabs: the components, the connections, the ground tools and checks, the chip stack - kept in view */
+.layout-side-tabs {
+  position: sticky;
+  top: -0.6rem;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  /* The panel's padding lies outside the sticky range, so the bar reaches over it and nothing scrolls above or beside it. */
+  margin: -0.6rem -0.6rem 0;
+  padding: 0.6rem 0.6rem 0.35rem;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.layout-side-tab {
+  flex: 1 1 auto;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.layout-side-tab:hover {
+  background: var(--color-surface-hover);
+}
+
+.layout-side-tab.active {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+
+/* the Ground fillets section, compact: one line per control and per corner */
+.layout-ground-fillets h2 {
+  cursor: help;
+}
+
+/* Ground patches: the id keeps its own width beside a long note (the row's button wraps anywhere, so it would break "GP1") */
+.lgp-id {
+  flex: none;
+  white-space: nowrap;
+}
+
+.lgp-what {
+  min-width: 0;
+}
+
+.lgf-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  font-size: var(--text-sm);
+}
+
+.lgf-r {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--text-sm);
+}
+
+.lgf-r .sim-input {
+  width: 3.2rem;
+  padding: 0.1rem 0.3rem;
+}
+
+.lgf-note {
+  margin: 0.3rem 0 0.2rem;
+  font-size: var(--text-xs);
+}
+
+.lgf-list {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.lgf-item {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.1rem 0.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+}
+
+.lgf-item.active {
+  border-color: var(--color-accent);
+}
+
+.lgf-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.lgf-bin {
+  padding: 0.15rem 0.3rem;
+}
+
+.lgf-foot {
+  justify-content: space-between;
+  margin-top: 0.35rem;
+}
+
+.lgf-foot .layout-fillet-marks {
+  gap: 0.25rem;
+}
+
+/* the Airbridges tool, above the connection list */
+.layout-airbridges {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.4rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* In a scrolling column the children keep their height and the column scrolls; they are not squeezed over one another. */
+.layout-side > *,
+.layout-library > * {
+  flex-shrink: 0;
+}
+
+.layout-chip-tab {
+  white-space: nowrap;
+}
+
+/* Something scrolled into view in the right column lands under the pinned tab bar (and the pinned selection bar) unless the
+   scroll container keeps their height clear. */
+.layout-side {
+  scroll-padding-top: calc(var(--side-tabs-h, 0px) - 0.1rem);
+}
+
+.layout-side:has(.stack-selection-top) {
+  scroll-padding-top: calc(var(--side-tabs-h, 0px) + 3.2rem);
+}

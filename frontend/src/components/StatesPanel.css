@@ -1,0 +1,77 @@
+.states-panel h3 {
+  margin-bottom: 0.4rem;
+}
+
+.states-save {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.states-save input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.states-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.states-item {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm);
+}
+
+.states-item-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.states-item-head strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.states-when {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+}
+
+.states-item-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.15rem;
+  font-size: var(--text-xs);
+}
+
+.states-changed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--color-warning);
+}
+
+.states-item-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.3rem;
+}

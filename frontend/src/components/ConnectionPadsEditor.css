@@ -1,0 +1,217 @@
+.cp {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.cp-none {
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+/* two pads to a row; a pad whose sizes are open takes the whole row */
+.cp-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.cp-pad {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'grid head'
+    'grid sizes'
+    'fields fields';
+  align-items: start;
+  gap: 0.15rem 0.45rem;
+  margin: 0;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  min-width: 0;
+}
+
+.cp-pad.wide {
+  grid-column: 1 / -1;
+}
+
+.cp-pad > .lp-error {
+  grid-column: 1 / -1;
+}
+
+.cp-head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.cp-name {
+  width: 100%;
+  min-width: 0;
+  padding: 0.1rem 0.3rem;
+}
+
+.cp-grid,
+.cp-arms {
+  grid-area: grid;
+}
+
+.cp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1.45rem);
+  gap: 0.2rem;
+  padding: 0.2rem;
+  width: max-content;
+  border: 2px solid var(--color-text-muted);
+  border-radius: var(--radius-sm); /* the pocket */
+}
+
+.cp-grid.three {
+  grid-template-columns: repeat(3, 1.45rem);
+}
+
+.cp-cell {
+  height: 1.3rem;
+  padding: 0;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cp-cell:hover {
+  border-color: var(--color-accent);
+}
+
+.cp-cell.on {
+  border-style: solid;
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  color: inherit;
+  font-weight: 600;
+}
+
+.cp-cell.taken {
+  border-style: solid;
+  color: inherit;
+}
+
+.cp-pocket {
+  background: color-mix(in srgb, var(--color-text-muted) 20%, transparent);
+  border-radius: var(--radius-sm);
+}
+
+.cp-arms {
+  display: grid;
+  grid-template-columns: repeat(3, 1.45rem);
+  grid-template-areas:
+    '. n .'
+    'w . e'
+    '. s .';
+  gap: 0.15rem;
+  align-items: center;
+  justify-items: center;
+}
+
+.cp-arm {
+  width: 1.4rem;
+  height: 1.2rem;
+  padding: 0;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-2xs);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cp-arm-north { grid-area: n; }
+.cp-arm-west { grid-area: w; }
+.cp-arm-east { grid-area: e; }
+.cp-arm-south { grid-area: s; }
+
+.cp-arm.on {
+  border-style: solid;
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  color: inherit;
+  font-weight: 600;
+}
+
+.cp-arm.taken {
+  border-style: solid;
+  color: inherit;
+}
+
+/* the connector type of a cross pad sits beside the arms, under the name */
+.cp-type {
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 0.05rem 0.2rem;
+  font-size: var(--text-xs);
+}
+
+.cp-sizes {
+  grid-area: sizes;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.cp-sizes:hover {
+  color: var(--color-text);
+}
+
+.cp-fields {
+  grid-area: fields;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.2rem 0.5rem;
+  margin-top: 0.15rem;
+}
+
+.cp-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  font-size: var(--text-xs);
+}
+
+.cp-fields .sim-input {
+  width: 100%;
+  padding: 0.15rem 0.3rem;
+}
+
+.cp-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.cp-json {
+  font-size: var(--text-xs);
+  flex: 1 1 8rem;
+}
+
+.cp-json textarea {
+  width: 100%;
+  margin-top: 0.25rem;
+}

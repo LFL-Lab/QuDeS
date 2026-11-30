@@ -1,0 +1,226 @@
+.linechart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.linechart-svg {
+  width: 100%;
+  height: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  user-select: none;
+  cursor: crosshair;
+}
+
+.linechart-empty {
+  padding: 2rem;
+  text-align: center;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.lch-grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+.lch-frame {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+}
+
+.lch-tick,
+.lch-label {
+  fill: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.lch-label {
+  fill: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+.lch-vline line {
+  stroke: var(--color-accent);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+.lch-vline text {
+  fill: var(--color-accent);
+  font-size: var(--text-2xs);
+}
+
+.lch-zoombox {
+  fill: var(--color-accent);
+  fill-opacity: 0.15;
+  stroke: var(--color-accent);
+  stroke-dasharray: 4 3;
+}
+
+.lch-marker {
+  stroke: var(--color-danger);
+  stroke-dasharray: 5 4;
+  stroke-width: 1.2;
+}
+
+.lch-marker-label {
+  fill: var(--color-danger);
+  font-size: var(--text-2xs);
+}
+
+.linechart-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 1.6rem;
+  font-size: var(--text-md);
+}
+
+.linechart-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 0.4rem;
+}
+
+/* the toolbar (tools): over the plot's top-right corner */
+.lch-toolbar {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+}
+
+.linechart:not(.fit) .linechart-plot {
+  position: relative;
+}
+
+/* toolsSide 'right': the toolbar a column beside the plot */
+.linechart-plot.tools-right {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.linechart-plot.tools-right .linechart-svg {
+  flex: 1;
+  min-width: 0;
+}
+
+.linechart-plot.tools-right .lch-toolbar {
+  position: static;
+  flex-direction: column;
+}
+
+.linechart-plot.tools-right .lch-menu {
+  top: 0;
+  right: 30px;
+}
+
+.lch-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.lch-tool:hover:not(:disabled),
+.lch-tool.on {
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  color: var(--color-text);
+}
+
+.lch-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.lch-tool-menu {
+  position: relative;
+}
+
+.lch-menu {
+  position: absolute;
+  top: 30px;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.lch-menu button {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.lch-menu button:hover {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+
+/* full screen (tools): over the page, Esc or the backdrop to go back */
+.linechart.full {
+  position: fixed;
+  inset: 3vh 3vw;
+  z-index: 2001;
+  padding: 10px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.linechart-backdrop {
+  position: fixed;
+  inset: -100vmax;
+  z-index: -1;
+  background: var(--color-scrim);
+}
+
+/* fit: the plot fills the space its flex parent gives it */
+.linechart.fit {
+  flex: 1 1 0;
+  min-height: 230px;
+}
+
+.linechart.fit .linechart-plot {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.linechart.fit .linechart-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}

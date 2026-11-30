@@ -1,0 +1,91 @@
+.stack3d {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 420px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.stack3d-scene-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 340px;
+}
+
+.stack-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.stack-scene[data-webgl='unavailable']::after {
+  content: 'The 3D view needs WebGL, which is not available in this browser.';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+}
+
+.stack3d-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  padding: 0.4rem 0.55rem;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+}
+
+.stack3d-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.stack3d-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 7rem;
+}
+
+.stack3d-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.stack3d-help {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.stack3d-empty {
+  padding: 1rem;
+}
+
+/* the section plane: the axis, where along it, which side is kept */
+.stack3d-cut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+}
+
+.stack3d-seg {
+  display: inline-flex;
+  gap: 0.2rem;
+}
+
+.stack3d-num {
+  width: 6rem;
+}

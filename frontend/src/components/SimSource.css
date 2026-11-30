@@ -1,0 +1,90 @@
+/* SimSource.jsx: a results folder and the simulations of one kind found in it. */
+.ss-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: var(--text-md);
+}
+
+.ss-folder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ss-path {
+  flex: 1;
+  min-width: 200px;
+  padding: 4px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.ss-hint {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.ss-error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.ss-list {
+  max-height: 11rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  list-style: none;
+}
+
+.ss-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 3px 6px;
+  cursor: pointer;
+}
+
+.ss-item + .ss-item {
+  border-top: 1px solid var(--color-border);
+}
+
+.ss-item:hover,
+.ss-item:focus-visible {
+  background: var(--color-surface-hover);
+  outline: none;
+}
+
+.ss-item.active {
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+
+.ss-engine {
+  flex: none;
+  min-width: 4.6rem;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  text-align: center;
+  border: 1px solid var(--color-border);
+}
+
+.ss-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ss-when {
+  flex: none;
+  font-size: var(--text-xs);
+}

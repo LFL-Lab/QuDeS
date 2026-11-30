@@ -1,0 +1,560 @@
+.sim-settings {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  max-height: 46vh;
+  min-height: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.sim-tabbar {
+  display: flex;
+  /* a narrow panel puts the actions under the tabs instead of over the simulation dropdown */
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0 0.4rem 0 0.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sim-settings.collapsed .sim-tabbar {
+  border-bottom: none;
+}
+
+.sim-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.sim-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.85rem 0.5rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-md);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sim-tab:hover {
+  color: var(--color-text);
+}
+
+.sim-tab.active {
+  color: var(--color-text);
+  font-weight: 600;
+  border-bottom-color: var(--color-accent);
+}
+
+.sim-settings.collapsed .sim-tab.active {
+  border-bottom-color: transparent;
+}
+
+.sim-tab-errors {
+  min-width: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--color-danger);
+  color: var(--color-on-accent);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  line-height: 1.15rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.sim-tabbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: auto;
+  padding: 0.3rem 0;
+}
+
+.sim-body {
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0.75rem;
+  min-height: 0;
+  /* what is scrolled into view lands clear of the bar above (a fieldset's legend reaches above its box) and of the edge below */
+  scroll-padding: 1.5rem 0 1rem;
+}
+
+.sim-tab-intro {
+  margin: 0 0 0.6rem;
+}
+
+.sim-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.sim-section {
+  min-width: 0;
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.sim-section.wide {
+  grid-column: 1 / -1;
+}
+
+.sim-section legend {
+  padding: 0 0.3rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.sim-field {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) minmax(7.5rem, 1.1fr);
+  align-items: center;
+  gap: 0.15rem 0.6rem;
+  padding: 0.22rem 0;
+}
+
+/* a select or input whose text is long: the label above, the control on the full width */
+.sim-field.sim-field-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sim-field.sim-field-wide > .sim-error {
+  grid-column: 1;
+}
+
+.sim-field > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}
+
+.sim-help {
+  display: inline-flex;
+  color: var(--color-text-muted);
+  cursor: help;
+}
+
+.sim-control {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.sim-field-check .sim-control {
+  justify-content: flex-start;
+}
+
+.sim-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.sim-input:focus {
+  outline: 2px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  outline-offset: -1px;
+  border-color: var(--color-accent);
+}
+
+.sim-input.invalid {
+  border-color: var(--color-danger);
+}
+
+.sim-unit {
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-weight: normal;
+}
+
+.sim-error {
+  grid-column: 2;
+  font-size: var(--text-xs);
+  color: var(--color-danger);
+}
+
+.sim-readonly {
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.sim-table-scroll {
+  overflow-x: auto;
+}
+
+.sim-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.sim-table th {
+  padding: 0.25rem 0.4rem;
+  text-align: left;
+  font-weight: 600;
+  font-size: var(--text-xs);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sim-table td {
+  padding: 0.2rem 0.4rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
+  vertical-align: middle;
+}
+
+/* Number boxes are as wide as their digits need, so a table of them fits the panel without scrolling sideways. */
+.sim-table td .sim-input {
+  min-width: 4rem;
+}
+
+.sim-table td:first-child .sim-input {
+  min-width: 5.5rem;
+}
+
+/* a select in a table cell is as wide as its longest option */
+.sim-table td select.sim-input {
+  width: auto;
+  max-width: 100%;
+}
+
+.sim-table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.sim-table-actions .sim-input {
+  width: auto;
+}
+
+.sim-empty,
+.sim-hint {
+  margin: 0.35rem 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+/* A notice is a line of text with an icon and buttons in it. It flows as text (not as flex items, which would put each
+   run of text and each bold word in its own box and let a button run over the words beside it). */
+.sim-notice {
+  margin: 0 0 0.6rem;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.sim-notice > svg {
+  margin-right: 0.4rem;
+  vertical-align: -2px;
+}
+
+.sim-notice > .link-btn,
+.sim-notice > .btn {
+  margin-left: 0.5rem;
+  white-space: nowrap;
+}
+
+.sim-notice-ok {
+  color: var(--color-success);
+}
+
+.sim-notice-error {
+  color: var(--color-danger);
+}
+
+.sim-computed {
+  display: block;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  border: 1px dashed var(--color-border);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-input.locked {
+  color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-bg) 60%, var(--color-surface));
+  border-style: dashed;
+  cursor: default;
+}
+
+.sim-lock-toggle {
+  margin-top: 0.3rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.sim-lock-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.sim-tab-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* The simulation tab: "Simulation" and the dropdown that picks which one (its settings show, it is built). */
+.sim-pick {
+  gap: 0.2rem;
+}
+
+.sim-pick-select {
+  max-width: 18rem;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.sim-pick.active .sim-pick-select {
+  border-color: var(--color-accent);
+}
+
+.sim-tab-wrap.chosen .sim-tab {
+  color: var(--color-text);
+}
+
+/* Simulator (Ansys / Palace) and run location (Local / HPC) toggles. */
+.sim-engine {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.sim-engine button {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 0.35rem 0.6rem;
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.sim-engine button + button {
+  border-left: 1px solid var(--color-border);
+}
+
+.sim-engine button.active {
+  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface));
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.sim-engine button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sim-palace-note {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 0 0 0.6rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+}
+
+.sim-palace-note p {
+  margin: 0.2rem 0 0;
+}
+
+/* the cross-section a Q2D build cuts (CrossSectionPreview): substrates, the gaps between chips, the metal crossed */
+.xsection-preview {
+  margin: 0.6rem 0 0;
+}
+
+.xsection-preview svg {
+  display: block;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+}
+
+.xsection-preview .xs-substrate {
+  fill: color-mix(in srgb, #7a8aa6 35%, transparent);
+  stroke: #7a8aa6;
+  stroke-width: 0.8;
+}
+
+.xsection-preview .xs-sapphire {
+  fill: color-mix(in srgb, #6fb7c9 35%, transparent);
+  stroke: #6fb7c9;
+}
+
+.xsection-preview .xs-ground {
+  fill: #a8956a;
+}
+
+.xsection-preview .xs-signal {
+  fill: #e3b43c;
+  stroke: #9a6f00;
+  stroke-width: 0.6;
+}
+
+.xsection-preview .xs-label {
+  fill: var(--color-text);
+  font-size: 10px;
+}
+
+.xsection-preview .xs-muted {
+  fill: var(--color-text-muted);
+}
+
+.xsection-preview .xs-axis {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+}
+
+/* The setups of an Ansys simulation: one chip per setup (the one shown is active), add / delete. */
+.sim-setups-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.sim-setup-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.sim-setup-chip.active {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
+}
+
+/* the cross-section line: A and B, each with its x and y in mm. A row wraps when the panel is narrow and a field keeps room
+   for its digits. */
+.xsection-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.xsection-point {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+}
+
+.xsection-point > b {
+  width: 1.2rem;
+}
+
+.xsection-point label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.xsection-point input {
+  box-sizing: border-box;
+  width: 8.5rem;
+  min-width: 6rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.xsection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* A scrolling table reads as a box: a border and a drawn scrollbar (the native one can be hidden or overlaid). */
+.sim-table-scroll {
+  max-width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  scroll-padding-left: 7rem; /* a focused cell scrolls clear of the sticky name column */
+}
+
+/* When the table does scroll, the first column, the name of the row, stays at the left. */
+.sim-table-scroll > table tr > td:first-child,
+.sim-table-scroll > table tr > th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--color-surface);
+}
+
+.sim-table-scroll::-webkit-scrollbar {
+  height: 10px;
+}
+
+.sim-table-scroll::-webkit-scrollbar-track {
+  background: var(--color-surface-hover);
+}
+
+.sim-table-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-text-muted);
+  border-radius: 5px;
+  border: 2px solid var(--color-surface-hover);
+}

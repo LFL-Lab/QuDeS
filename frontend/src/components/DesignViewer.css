@@ -1,0 +1,1080 @@
+:root {
+  --design-substrate: #f7f8fa;
+  --design-ground: #c3c9d3;
+  --design-metal: #7d95bf;
+  --design-metal-edge: #4f6690;
+  --design-cutout-edge: #8a93a3;
+  --design-junction: #d64545;
+  --design-helper: #b8860b;
+  --design-chip-edge: #5b6270;
+  --design-hover: #2f6fed;
+  --design-selected: #e8900c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --design-substrate: #0f1115;
+    --design-ground: #3a414d;
+    --design-metal: #5b7bb0;
+    --design-metal-edge: #8fa9d6;
+    --design-cutout-edge: #6f7888;
+    --design-junction: #ff6b6b;
+    --design-helper: #e0b04a;
+    --design-chip-edge: #9aa1ad;
+    --design-hover: #6ea1ff;
+    --design-selected: #ffb347;
+  }
+}
+
+:root[data-theme='dark'] {
+  --design-substrate: #0f1115;
+  --design-ground: #3a414d;
+  --design-metal: #5b7bb0;
+  --design-metal-edge: #8fa9d6;
+  --design-cutout-edge: #6f7888;
+  --design-junction: #ff6b6b;
+  --design-helper: #e0b04a;
+  --design-chip-edge: #9aa1ad;
+  --design-hover: #6ea1ff;
+  --design-selected: #ffb347;
+}
+
+.design-viewer {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  background: var(--design-substrate);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.design-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.design-svg.dragging {
+  cursor: grabbing;
+}
+
+.design-svg path,
+.design-svg rect {
+  vector-effect: non-scaling-stroke;
+  fill-rule: evenodd;
+}
+
+.layer-ground path {
+  fill: var(--design-ground);
+  stroke: none;
+  pointer-events: none;
+}
+
+.layer-metal path {
+  fill: var(--design-metal);
+  stroke: var(--design-metal-edge);
+  stroke-width: 0.6;
+}
+
+/* A chip stack: each chip's metal in its color (blue the bottom chip, pink the one above: the Design tab's), its ground tinted
+   with it */
+.layer-metal.chips path {
+  fill: var(--chip, var(--design-metal));
+  stroke: color-mix(in srgb, var(--chip, var(--design-metal)) 55%, #000);
+}
+
+.layer-ground path.tinted {
+  fill: color-mix(in srgb, var(--chip) 22%, var(--design-ground));
+  opacity: 0.85;
+}
+
+/* A chip stack: the metal of the chips hidden in the Display panel (X-ray), seen through the one worked on, in its own color
+   as the Design tab's X-ray - never pickable. */
+.layer-xray path {
+  fill: var(--chip, #e0508a);
+  fill-opacity: 0.3;
+  stroke: var(--chip, #e0508a);
+  stroke-width: 1;
+  stroke-opacity: 0.8;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.layer-cutouts path {
+  fill: transparent;
+  stroke: var(--design-cutout-edge);
+  stroke-width: 0.8;
+  stroke-dasharray: 3 2;
+}
+
+/* Cutouts hidden from view but still hoverable, so pointing at a CPW gap
+   still identifies its component. */
+.layer-cutouts.hit-only path {
+  stroke: none;
+}
+
+.layer-junctions path {
+  fill: var(--design-junction);
+  stroke: var(--design-junction);
+  stroke-width: 1;
+}
+
+.layer-helpers path {
+  fill: none;
+  stroke: var(--design-helper);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+.design-svg path.line {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.layer-metal path.line {
+  stroke: var(--design-metal-edge);
+}
+
+.layer-metal.chips path.line {
+  stroke: var(--chip, var(--design-metal-edge));
+}
+
+/* under each bump its UBM square (a merged group: one rectangle), as the Design tab - not pickable */
+.layer-underbumps rect {
+  fill: #8f9bab;
+  stroke: #5f6877;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/* a chip stack's bumps (pink, as the Design tab) and hardstops (dark) - not pickable */
+.layer-fixtures polygon,
+.layer-fixtures rect {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.layer-fixtures .bump {
+  fill: #e8609c;
+  stroke: #9c2a5c;
+}
+
+.layer-fixtures .hardstop {
+  fill: #4a5568;
+  stroke: #1f2633;
+}
+
+.layer-chips rect {
+  fill: none;
+  stroke: var(--design-chip-edge);
+  stroke-width: 1;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+
+.overlay-hovered path,
+.overlay-selected path {
+  pointer-events: none;
+}
+
+.overlay-hovered path {
+  fill: color-mix(in srgb, var(--design-hover) 28%, transparent);
+  stroke: var(--design-hover);
+  stroke-width: 1.5;
+}
+
+.overlay-selected path {
+  fill: color-mix(in srgb, var(--design-selected) 35%, transparent);
+  stroke: var(--design-selected);
+  stroke-width: 2;
+}
+
+.viewer-controls {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.viewer-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.viewer-controls button:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.viewer-tooltip {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.35rem 0.6rem;
+  font-size: var(--text-sm);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  pointer-events: none;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+}
+
+.viewer-tooltip span {
+  color: var(--color-text-muted);
+}
+
+.viewer-footer {
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.5rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  pointer-events: none;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.scale-bar {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.scale-bar-line {
+  height: 6px;
+  border: 2px solid var(--color-text-muted);
+  border-top: none;
+}
+
+.viewer-coords {
+  font-variant-numeric: tabular-nums;
+  white-space: pre-wrap; /* a long hint wraps inside the pane instead of running past its edge */
+  min-width: 0;
+  background: color-mix(in srgb, var(--color-surface) 80%, transparent);
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radius-sm);
+}
+
+/* --- Tools toolbar (top-left) ------------------------------------------- */
+
+.viewer-modes {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.viewer-modes button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.viewer-modes button:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.viewer-modes button.active {
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  color: var(--color-accent);
+}
+
+.viewer-modes button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.viewer-modes-sep {
+  width: 1px;
+  margin: 0.2rem 0.15rem;
+  background: var(--color-border);
+}
+
+/* The junction circuit tool's template choice, in the toolbar. */
+.viewer-modes .viewer-select {
+  height: 32px;
+  padding: 0 0.4rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+/* A junction circuit that is not simulated: shown faded. */
+.layer-jj .jj-circuit.off {
+  opacity: 0.35;
+}
+
+.mode-metal .design-svg,
+.mode-gap .design-svg {
+  cursor: default;
+}
+
+/* --- Measure tool ------------------------------------------------------- */
+
+:root {
+  --design-ruler: #0b8a6a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --design-ruler: #4fe3b5;
+  }
+}
+
+:root[data-theme='dark'] {
+  --design-ruler: #4fe3b5;
+}
+
+.layer-rulers line {
+  stroke: var(--design-ruler);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.ruler.preview line {
+  stroke-dasharray: 5 3;
+}
+
+.ruler-label {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 6px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  border: 1px solid var(--design-ruler);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ruler-label strong {
+  color: var(--design-ruler);
+}
+
+.ruler-label span {
+  font-size: var(--text-2xs);
+  color: var(--color-text-muted);
+}
+
+.ruler-label.preview {
+  opacity: 0.85;
+}
+
+/* Measure marker: circle (free), square (corner), diamond (edge), triangle
+   (edge midpoint). Drawn with a dark halo so it reads on metal and gaps. */
+.mode-measure .design-svg,
+.mode-cut .design-svg {
+  cursor: none;
+}
+
+.measure-cursor rect,
+.measure-cursor circle,
+.measure-cursor polygon {
+  fill: color-mix(in srgb, var(--design-ruler) 12%, transparent);
+  stroke: var(--design-ruler);
+  stroke-width: 1.5;
+  /* Without this the stroke is in design units (mm), not pixels. */
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.8));
+  pointer-events: none;
+}
+
+.measure-cursor.snapped rect,
+.measure-cursor.snapped circle,
+.measure-cursor.snapped polygon {
+  fill: color-mix(in srgb, var(--design-ruler) 40%, transparent);
+  stroke-width: 2;
+}
+
+.measure-cursor line {
+  stroke: var(--design-ruler);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/* --- Select tool split button + dropdown ----------------------------------- */
+
+.select-split {
+  position: relative;
+  display: flex;
+}
+
+.viewer-modes .select-main {
+  width: auto;
+  gap: 0.3rem;
+  padding: 0 0.6rem 0 0.45rem;
+  border-radius: 7px 0 0 7px;
+}
+
+.viewer-modes .select-caret {
+  width: 18px;
+  border-radius: 0 7px 7px 0;
+}
+
+/* the ring stays inside the two halves, so the caret's does not cover the kind's name */
+.select-split button:focus-visible {
+  outline-offset: -2px;
+}
+
+.select-kind {
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.select-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  min-width: 230px;
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.viewer-modes .select-menu button {
+  width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  gap: 0.55rem;
+  padding: 0.4rem 0.5rem;
+  text-align: left;
+  color: var(--color-text);
+}
+
+.viewer-modes .select-menu button.checked {
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  color: var(--color-accent);
+}
+
+.select-menu-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  font-size: var(--text-sm);
+}
+
+.select-menu-text span {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.select-menu kbd {
+  font-family: inherit;
+  font-size: var(--text-2xs);
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+}
+
+/* --- Simulation region: cut lines, pieces, region outline ------------------ */
+
+:root {
+  --design-cut: #d64545;
+}
+
+.layer-cuts line {
+  stroke: var(--design-cut);
+  stroke-width: 1.5;
+  stroke-dasharray: 8 4;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.layer-cuts line.preview {
+  opacity: 0.6;
+}
+
+.piece-hover {
+  fill: color-mix(in srgb, var(--design-hover) 18%, transparent);
+  stroke: var(--design-hover);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.region-inner {
+  fill: none;
+  stroke: var(--design-selected);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.region-outer {
+  fill: color-mix(in srgb, var(--design-selected) 6%, transparent);
+  stroke: var(--design-selected);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+.design-viewer.mode-cut.picking .design-svg {
+  cursor: pointer;
+}
+
+/* Drawn junction wires (real width) with a thin centerline so they stay
+   visible when zoomed out; junction gaps and point markers on top. */
+.layer-jj {
+  pointer-events: none;
+}
+
+.jj-wire-body {
+  fill: none;
+  stroke: #e0a030;
+  stroke-opacity: 0.85;
+  stroke-linejoin: miter;
+  stroke-linecap: square;
+}
+
+.jj-wire-line {
+  fill: none;
+  stroke: #b06d00;
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+
+.jj-wire.highlight .jj-wire-line {
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+}
+
+.jj-gap {
+  fill: #d64545;
+  stroke: #d64545;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.jj-point circle {
+  fill: none;
+  stroke: #d64545;
+  stroke-width: 1.75;
+  vector-effect: non-scaling-stroke;
+}
+
+.jj-point.highlight circle {
+  stroke: var(--color-accent);
+  stroke-width: 2.75;
+}
+
+.jj-draft {
+  fill: none;
+  stroke: #e0a030;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Qiskit Metal junction shapes are not simulated once junctions are drawn. */
+.layer-junctions.superseded path {
+  fill-opacity: 0.12;
+  stroke-opacity: 0.5;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Open-end cutouts (ground removed for the Ansys model) and the edge under
+   the cursor in the open-end tool. */
+.layer-open-ends {
+  pointer-events: none;
+}
+
+.open-end {
+  fill: color-mix(in srgb, #d64545 22%, transparent);
+  stroke: #d64545;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.open-end.highlight {
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+}
+
+.open-edge-hover {
+  stroke: #d64545;
+  stroke-width: 4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/* Fine-mesh rule under the mouse in the Fine mesh panel: the metal it
+   refines (green, distinct from the blue selection / hover) and its ground
+   band (dashed outline). */
+.overlay-mesh path {
+  pointer-events: none;
+  fill: color-mix(in srgb, #16a34a 45%, transparent);
+  stroke: #16a34a;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.mesh-band-preview {
+  pointer-events: none;
+  fill: color-mix(in srgb, #16a34a 14%, transparent);
+  fill-rule: evenodd;
+  stroke: #16a34a;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The join of a rule's metal with another component, while its row is hovered. */
+.mesh-join-preview {
+  pointer-events: none;
+  stroke: #f59e0b;
+  stroke-width: 4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Every rule's band at once (Fine mesh: Show all bands): each division shaded like a gradient's, outlined solid so
+   where two bands meet - or leave a gap - shows. */
+.mesh-band-all {
+  pointer-events: none;
+  fill-rule: evenodd;
+  stroke: #15803d;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ... the bands inside the metal / gap (Show all inner bands): magenta, dashed like the band's own view */
+.mesh-band-all.mesh-metal-all {
+  stroke: #a21caf;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+/* Cut lines a rule's band runs along (picked: cut lines get no band otherwise). */
+.band-edge-included {
+  pointer-events: none;
+  stroke: #7c3aed;
+  stroke-width: 4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Edges a rule's band inside the metal leaves out. */
+.band-edge-excluded {
+  pointer-events: none;
+  stroke: #dc2626;
+  stroke-width: 4;
+  stroke-dasharray: 6 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* A gradient band's divisions, strongest next to the gap; hovering one dims the others. */
+.mesh-band-step {
+  pointer-events: none;
+  fill-rule: evenodd;
+  stroke: #16a34a;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.mesh-band-step-0 { fill: color-mix(in srgb, #16a34a 45%, transparent); }
+.mesh-band-step-1 { fill: color-mix(in srgb, #16a34a 30%, transparent); }
+.mesh-band-step-2 { fill: color-mix(in srgb, #16a34a 20%, transparent); }
+.mesh-band-step-3 { fill: color-mix(in srgb, #16a34a 12%, transparent); }
+
+/* The band inside the metal (its strips along the metal's edge): magenta, apart from the selection's and the ground
+   band's green. */
+.mesh-band-step.mesh-metal-step {
+  stroke: #a21caf;
+  stroke-width: 2;
+  stroke-dasharray: 6 4; /* dashed, like the ground band's */
+}
+
+.mesh-metal-step-0 { fill: color-mix(in srgb, #d946ef 85%, transparent); }
+.mesh-metal-step-1 { fill: color-mix(in srgb, #d946ef 65%, transparent); }
+.mesh-metal-step-2 { fill: color-mix(in srgb, #d946ef 48%, transparent); }
+.mesh-metal-step-3 { fill: color-mix(in srgb, #d946ef 32%, transparent); }
+
+/* The band inside a gap: orange, apart from the metal band's magenta, the ground band's green and the gap regions'
+   cyan. */
+.mesh-band-step.mesh-gapband-step,
+.mesh-band-all.mesh-gapband-all {
+  stroke: #c2410c;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.mesh-gapband-step-0 { fill: color-mix(in srgb, #f97316 80%, transparent); }
+.mesh-gapband-step-1 { fill: color-mix(in srgb, #f97316 60%, transparent); }
+.mesh-gapband-step-2 { fill: color-mix(in srgb, #f97316 44%, transparent); }
+.mesh-gapband-step-3 { fill: color-mix(in srgb, #f97316 30%, transparent); }
+
+.mesh-band-step:not(.active) {
+  opacity: 0.25;
+}
+
+/* A subdivided fine-mesh rule's width classes, narrowest (dark) to widest
+   (light) - the Fine mesh table's swatches. Hovering one class dims the rest. */
+.mesh-piece-preview {
+  pointer-events: none;
+  fill-rule: evenodd;
+  stroke: #14532d;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.25;
+}
+
+.mesh-piece-preview.active {
+  opacity: 0.85;
+}
+
+/* A gap rule's cut regions: light cyan, see-through - a gap never looks like metal - alternating so neighbors differ. */
+.mesh-piece-preview.mesh-gap-piece {
+  stroke: #0e7490;
+  stroke-width: 1.5;
+}
+
+.mesh-gap-piece-0 { fill: color-mix(in srgb, #22d3ee 30%, transparent); }
+.mesh-gap-piece-1 { fill: color-mix(in srgb, #67e8f9 18%, transparent); }
+
+.mesh-piece-0 {
+  fill: #15803d;
+}
+
+.mesh-piece-1 {
+  fill: #22c55e;
+}
+
+.mesh-piece-2 {
+  fill: #86efac;
+}
+
+.mesh-piece-3 {
+  fill: #dcfce7;
+}
+
+/* Fine-mesh cut lines (mode 'meshcut'): where a rule's metal is split. */
+.mesh-cut-line {
+  pointer-events: none;
+  fill: none;
+  stroke: #facc15;
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.mesh-cut-line.highlight {
+  stroke: #f97316;
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* Driven-modal ports (Port tool). */
+.layer-ports .port polygon {
+  fill: color-mix(in srgb, #0ea5e9 30%, transparent);
+  stroke: #0ea5e9;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* A wave port: a thin dotted line on the chip edge (display only). */
+.layer-ports .port-wave-line {
+  stroke: #a855f7;
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* A wave port's local mesh window: a solid band along its dotted line. */
+.layer-ports .port-mesh-band {
+  stroke: #e0a020;
+  stroke-width: 5;
+  stroke-opacity: 0.7;
+  stroke-linecap: butt;
+  vector-effect: non-scaling-stroke;
+}
+
+/* A port's integration line: bright, with a dark outline, so it reads on metal, gap and substrate alike. */
+.layer-ports .port-intline {
+  filter: drop-shadow(0 0 1.2px rgba(0, 0, 0, 0.9));
+}
+
+.layer-ports .port-line {
+  stroke: #fbbf24;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.layer-ports .port-arrow {
+  fill: #fbbf24;
+  stroke: none;
+}
+
+.layer-ports .port.port-error polygon {
+  fill: color-mix(in srgb, #dc2626 35%, transparent);
+  stroke: #dc2626;
+  stroke-dasharray: 4 3;
+}
+
+.layer-ports .port.port-error .port-wave-line {
+  stroke: #dc2626;
+}
+
+/* Hovered / clicked in the Ports list. */
+.layer-ports .port.highlight polygon:not(.port-arrow) {
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
+.layer-ports .port.highlight .port-wave-line {
+  stroke: var(--color-accent);
+  stroke-width: 3;
+  stroke-dasharray: 3 3;
+}
+
+.layer-ports .port.highlight .port-line,
+.layer-ports .port.highlight .port-arrow {
+  stroke: var(--color-accent);
+}
+
+.layer-ports .port.highlight .port-arrow {
+  fill: var(--color-accent);
+}
+
+.port-edge-hover {
+  stroke: #0ea5e9;
+}
+
+/* A wave port's default integration line (right-hand CPW gap, not drawn). */
+.layer-ports .port-intline.auto {
+  opacity: 0.9;
+}
+
+.layer-ports .port-intline.auto .port-line {
+  stroke-dasharray: 5 3;
+}
+
+.layer-ports .port.highlight .port-intline.auto {
+  opacity: 1;
+}
+
+/* Drawn junctions as built (a SQUID's loop), and their integration lines. */
+.layer-jj .jj-wire-metal {
+  fill: #e0a030; /* like .jj-wire-body */
+  fill-opacity: 0.85;
+  stroke: none;
+}
+
+.layer-jj .jj-wire.highlight .jj-wire-metal {
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+}
+
+.layer-jj .port-line {
+  stroke: #f8fafc;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.layer-jj .port-arrow {
+  fill: #f8fafc;
+  stroke: none;
+}
+
+.layer-jj .port-intline.auto {
+  opacity: 0.55;
+}
+
+.layer-jj .port-intline.auto .port-line {
+  stroke-dasharray: 2 2;
+}
+
+/* Virtual shapes (open-end gaps, junction wires): invisible; only pick-able in Metal / Gap mode. */
+.layer-vshapes path {
+  fill: transparent;
+  stroke: none;
+  pointer-events: none;
+}
+
+.layer-vshapes.active path {
+  pointer-events: all;
+}
+
+/* Port mode: ports and junctions are the targets. */
+.design-viewer.mode-portobj {
+  cursor: default;
+}
+
+/* The port / junction layers never catch clicks, except in Port mode. */
+.layer-ports {
+  pointer-events: none;
+}
+
+.mode-portobj .layer-ports .port,
+.mode-portobj .layer-jj .jj-point {
+  pointer-events: all;
+  cursor: pointer;
+}
+
+.mode-portobj .layer-jj .jj-wire {
+  pointer-events: none;
+}
+
+/* A junction's integration arrow is never the target: in Chrome a tiny arrowhead at a deep zoom can catch clicks far
+   outside it, which took the pick away from the sheet next to it. */
+.mode-portobj .layer-jj .port-intline,
+.mode-portobj .layer-jj .port-intline * {
+  pointer-events: none;
+}
+
+.layer-ports .portobj-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+  vector-effect: non-scaling-stroke;
+}
+
+.layer-jj .jj-point circle.portobj-hit {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 0;
+}
+
+.layer-ports .port.hover polygon:not(.port-arrow),
+.layer-jj .jj-point.hover .jj-gap {
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+}
+
+.layer-ports .port.hover .port-wave-line {
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
+/* Picked for Fine mesh. */
+.layer-ports .port.selected polygon:not(.port-arrow) {
+  fill: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
+.layer-ports .port.selected .port-wave-line {
+  stroke: var(--color-accent);
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+.layer-jj .jj-point.selected .jj-gap {
+  fill: var(--color-accent);
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
+.layer-jj .jj-point.selected circle:not(.portobj-hit) {
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
+/* The cross-section line (Q2D / Palace mode analysis): drawn on top of the layout, A to B. */
+.xsec-line line {
+  stroke: #d946ef;
+  stroke-width: 2;
+  stroke-dasharray: 8 4;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.xsec-line polygon {
+  fill: #d946ef;
+  pointer-events: none;
+}
+
+.xsec-line text {
+  fill: #d946ef;
+  font-weight: 600;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* A page's own outlines over the design (overlay prop): the Meander resonator module's coupled block, bends and
+   connecting lines, and the picked cross-section's cut line. */
+.viewer-overlay {
+  pointer-events: none;
+  fill-rule: evenodd;
+  vector-effect: non-scaling-stroke;
+}
+
+.viewer-overlay-main {
+  fill: color-mix(in srgb, #f59e0b 40%, transparent);
+  stroke: #f59e0b;
+  stroke-width: 2;
+}
+
+.viewer-overlay-single {
+  fill: color-mix(in srgb, #94a3b8 70%, transparent);
+  stroke: #94a3b8;
+  stroke-width: 1;
+}
+
+.viewer-overlay-self {
+  fill: color-mix(in srgb, #2f6fed 70%, transparent);
+  stroke: #2f6fed;
+  stroke-width: 1;
+}
+
+.viewer-overlay-bend {
+  fill: color-mix(in srgb, #f59e0b 45%, transparent);
+  stroke: #f59e0b;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}

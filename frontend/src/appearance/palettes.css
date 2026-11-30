@@ -1,0 +1,250 @@
+/* Color schemes (appearance/appearance.js PALETTES) and the accessibility options, on top of index.css.
+   'studio' is index.css itself. Each scheme sets the shared --color-* variables for light and for dark:
+   [data-palette] alone is its light set, [data-palette][data-theme='dark'] its dark set (higher specificity, so it
+   wins over both index.css's dark set and the scheme's own light set). The accessibility rules come last and are at
+   least as specific, so they apply over any scheme. */
+
+/* ---------------------------------------------------------------- Cryostat: gold-plated copper on graphite */
+:root[data-palette='cryostat'] {
+  --color-bg: #f7f3ee;
+  --color-surface: #fffdfa;
+  --color-surface-hover: #f1e8de;
+  --color-border: #e2d4c4;
+  --color-text: #2a1f17;
+  --color-text-muted: #6e5a49;
+  --color-accent: #a95e1b; /* dark enough for white text on it (4.9 : 1) */
+  --color-danger: #c0392b;
+  --color-success: #3d8b5a;
+  --color-warning: #a8740a;
+}
+
+:root[data-palette='cryostat'][data-theme='dark'] {
+  --color-bg: #17120f;
+  --color-surface: #211a15;
+  --color-surface-hover: #2c231c;
+  --color-border: #3f3227;
+  --color-text: #f3e9df;
+  --color-text-muted: #b7a594;
+  --color-accent: #e0904f;
+  --color-danger: #ef6b5b;
+  --color-success: #6cc38e;
+  --color-warning: #e8b04a;
+}
+
+/* ---------------------------------------------------------------- Safelight: a lithography cleanroom's yellow room */
+:root[data-palette='safelight'] {
+  --color-bg: #fbf7e6;
+  --color-surface: #fffdf3;
+  --color-surface-hover: #f4eccb;
+  --color-border: #e3d8a8;
+  --color-text: #2b2610;
+  --color-text-muted: #665e33;
+  --color-accent: #9a6700;
+  --color-danger: #b8401f;
+  --color-success: #4d7c0f;
+  --color-warning: #a16207;
+}
+
+:root[data-palette='safelight'][data-theme='dark'] {
+  --color-bg: #15130a;
+  --color-surface: #1f1c10;
+  --color-surface-hover: #2a2616;
+  --color-border: #423b1f;
+  --color-text: #f5eccb;
+  --color-text-muted: #bcb08a;
+  --color-accent: #f2b632;
+  --color-danger: #ff7a59;
+  --color-success: #9ccc65;
+  --color-warning: #ffd166;
+}
+
+/* ---------------------------------------------------------------- Phosphor: an oscilloscope (dark), a lab notebook (light) */
+:root[data-palette='phosphor'] {
+  --color-bg: #f2f6f2;
+  --color-surface: #fbfdfb;
+  --color-surface-hover: #e4ede4;
+  --color-border: #cddccd;
+  --color-text: #0f2a16;
+  --color-text-muted: #4c6b55;
+  --color-accent: #1c8147; /* dark enough for white text on it (4.9 : 1) */
+  --color-danger: #c2410c;
+  --color-success: #15803d;
+  --color-warning: #a16207;
+}
+
+:root[data-palette='phosphor'][data-theme='dark'] {
+  --color-bg: #070d09;
+  --color-surface: #0d1610;
+  --color-surface-hover: #142219;
+  --color-border: #1f3627;
+  --color-text: #d7f5df;
+  --color-text-muted: #86b896;
+  --color-accent: #4ade80;
+  --color-danger: #ff6b6b;
+  --color-success: #4ade80;
+  --color-warning: #facc15;
+}
+
+/* ---------------------------------------------------------------- Blueprint: drafting paper, Prussian-blue prints */
+:root[data-palette='blueprint'] {
+  --color-bg: #eef3f9;
+  --color-surface: #ffffff;
+  --color-surface-hover: #e1eaf5;
+  --color-border: #c7d6e8;
+  --color-text: #0b2545;
+  --color-text-muted: #45607f;
+  --color-accent: #1d4e89;
+  --color-danger: #b3261e;
+  --color-success: #2e7d32;
+  --color-warning: #9a6a00;
+}
+
+:root[data-palette='blueprint'][data-theme='dark'] {
+  --color-bg: #0b2545;
+  --color-surface: #123364;
+  --color-surface-hover: #1a4078;
+  --color-border: #2c5491;
+  --color-text: #e8f0fb;
+  --color-text-muted: #a9c0dd;
+  --color-accent: #ffd166;
+  --color-danger: #ff8a80;
+  --color-success: #9be7a8;
+  --color-warning: #ffd166;
+}
+
+/* ---------------------------------------------------------------- Wafer: the violet-to-teal sheen of silicon */
+:root[data-palette='wafer'] {
+  --color-bg: #f5f4fa;
+  --color-surface: #ffffff;
+  --color-surface-hover: #ece9f6;
+  --color-border: #d9d4ec;
+  --color-text: #1d1a2e;
+  --color-text-muted: #5d5878;
+  --color-accent: #6d4bd8;
+  --color-danger: #c2255c;
+  --color-success: #0f8a7e;
+  --color-warning: #b07408;
+}
+
+:root[data-palette='wafer'][data-theme='dark'] {
+  --color-bg: #121019;
+  --color-surface: #1b1826;
+  --color-surface-hover: #252133;
+  --color-border: #393251;
+  --color-text: #ece8fb;
+  --color-text-muted: #a69fc4;
+  --color-accent: #a78bfa;
+  --color-danger: #f472b6;
+  --color-success: #2dd4bf;
+  --color-warning: #fbbf24;
+}
+
+/* ---------------------------------------------------------------- Millikelvin: icy cyan, the mixing chamber */
+:root[data-palette='millikelvin'] {
+  --color-bg: #eef6f8;
+  --color-surface: #fbfeff;
+  --color-surface-hover: #dfeef2;
+  --color-border: #c4dde4;
+  --color-text: #0e2a33;
+  --color-text-muted: #4a6a74;
+  --color-accent: #0e7490;
+  --color-danger: #be123c;
+  --color-success: #0f766e;
+  --color-warning: #a16207;
+}
+
+:root[data-palette='millikelvin'][data-theme='dark'] {
+  --color-bg: #071318;
+  --color-surface: #0c1d24;
+  --color-surface-hover: #132a33;
+  --color-border: #1f3f4b;
+  --color-text: #dff4f8;
+  --color-text-muted: #8fb5c0;
+  --color-accent: #67e8f9;
+  --color-danger: #fb7185;
+  --color-success: #5eead4;
+  --color-warning: #fcd34d;
+}
+
+/* ================================================================ accessibility */
+
+/* High contrast: the scheme's backgrounds and accent stay; text and borders go to the extremes. */
+:root[data-a11y-contrast][data-theme='light'] {
+  --color-text: #000000;
+  --color-text-muted: #1f1f1f;
+  --color-border: #4a4a4a;
+}
+
+:root[data-a11y-contrast][data-theme='dark'] {
+  --color-text: #ffffff;
+  --color-text-muted: #e8e8e8;
+  --color-border: #a0a0a0;
+}
+
+/* Color-blind-safe status colors (Okabe-Ito): never green against red. */
+:root[data-a11y-colorblind][data-theme='light'] {
+  --color-success: #0072b2;
+  --color-danger: #c75200;
+  --color-warning: #8a6100;
+}
+
+:root[data-a11y-colorblind][data-theme='dark'] {
+  --color-success: #56b4e9;
+  --color-danger: #e69f00;
+  --color-warning: #f0e442;
+}
+
+:root[data-a11y-colorblind] a:not(.sidebar-link):not(.skip-link) {
+  text-decoration: underline;
+}
+
+/* Larger text: everything sized in rem / em grows with the root size. */
+:root[data-a11y-text] {
+  font-size: 112.5%;
+}
+
+/* A thick outline on whatever the keyboard is on. */
+:root[data-a11y-focus] :focus-visible {
+  outline: 3px solid var(--color-accent) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 5px var(--color-bg) !important;
+}
+
+/* No animation or sliding transition (also honored when the OS asks for it). */
+:root[data-a11y-motion] *,
+:root[data-a11y-motion] *::before,
+:root[data-a11y-motion] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The skip link (App.jsx): hidden until the keyboard reaches it. */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -3rem;
+  z-index: 10000;
+  padding: 0.5rem 0.9rem;
+  border-radius: 6px;
+  background: var(--color-accent);
+  color: var(--color-bg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}

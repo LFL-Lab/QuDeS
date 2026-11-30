@@ -1,0 +1,4 @@
+# Sphinx output and the scratch data folder conf.py points the backend at
+_build/
+# autosummary's generated module pages (rebuilt on every build)
+api/generated/

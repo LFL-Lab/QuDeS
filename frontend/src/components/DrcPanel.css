@@ -1,0 +1,323 @@
+.drc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.drc h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.drc-head h2 {
+  flex: 1;
+}
+
+.drc-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.drc-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-success);
+}
+
+.drc-bad,
+.drc-error {
+  color: var(--color-danger);
+}
+
+.drc-bad {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.drc-error {
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.drc-note {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.drc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.drc-rule {
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+
+.drc-rule.error {
+  color: var(--color-danger);
+}
+
+.drc-rule.warning {
+  color: var(--color-warning);
+}
+
+.drc-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.drc-marker {
+  display: block;
+  width: 100%;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  text-align: left;
+  cursor: pointer;
+}
+
+.drc-marker:hover,
+.drc-marker.on {
+  background: var(--color-surface-hover);
+}
+
+.drc-marker.on {
+  outline: 1px solid var(--color-danger);
+}
+
+.drc-ruleset {
+  padding: 4px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.drc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.drc-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.drc-waiting {
+  margin: 6px 0;
+  font-size: var(--text-xs);
+}
+
+.drc-waiting summary {
+  cursor: pointer;
+}
+
+.drc-waiting ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+/* a finding's fix buttons (Check ground): under it, indented */
+.drc-fixes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.15rem 0 0.35rem 1rem;
+  font-size: var(--text-xs);
+}
+
+.drc-fix-note {
+  flex-basis: 100%;
+}
+
+/* Check ground: its marks on the canvas shown or not, and what they mean */
+.drc-ground-view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  align-items: center;
+  font-size: var(--text-xs);
+  margin-bottom: 0.3rem;
+}
+
+/* The DRC engine's state next to Run DRC (DrcEngine): a dot and a word, the details in the tooltip */
+.drc-engine {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  cursor: help;
+}
+
+.drc-engine-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  flex: none;
+}
+
+.drc-engine.ok .drc-engine-dot { background: var(--color-success); }
+.drc-engine.warn .drc-engine-dot { background: var(--color-warning); }
+/* a light switched off: not running, or nothing to run */
+.drc-engine.off .drc-engine-dot {
+  background: transparent;
+  border: 1.5px solid var(--color-text-muted);
+  box-sizing: border-box;
+}
+/* a security problem: the rules are readable by anything running as the user */
+.drc-engine.alert {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+.drc-engine.alert .drc-engine-dot {
+  background: var(--color-danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 30%, transparent);
+}
+
+/* the fix list (DrcFixList.jsx) */
+.drc-fix ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drc-fix-item {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.drc-marker.drc-fix-item:disabled {
+  cursor: default;
+}
+
+.drc-fix-item.done {
+  padding: 2px 6px;
+  color: var(--color-text-muted);
+}
+
+.drc-fix-mark {
+  flex: none;
+  align-self: center;
+}
+
+.drc-fix-mark.error {
+  color: var(--color-danger);
+}
+
+.drc-fix-mark.warning {
+  color: var(--color-warning);
+}
+
+.drc-fix-mark.done {
+  color: var(--color-success);
+}
+
+.drc-fix-new {
+  margin-left: 4px;
+  padding: 0 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.drc-fix-progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--color-success);
+}
+
+.drc-fix-done summary,
+.drc-fix-runs summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.drc-fix-runs li {
+  padding: 1px 6px;
+  font-size: 12px;
+}
+
+.drc-fix-open li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.drc-fix-open li > .drc-marker {
+  flex: 1;
+  width: auto;
+}
+
+.drc-fix-waive {
+  padding: 0 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.drc-fix-reason {
+  display: flex;
+  flex-basis: 100%;
+  gap: 4px;
+  padding: 2px 6px 4px 22px;
+}
+
+.drc-fix-reason input {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.drc-fix-mark.waived {
+  color: var(--color-text-muted);
+}

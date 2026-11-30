@@ -1,0 +1,16 @@
+[project]
+name = "qudes-layout-env"
+version = "0.1.0"
+description = "Sidecar environment for gdswell / gdsfactory layout tools (they need numpy 2; the main app holds numpy 1 for Qiskit Metal)"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "gdswell>=1.0.1,<2",
+    "gdsfactory",
+    "klayout",
+    "shapely",
+    "numpy",
+    "qpdk>=0.4.0",
+]
+
+[tool.uv]
+package = false

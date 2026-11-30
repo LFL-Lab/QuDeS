@@ -1,0 +1,909 @@
+.sch-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: calc(100vh - var(--statusbar-h) - 4rem);
+  min-height: 620px;
+}
+
+.sch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.sch-bar h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.sch-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-md);
+}
+
+.sch-name .sim-input {
+  width: 11rem;
+}
+
+.sch-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sch-actions-right {
+  margin-left: auto;
+  gap: 0.7rem;
+}
+
+.sch-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--text-md);
+}
+
+.sch-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.sch-open select {
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  max-width: 11rem;
+}
+
+.sch-main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr) 280px;
+  gap: 0.7rem;
+}
+
+.sch-left,
+.sch-right,
+.sch-center {
+  min-height: 0;
+  min-width: 0;
+}
+
+.sch-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow-y: auto;
+}
+
+.sch-right {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  display: block;
+  overflow-y: auto;
+  position: relative;
+}
+
+/* the panel's close button: clears the selection */
+.sch-props-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.sch-props-close:hover {
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  color: var(--color-text);
+}
+
+.sch-right h2 {
+  margin: 0 0 0.3rem;
+  padding-right: 28px; /* the close button */
+  font-size: var(--text-lg);
+}
+
+.sch-desc {
+  margin: 0 0 0.6rem;
+  font-size: var(--text-xs);
+}
+
+.sch-help {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  font-size: var(--text-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+/* The column scrolls when the sheet and the results do not both fit: the sheet keeps a height one can draw in (below) and the
+   results keep theirs, instead of the sheet being squeezed to a strip. */
+.sch-center {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* the sheet takes --sch-split of the column (the drag bar sets it); the results get the rest and fill it */
+.sch-center > .sch-canvas-wrap {
+  flex: 0 0 var(--sch-split, 55%);
+  min-height: 320px;
+}
+
+.sch-results {
+  flex: 1 1 0;
+  min-height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-right: 0.2rem;
+}
+
+/* palette */
+.sch-palette {
+  padding: 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.sch-palette h3 {
+  margin: 0.4rem 0 0.3rem;
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.sch-palette section:first-child h3 {
+  margin-top: 0;
+}
+
+.sch-palette-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+}
+
+.sch-palette-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.3rem 0.2rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-2xs);
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+}
+
+.sch-palette-item:hover {
+  background: var(--color-surface-hover);
+}
+
+.sch-palette-item.active {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-bg));
+}
+
+.sch-palette-icon {
+  width: 100%;
+  height: 28px;
+}
+
+.sch-palette-icon .sch-symbol {
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.sch-palette-icon .sch-symbol text {
+  stroke: none;
+  fill: currentColor;
+}
+
+.sch-palette-icon .sch-symbol .sch-fill {
+  fill: currentColor;
+}
+
+.sch-palette-icon rect[fill] {
+  fill: var(--color-bg);
+}
+
+.sch-palette-icon circle[fill] {
+  fill: var(--color-bg);
+}
+
+/* setup */
+.sch-setup {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.sch-setup summary {
+  cursor: pointer;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.sch-setup-body h4 {
+  margin: 0.6rem 0 0.2rem;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+/* fields */
+.sch-field {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.15rem;
+  margin: 0.35rem 0;
+}
+
+.sch-field-label {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.sch-field-input {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.sch-field .sim-error {
+  grid-column: 1;
+}
+
+.sch-path {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sch-path-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  direction: rtl;
+  text-align: left;
+}
+
+.sch-derived {
+  margin: 0.7rem 0 0.4rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  font-size: var(--text-sm);
+}
+
+.sch-derived > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.sch-derived dt {
+  color: var(--color-text-muted);
+}
+
+.sch-derived dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.sch-prop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.6rem 0 0.4rem;
+}
+
+.sch-terms {
+  font-size: var(--text-xs);
+}
+
+.sch-term-free {
+  color: var(--color-text);
+  font-style: italic;
+}
+
+/* results */
+.sch-trace-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+}
+
+.sch-trace-bar > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-md);
+}
+
+.sch-trace-bar .sim-input {
+  width: auto;
+}
+
+.sch-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.sch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--chip, var(--color-border));
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.sch-export {
+  margin-left: auto;
+}
+
+.sch-portline {
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.sch-warnings {
+  margin: 0;
+  padding-left: 1rem;
+}
+
+/* junction modes */
+.sch-modes {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.sch-modes.stale table {
+  opacity: 0.55;
+}
+
+.sch-modes h3 {
+  margin: 0 0 0.3rem;
+  font-size: var(--text-lg);
+}
+
+.sch-modes h4 {
+  margin: 0.8rem 0 0.2rem;
+  font-size: var(--text-md);
+}
+
+.sch-modes p {
+  margin: 0.2rem 0;
+  font-size: var(--text-sm);
+}
+
+.sch-modes-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin: 0.5rem 0;
+}
+
+.sch-modes-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--text-md);
+}
+
+.sch-modes-bar .sim-input {
+  width: auto;
+}
+
+.sch-modes-bar .sch-narrow {
+  width: 5rem;
+}
+
+/* narrow window: the properties go under the sheet and the page scrolls instead of squeezing the sheet */
+@media (max-width: 1100px) {
+  .sch-page {
+    height: auto;
+  }
+
+  .sch-main {
+    grid-template-columns: 180px minmax(0, 1fr);
+    grid-template-rows: minmax(620px, auto) auto;
+  }
+
+  .sch-right {
+    grid-column: 1 / -1;
+  }
+}
+
+/* analysis tabs */
+.sch-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sch-tab {
+  padding: 0.4rem 0.9rem;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.sch-tab:hover {
+  background: var(--color-surface-hover);
+}
+
+.sch-tab.active {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+  margin-bottom: -1px;
+}
+
+/* harmonic balance */
+.hb {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.hb-intro {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.hb-setup {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.hb h4 {
+  margin: 0 0.4rem 0 0;
+  min-width: 5.5rem;
+  font-size: var(--text-sm);
+}
+
+.hb-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.4rem 0.9rem;
+}
+
+.hb-pumps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: flex-start;
+}
+
+.hb-pumps > p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.hb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  font-size: var(--text-xs);
+}
+
+.hb-field.narrow {
+  width: 7.2rem;
+}
+
+.hb-field.wide {
+  min-width: 18rem;
+}
+
+.hb-field-input {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.hb-tone {
+  align-self: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.5rem;
+}
+
+.hb-current {
+  align-self: center;
+  font-size: var(--text-xs);
+  min-width: 7rem;
+}
+
+.hb-hint {
+  align-self: center;
+  font-size: var(--text-xs);
+}
+
+.hb-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.hb-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.hb-results.stale .linechart,
+.hb-sweep .stale .linechart {
+  opacity: 0.5;
+}
+
+.hb-hot {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.hb-qe summary,
+.hb-sweep h4 {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--text-md);
+}
+
+.hb-sweep {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.hb-sweep h4 {
+  margin: 0 0 0.2rem;
+}
+
+.hb-sweep p {
+  margin: 0.2rem 0;
+  font-size: var(--text-sm);
+}
+
+/* the harmonic-balance panel is tall: shorter sheet, taller results */
+.sch-center.hb-mode > .sch-canvas-wrap {
+  flex: 0 0 var(--sch-split, 34%);
+  min-height: 320px;
+}
+
+.sch-center.hb-mode > .sch-results {
+  flex: 1 1 66%;
+}
+
+/* the engine switch (scikit-rf / JosephsonCircuits / scqubits) and the editor of the engine in front */
+.sch-engine-bar {
+  align-items: flex-end;
+}
+
+.sch-engines {
+  border-bottom: 0;
+  gap: 0.35rem;
+}
+
+.sch-engines .sch-tab {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 0.35rem 1rem;
+}
+
+.sch-engines .sch-tab.active {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+  margin-bottom: 0;
+}
+
+.sch-engine-note {
+  font-size: var(--text-sm);
+}
+
+.sch-engine-slot {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sch-engine-slot[hidden] {
+  display: none;
+}
+
+.sch-engine {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* scikit-rf: which solver Analyze uses */
+.sch-solver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sch-solver select {
+  width: auto;
+}
+
+/* the bar's Export menu */
+.sch-export-menu {
+  position: relative;
+}
+
+.sch-export-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.sch-export-list button {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.sch-export-list button:hover {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+
+/* scikit-rf: the S-parameter plot is the main result - tall, whatever the room left under the sheet (the results scroll) */
+.sch-results .linechart.fit.sch-skrf-chart {
+  flex: 0 0 auto;
+  height: max(345px, 46.5vh);
+}
+
+/* scikit-rf: a refinement window in the sweep panel, the picked frequency, what auto-refine added, the resonances found */
+.sch-window {
+  border-left: 2px solid var(--color-border);
+  padding-left: 6px;
+  margin-bottom: 6px;
+}
+
+.sch-refine-pick,
+.sch-refine-auto {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: var(--text-md);
+}
+
+.sch-resonances {
+  margin-top: 6px;
+  font-size: var(--text-md);
+}
+
+.sch-fit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.sch-fit-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sch-fit-bar select {
+  width: auto;
+}
+
+.sch-fit-error {
+  color: var(--color-danger);
+  margin: 4px 0;
+}
+
+.sch-fit-note {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.sch-resonances tbody tr.shown {
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+
+.sch-fit-table {
+  overflow-x: auto;
+}
+
+.sch-fit-table td,
+.sch-fit-table th {
+  white-space: nowrap;
+}
+
+/* lines between the columns (and under the head) */
+.sch-fit-table table {
+  border-collapse: collapse;
+}
+
+/* (under .sch-resonances: its own th/td rule, later in the file, would win) */
+.sch-resonances .sch-fit-table th,
+.sch-resonances .sch-fit-table td {
+  padding: 4px 14px;
+  text-align: center;
+  border-left: 1px solid var(--color-border);
+}
+
+.sch-fit-table th:first-child,
+.sch-fit-table td:first-child {
+  border-left: 0;
+}
+
+.sch-fit-table thead th {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sch-fit-view {
+  margin-top: 8px;
+}
+
+/* the fit's plot: a fixed-aspect chart, so its width sets its size (the toolbar beside it); a 560-wide drawing, its text
+   larger */
+.sch-fit-view .linechart {
+  margin-bottom: 8px;
+  max-width: 600px;
+}
+
+.sch-fit-chart .lch-tick {
+  font-size: var(--text-sm);
+}
+
+.sch-fit-chart .lch-label {
+  font-size: var(--text-md);
+}
+
+.sch-resonances table {
+  border-collapse: collapse;
+  margin-top: 4px;
+}
+
+.sch-resonances th,
+.sch-resonances td {
+  padding: 2px 10px 2px 0;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.sch-resonances tbody tr {
+  cursor: pointer;
+}
+
+.sch-resonances tbody tr:hover {
+  background: var(--color-surface-hover);
+}
+
+/* scikit-rf sweep: the number worked out from the other one */
+.sch-sweep-derived {
+  margin: 0 0 6px;
+  font-size: var(--text-sm);
+}
+
+/* no Properties column while nothing is selected (scikit-rf): the sheet and the plot take its room */
+.sch-main.no-right {
+  grid-template-columns: 210px minmax(0, 1fr);
+}
+
+@media (max-width: 1100px) {
+  .sch-main.no-right {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+}
+
+/* The same narrow layout when the sheet's own area is narrow (the window may be wide with the assistant drawer open):
+   .is-narrow comes from hooks/useNarrow.js, which measures .sch-main itself. */
+.sch-page:has(.sch-main.is-narrow) {
+  height: auto;
+}
+
+.sch-main.is-narrow,
+.sch-main.no-right.is-narrow {
+  grid-template-columns: 180px minmax(0, 1fr);
+  grid-template-rows: minmax(620px, auto) auto;
+}
+
+.sch-main.is-narrow .sch-right {
+  grid-column: 1 / -1;
+}
+
+/* narrow: the file buttons wrap onto a second line instead of running off the right edge */
+.sch-page:has(.sch-main.is-narrow) .sch-actions {
+  flex-wrap: wrap;
+}
+
+/* the analysis scrolls; its notes and cards keep their height instead of being squeezed over one another */
+.sch-results > * {
+  flex-shrink: 0;
+}

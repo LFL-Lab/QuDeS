@@ -1,0 +1,56 @@
+.rpt-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--color-scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+}
+.rpt-dialog {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  width: min(720px, 100%);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+.rpt-head,
+.rpt-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+}
+.rpt-head { justify-content: space-between; border-bottom: 1px solid var(--color-border); }
+.rpt-head h2 { margin: 0; font-size: var(--text-lg); }
+.rpt-foot { border-top: 1px solid var(--color-border); flex-wrap: wrap; }
+.rpt-spacer { flex: 1; }
+.rpt-body { padding: 12px 16px; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+.rpt-field { display: flex; flex-direction: column; gap: 4px; }
+.rpt-field > span:first-child { font-size: var(--text-md); font-weight: 600; }
+.rpt-field input,
+.rpt-field textarea {
+  font: inherit;
+  padding: 6px 8px;
+  color: var(--color-text);
+  background: var(--color-bg, var(--color-surface));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.rpt-field textarea { resize: vertical; min-height: 8rem; }
+.rpt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rpt-items { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rpt-item { border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 6px 8px; font-size: var(--text-md); }
+.rpt-item-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.rpt-item-main .btn-icon { margin-left: auto; }
+.rpt-path { overflow-wrap: anywhere; flex-basis: 100%; font-size: var(--text-xs); }
+.rpt-large { border-color: var(--color-danger); }
+.rpt-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; color: var(--color-danger); }
+.rpt-warn label { margin-left: auto; color: var(--color-text); }
+.rpt-ok { color: var(--color-success); display: flex; gap: 6px; align-items: center; margin: 0; }
+.rpt-err { color: var(--color-danger); margin: 0; }
+.rpt-queue { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--text-sm); color: var(--color-text-muted); }

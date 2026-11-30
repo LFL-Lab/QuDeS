@@ -1,0 +1,12 @@
+{
+  "_comment": "Example deck: copy it to a new file and edit. Rules are sentences in the rule language (docs/drc/rule-language.md); docs/drc/template-deck.json lists every check. Layers are 'layer/datatype' (a built Design-tab layout has metal as n/0 and ground cut-outs as n/1). Values are in um. With no deck nothing is checked.",
+  "version": 2,
+  "name": "Example rules",
+  "layers": {
+    "MET": {"gds": "1/0"}
+  },
+  "rules": {
+    "MET.W.1": {"check": "width(MET) >= 2", "note": "Metal minimum width"},
+    "MET.S.1": {"check": "space(MET) >= 2", "note": "Metal minimum spacing"}
+  }
+}

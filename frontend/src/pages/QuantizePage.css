@@ -1,0 +1,231 @@
+/* The Modules page's LOM and EPR subtabs (LomPage.jsx, EprPage.jsx): the simulation and its inputs on the left, the
+   quantized modes on the right; stacked on a narrow window. */
+.qz-page {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(340px, 0.9fr) minmax(400px, 1.1fr);
+  gap: 0.75rem;
+  min-height: 0;
+}
+
+/* One column: the page scrolls as a whole and the two panes stack at their full height, so neither slides behind the other. */
+@media (max-width: 900px) {
+  .qz-page {
+    grid-template-columns: 1fr;
+    grid-auto-rows: max-content;
+    align-content: start;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .qz-page .qz-inputs,
+  .qz-page .qz-results {
+    overflow: visible;
+  }
+}
+
+.qz-inputs,
+.qz-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  overflow-x: hidden; /* a wide table scrolls inside its own wrapper (.sim-table-scroll), never the whole pane */
+  overflow-y: auto;
+}
+
+.qz-inputs h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.qz-sub,
+.qz-results h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.qz-inputs p,
+.qz-results p {
+  margin: 0;
+}
+
+.qz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  font-size: var(--text-md);
+}
+
+.qz-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.qz-num {
+  width: 3.5rem;
+  padding: 2px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.qz-note {
+  font-size: var(--text-sm);
+}
+
+caption.qz-note {
+  padding-bottom: 0.3rem;
+  text-align: left;
+  color: var(--color-text-muted);
+}
+
+.qz-error {
+  color: var(--color-danger);
+  font-size: var(--text-md);
+}
+
+.qz-warn {
+  color: var(--color-warning);
+  font-size: var(--text-md);
+}
+
+.qz-pad {
+  padding: 1rem 0;
+}
+
+.qz-matrix td,
+.qz-matrix th,
+.qz-table td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.qz-matrix td.diag {
+  font-weight: 600;
+}
+
+/* LOM's matrix scrolls sideways in its column: the Ground tick and the net names stay pinned at the left. */
+.qz-matrix-scroll {
+  padding-bottom: 2px;
+}
+
+.qz-matrix-scroll:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.qz-matrix .qz-pin-0,
+.qz-matrix .qz-pin-1 {
+  position: sticky;
+  z-index: 1;
+  background: var(--color-bg);
+}
+
+.qz-matrix .qz-pin-0 {
+  left: 0;
+  width: 4.2rem;
+  min-width: 4.2rem;
+  text-align: center;
+}
+
+.qz-matrix .qz-pin-1 {
+  left: 4.2rem;
+  box-shadow: 1px 0 0 var(--color-border);
+}
+
+.qz-matrix-note {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.qz-matrix .qz-rowname,
+.qz-matrix .qz-colname {
+  display: inline-block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+.qz-matrix .qz-rowname {
+  max-width: 10rem;
+}
+
+.qz-matrix .qz-colname {
+  max-width: 6.5rem;
+}
+
+.qz-matrix caption,
+.qz-table caption {
+  caption-side: top;
+  padding-bottom: 0.3rem;
+  font-size: var(--text-sm);
+  text-align: left;
+  color: var(--color-text-muted);
+}
+
+.qz-matrix tr.qz-grounded td,
+.qz-matrix tr.qz-grounded th {
+  color: var(--color-text-muted);
+}
+
+.qz-table tr.qz-qubit th {
+  color: var(--color-accent);
+}
+
+.qz-results .lp-short {
+  width: 4.5rem;
+}
+
+.qz-log {
+  max-height: 10rem;
+  margin: 0;
+  padding: 0.4rem;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+}
+
+/* one column when its own area is narrow (hooks/useNarrow.js): the window can be wide with the assistant drawer open */
+.qz-page.is-narrow {
+  grid-template-columns: 1fr;
+  grid-auto-rows: max-content;
+  align-content: start;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.qz-page.is-narrow .qz-inputs,
+.qz-page.is-narrow .qz-results {
+  overflow: visible;
+}
+
+/* Result tables of the Modules pages are compact: tight padding and headers that may wrap, so most fit the pane; the
+   rest scrolls inside the table's own wrapper. */
+.qz-table th,
+.qz-table td,
+.cap-matrix th,
+.cap-matrix td {
+  padding-left: 0.3rem;
+  padding-right: 0.3rem;
+}
+
+.qz-table thead th,
+.cap-matrix thead th {
+  white-space: normal;
+  vertical-align: bottom;
+  text-align: right;
+}
+
+/* The panes scroll; their children keep their height instead of being squeezed over one another. */
+.qz-inputs > *,
+.qz-results > * {
+  flex-shrink: 0;
+}

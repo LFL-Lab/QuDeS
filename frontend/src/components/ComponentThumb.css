@@ -1,0 +1,75 @@
+/* the palette picture of a library component: the canvas's own colors (LayoutCanvas.css), metal over its cut-outs over the
+   ground when it has cut-outs (a Qiskit Metal component), over the plain chip when it has none */
+.component-thumb {
+  --ct-ground: #c9d3e6;
+  --ct-metal: #d9a520;
+  --ct-cut: #f3f5fa;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--ct-cut);
+  color: var(--color-text-muted);
+  overflow: hidden;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .component-thumb {
+    --ct-ground: #2b3550;
+    --ct-metal: #e3b43c;
+    --ct-cut: #1a1d24;
+  }
+}
+
+:root[data-theme='dark'] .component-thumb {
+  --ct-ground: #2b3550;
+  --ct-metal: #e3b43c;
+  --ct-cut: #1a1d24;
+}
+
+.component-thumb.on-ground {
+  background: var(--ct-ground);
+}
+
+.component-thumb svg {
+  width: 100%;
+  height: 100%;
+}
+
+.component-thumb .ct-gap {
+  fill: var(--ct-cut);
+}
+
+.component-thumb .ct-metal {
+  fill: var(--ct-metal);
+}
+
+.component-thumb.loading {
+  background: linear-gradient(90deg, var(--ct-cut), var(--color-surface-hover), var(--ct-cut));
+  background-size: 200% 100%;
+  animation: component-thumb-wait 1.2s ease-in-out infinite;
+}
+
+.component-thumb.failed {
+  background: transparent;
+  border-style: dashed;
+}
+
+@keyframes component-thumb-wait {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .component-thumb.loading {
+    animation: none;
+  }
+}

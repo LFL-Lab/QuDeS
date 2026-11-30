@@ -1,0 +1,77 @@
+# Fast checks that run on `git commit` (and in CI, job "pre-commit"). Install once with `uv run pre-commit install`.
+# Run them all by hand with `uv run pre-commit run --all-files`. Slow checks (pylint, tests) are not here: see
+# CONTRIBUTING.md and .github/workflows/ci.yml.
+minimum_pre_commit_version: "3.8.0"
+
+# Generated or binary files that no hook should touch or judge.
+exclude: |
+  (?x)^(
+    uv\.lock|
+    tools/[^/]+/uv\.lock|
+    requirements/.*\.txt|
+    frontend/package-lock\.json|
+    frontend/public/tutorials/(media|search-model)/.*|
+    packaging/wheels/.*|
+    backend/tests/fixtures/.*\.json|
+    docs/tutorials\.md|
+    docs/developer/_build/.*
+  )$
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+        exclude: (^|/)(tsconfig|\.oxlintrc)[^/]*\.json$
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-symlinks
+      # Git LFS media and the wheels are excluded above, so this guards everything else.
+      - id: check-added-large-files
+        args: [--maxkb=1000]
+
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.4.3
+    hooks:
+      # Settings (word lists, ignore patterns) are in .codespellrc.
+      - id: codespell
+        exclude: (^|/)Manifest.toml$
+
+  - repo: https://github.com/oxc-project/mirrors-oxlint
+    # Same version as frontend/package-lock.json, so the hook and `npm run lint` agree.
+    rev: v1.85.0
+    hooks:
+      - id: oxlint
+        files: ^frontend/.*\.(js|jsx|mjs)$
+        args: [-c, frontend/.oxlintrc.json]
+
+  - repo: local
+    hooks:
+      - id: requirements-in-sync
+        name: requirements/*.txt match the uv locks
+        entry: uv run --frozen --no-project python packaging/export_requirements.py --check
+        language: system
+        files: ^(uv\.lock|pyproject\.toml|tools/[^/]+/(uv\.lock|pyproject\.toml)|packaging/export_requirements\.py|requirements/.*\.txt)$
+        exclude: ^$
+        pass_filenames: false
+      - id: tutorials-catalog-current
+        name: docs/tutorials.md matches the tutorials
+        entry: node frontend/scripts/check-tutorials-catalog.mjs
+        language: system
+        files: ^(frontend/src/tutorials/.*|frontend/scripts/(list|check)-tutorials.*|docs/tutorials\.md)$
+        exclude: ^$
+        pass_filenames: false
+      # Errors only: the full default rule set reports thousands of style messages. Run by hand:
+      # `uv run pre-commit run pylint-errors --hook-stage manual --all-files` (a minute or two; on Windows it reports
+      # false errors for POSIX-only calls such as os.killpg).
+      - id: pylint-errors
+        name: pylint (errors only)
+        entry: uv run --frozen pylint --errors-only
+        language: system
+        types: [python]
+        stages: [manual]

@@ -1,0 +1,9 @@
+{
+  "name": "qudes-agent-copilot",
+  "private": true,
+  "description": "GitHub Copilot CLI, unmodified, for the app's Assistant panel: installed only when the user asks (Agents and accounts), with npm ci --ignore-scripts; see backend/services/assistant/agents.py",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@github/copilot": "1.0.114"
+  }
+}

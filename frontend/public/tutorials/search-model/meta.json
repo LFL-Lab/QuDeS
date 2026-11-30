@@ -1,0 +1,10 @@
+{
+ "model": "minishlab/potion-base-8M",
+ "license": "MIT",
+ "rows": 29528,
+ "dim": 256,
+ "unkToken": "[UNK]",
+ "prefix": "##",
+ "maxWordChars": 100,
+ "scaleOffset": 7559168
+}

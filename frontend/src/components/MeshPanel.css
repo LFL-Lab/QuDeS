@@ -1,0 +1,344 @@
+.fm-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.fm-head .sim-hint {
+  flex: 1;
+  margin: 0;
+}
+
+.mesh-add {
+  flex-shrink: 0;
+}
+
+.mesh-table {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.mesh-table th {
+  padding: 0.25rem 0.4rem;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.mesh-table td {
+  padding: 0.3rem 0.4rem;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.mesh-rule.highlight {
+  --row-tint: color-mix(in srgb, #16a34a 9%, transparent);
+}
+
+.mesh-rule.highlight td:first-child {
+  box-shadow: inset 3px 0 0 #16a34a;
+}
+
+.mesh-obj {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mesh-center {
+  text-align: center;
+}
+
+.mesh-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.mesh-unit {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.mesh-table .jj-num {
+  width: 4.8rem;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.mesh-table .jj-num.locked {
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.mesh-table .jj-num:disabled {
+  opacity: 0.5;
+}
+
+.mesh-why {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: var(--text-xs);
+}
+
+/* what a rule's own length still meshes once its band or cut lines split it (mainLengthScope) */
+.mesh-scope {
+  display: block;
+  margin-top: 0.1rem;
+  max-width: 16rem;
+  font-size: var(--text-xs);
+}
+
+.mesh-scope-unused {
+  font-style: italic;
+}
+
+/* nothing is left for the length: shown faded, still editable (it applies again if the band or the regions change) */
+.mesh-length-unused .mesh-cell,
+.mesh-length-unused .mesh-why {
+  opacity: 0.45;
+}
+
+@media (max-width: 720px) {
+  .fm-head {
+    flex-direction: column;
+  }
+
+  .mesh-table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+.mesh-subdivide {
+  display: flex;
+  margin-top: 0.2rem;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.mesh-piece td {
+  border-bottom-style: dashed;
+}
+
+.mesh-piece.highlight {
+  --row-tint: color-mix(in srgb, #16a34a 14%, transparent);
+}
+
+.mesh-piece-name {
+  padding-left: 1.4rem !important;
+}
+
+/* A sub-row's name cell holds inputs (a division's width, a width class): never clipped: it wraps. */
+.mesh-obj.mesh-piece-name {
+  max-width: none;
+  overflow: visible;
+  white-space: normal;
+}
+
+.mesh-piece-name > .mesh-cell {
+  flex-wrap: wrap;
+}
+
+.mesh-piece-name > .mesh-cell,
+.mesh-piece-name > span:last-child {
+  vertical-align: middle;
+}
+
+.mesh-piece-add td {
+  padding-left: 1.4rem;
+  font-size: var(--text-xs);
+}
+
+.fm-swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.4rem;
+  border: 1px solid #15803d;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+/* Width classes, narrowest to widest: dark to light green (the viewer's). */
+.fm-swatch-0 {
+  background: #15803d;
+}
+
+.fm-swatch-1 {
+  background: #22c55e;
+}
+
+.fm-swatch-2 {
+  background: #86efac;
+}
+
+.fm-swatch-3 {
+  background: #dcfce7;
+}
+
+.mesh-cuts-line {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+  font-size: var(--text-xs);
+}
+
+.mesh-cut-btn {
+  padding: 0.1rem 0.45rem;
+  font-size: var(--text-xs);
+}
+
+.mesh-cut-btn.active {
+  border-color: #facc15;
+  background: color-mix(in srgb, #facc15 18%, var(--color-surface));
+  color: var(--color-text);
+}
+
+.mesh-cut-btn.active:hover:not(:disabled) {
+  background: color-mix(in srgb, #facc15 30%, var(--color-surface));
+  color: var(--color-text);
+}
+
+.mesh-region td {
+  border-bottom-style: dotted;
+}
+
+.mesh-cut-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0 0.15rem 0 0.4rem;
+  border: 1px solid color-mix(in srgb, #facc15 55%, var(--color-border));
+  border-radius: 999px;
+  font-size: var(--text-xs);
+}
+
+.mesh-cut-chip.highlight {
+  background: color-mix(in srgb, #facc15 22%, transparent);
+}
+
+.mesh-cut-x {
+  display: inline-flex;
+  padding: 0.1rem;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.mesh-cut-x:hover:not(:disabled) {
+  color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+}
+
+/* Clicked entry: stays highlighted in the viewer until clicked again. */
+.mesh-rule,
+.mesh-piece {
+  cursor: pointer;
+}
+
+.mesh-rule.selected td,
+.mesh-piece.selected td {
+  background: color-mix(in srgb, #16a34a 18%, transparent);
+}
+
+.mesh-rule.selected td:first-child,
+.mesh-piece.selected td:first-child {
+  box-shadow: inset 3px 0 0 #16a34a;
+}
+
+.mesh-gap-note {
+  display: block;
+  margin-top: 0.15rem;
+  white-space: normal;
+}
+
+.mesh-window {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+  justify-content: center;
+}
+
+.mesh-window-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: var(--text-xs);
+}
+
+.mesh-window-field .jj-num {
+  width: 4.5rem;
+  min-width: 4.5rem;
+}
+
+/* A gradient band's divisions: the swatches go from the strong green of the strip next to the gap to a pale one. */
+.mesh-band-swatch-0 { background: color-mix(in srgb, #16a34a 55%, transparent); }
+.mesh-band-swatch-1 { background: color-mix(in srgb, #16a34a 38%, transparent); }
+.mesh-band-swatch-2 { background: color-mix(in srgb, #16a34a 24%, transparent); }
+.mesh-band-swatch-3 { background: color-mix(in srgb, #16a34a 14%, transparent); }
+
+/* The band inside a gap: orange, apart from the metal band's magenta and the ground band's green. */
+.mesh-gapband-swatch-0 { background: color-mix(in srgb, #f97316 75%, transparent); }
+.mesh-gapband-swatch-1 { background: color-mix(in srgb, #f97316 55%, transparent); }
+.mesh-gapband-swatch-2 { background: color-mix(in srgb, #f97316 38%, transparent); }
+.mesh-gapband-swatch-3 { background: color-mix(in srgb, #f97316 22%, transparent); }
+
+/* The band inside the metal: magenta, apart from the green of the selection and the ground band. */
+.mesh-metal-swatch-0 { background: color-mix(in srgb, #d946ef 70%, transparent); }
+.mesh-metal-swatch-1 { background: color-mix(in srgb, #d946ef 50%, transparent); }
+.mesh-metal-swatch-2 { background: color-mix(in srgb, #d946ef 32%, transparent); }
+.mesh-metal-swatch-3 { background: color-mix(in srgb, #d946ef 18%, transparent); }
+
+.mesh-total {
+  min-width: 2.5em;
+  text-align: right;
+}
+
+.mesh-divisions {
+  margin-top: 4px;
+}
+
+.mesh-join-mark {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.35rem;
+  border-radius: 2px;
+  background: #f59e0b;
+  vertical-align: middle;
+}
+
+.mesh-show-all {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.35rem;
+}
+
+/* A band that clashes with another band or structure (mesh_rules.band_conflicts). */
+.mesh-warning {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
+.mesh-warning-sum {
+  font-weight: 600;
+}

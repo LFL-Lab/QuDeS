@@ -1,0 +1,48 @@
+/* The Simulate page: its subtabs (Setup, Mesh) above the open one, which fills the rest of the page. */
+.simulate-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: 100%;
+  min-height: 0;
+}
+
+.simulate-subtabs {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+  margin-top: -0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  overflow-x: auto;
+}
+
+.simulate-subtab {
+  padding: 0.45rem 0.9rem;
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.simulate-subtab:hover {
+  color: var(--color-text);
+}
+
+.simulate-subtab.active {
+  color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
+  font-weight: 600;
+}
+
+.simulate-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.simulate-body > .design-page,
+.simulate-body > .mesh-page {
+  flex: 1;
+  height: auto;
+}

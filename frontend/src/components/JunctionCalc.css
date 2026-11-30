@@ -1,0 +1,64 @@
+.jjc {
+  position: relative;
+  display: inline-flex;
+}
+
+.jjc-pop {
+  /* Placed by JunctionCalc (fixed to its button). */
+  position: fixed;
+  z-index: 60;
+  width: 21rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface, var(--color-bg));
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+  text-align: left;
+  white-space: normal;
+}
+
+.jjc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.jjc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem 0.6rem;
+}
+
+.jjc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.jjc-field input {
+  width: 100%;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.jjc-sub {
+  margin: 0.5rem 0 0.3rem;
+  color: var(--color-text-muted);
+}
+
+.jjc-result {
+  margin-top: 0.55rem;
+  line-height: 1.45;
+}
+
+.jjc-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.5rem;
+}

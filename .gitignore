@@ -1,0 +1,77 @@
+# Site / user specific settings (cluster host, storage, ...): not for the public repo.
+config/site.json
+config/drc_rules.json
+
+.venv/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+*.aedt
+*.aedt.lock
+*.aedtresults/
+batch.log
+
+# Local tooling and generated output
+.claude/
+# ... except the sidebar assistant's skills and subagents, which ship with the app
+!/assistant/.claude/
+design_tests/
+.coverage
+htmlcov/
+test-results/
+playwright-report/
+
+# Environments, caches, editor and OS files
+venv/
+.env
+.env.*
+*.py[cod]
+.ruff_cache/
+.mypy_cache/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+
+# What the app saves and sets on this computer (layouts, schematics, settings with the GitHub token, logs):
+# backend/services/app_paths.py. Custom components (custom_components/) are under version control.
+user_data/
+# the backend tests' scratch files (backend/tests/conftest.py)
+.test_tmp/
+
+# Keys, credentials, saved app state
+*.pem
+*.key
+id_rsa*
+*.ppk
+.sim_states/
+.hpc_jobs.json
+
+# Simulation data (large, private)
+*.aedtz
+*.aedtresults.hpc_download
+*.hpc_download
+*.pre_hpc
+
+# gdswell cache folder gdswell writes into the working directory
+.gdswell_cache/
+
+# Portable Julia that launcher/layout_setup.py downloads, and its stamp
+tools/julia/
+# Claude Code for the sidebar: installed by the setup (npm ci) from tools/claude_code/package-lock.json
+tools/claude_code/node_modules/
+# The other agents of the Assistant panel: installed when the user asks (tools/agents/<agent>/package-lock.json)
+tools/agents/*/node_modules/
+tools/layout_env/julia/.manifest-hash
+tools/schematic_env/julia/.manifest-hash
+
+# Local scratch, never committed
+git_exclude/
+.docs-venv/
+dist-demo/
+
+# Codespaces server logs
+.devcontainer/logs/

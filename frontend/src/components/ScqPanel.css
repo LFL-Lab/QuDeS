@@ -1,0 +1,169 @@
+/* the scqubits engine's analysis panel; the fields and boxes reuse the .hb-* rules of the Schematic page */
+.scq {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.scq-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.4rem 1rem;
+}
+
+.scq-bar .sch-tabs {
+  flex-wrap: wrap;
+}
+
+.scq-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-md);
+}
+
+.scq-target .sim-input {
+  width: auto;
+  max-width: 24rem;
+}
+
+.scq-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--text-xs);
+}
+
+.scq-hint {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.scq-hint-inline {
+  align-self: center;
+  font-size: var(--text-xs);
+}
+
+.scq-body,
+.scq-tab,
+.scq-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.scq-results.stale .linechart,
+.scq-results.stale .heatmap,
+.scq-results.stale .sim-table-scroll {
+  opacity: 0.5;
+}
+
+.scq-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.scq-block h4,
+.scq-results h4 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.scq-block summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--text-md);
+}
+
+.scq-block-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.scq-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-end;
+  padding-bottom: 0.3rem;
+  font-size: var(--text-sm);
+}
+
+.scq-dim {
+  background: var(--color-bg);
+}
+
+.scq-matrix td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.scq-eval {
+  font-size: 0.68rem;
+  font-weight: 400;
+}
+
+.scq-pre {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.scq-channels {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.scq-channel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.3rem 0.9rem;
+}
+
+.scq-channel-params {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+}
+
+.scq-maps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.scq-maps .heatmap {
+  flex: 1 1 22rem;
+}
+
+/* the coupling's operator pickers in the properties panel */
+.scq-ops {
+  margin-top: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.scq-ops h3 {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* while analyses run: how many, and Stop */
+.scq-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

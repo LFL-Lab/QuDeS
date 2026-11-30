@@ -1,0 +1,75 @@
+// Real problems paired with the tutorials that answer them. At least one of them must be in the search's top three
+// results. engine.test.js uses these. The phrasings are deliberately not copied from the tutorials' own `questions`.
+
+/** The benchmark cases, each [problem phrasing, [ids of the tutorials that answer it]]. */
+export const CASES = [
+  // getting started
+  ['my eyes hurt, the whole app is white', ['toggle-light-dark-mode']],
+  ['I am new here, where do I begin', ['app-tour', 'design-page-tour', 'sim-tour-overview']],
+  ['is there a help section I can search', ['use-tutorials']],
+  // design page
+  ['two parts on my layout refuse to join', ['connect-pins-on-canvas', 'fix-connection-errors', 'connect-pins-with-form']],
+  ['the qubit has nothing to attach a line to', ['metal-add-connection-pads']],
+  ['I closed the browser and my drawing is gone', ['recover-lost-or-stale-design', 'reopen-saved-design']],
+  ['I want a wiggly transmission line between the qubit and the resonator', ['make-route-connection', 'build-qubit-resonator-feedline-devicelayout']],
+  ['turn a part by 90 degrees', ['rotate-and-mirror-components', 'edit-component-properties']],
+  ['take what I drew to the simulation step', ['send-design-to-simulate']],
+  ['change the size of the chip', ['name-design-and-set-chip-size']],
+  // simulate basics
+  ['start a new project from my python script', ['sim-load-script', 'open-practice-design']],
+  ['my script crashes when I import it', ['sim-fix-load-errors']],
+  ['I want to try the app without my own design', ['open-practice-design']],
+  ['how far apart are these two pads', ['sim-measure']],
+  ['I only care about the left part of the chip', ['sim-region-cut-lines', 'sim-region-objects']],
+  ['oops I deleted the wrong shape, go back', ['sim-undo-redo']],
+  ['I cannot click on the cutout between the metal', ['sim-select-metal-gap']],
+  ['hide the ground plane so I can see the traces', ['sim-display-layers']],
+  ['turn the pad into part of the ground', ['sim-merge-into-ground']],
+  // ports, junctions, mesh
+  ['where do I put the excitation for the feedline at the chip edge', ['add-wave-port']],
+  ['the arrow of my port is backwards', ['flip-port-direction']],
+  ['add the nonlinear element to my qubit', ['draw-junction-wire-and-point']],
+  ['set the inductance of my jj to 10 nH', ['set-junction-lj-cj-rj']],
+  ['two junctions in parallel in a loop', ['make-squid']],
+  ['the end of my resonator should float', ['add-open-end']],
+  ['the solver is too coarse around the pad', ['fine-mesh-metal', 'fine-mesh-edit-size-and-band']],
+  ['smaller elements in the slot between the pad and ground', ['fine-mesh-gaps']],
+  ['different element sizes for the pad, the gap and the port', ['fine-mesh-different-objects']],
+  ['I do not want that refinement rule any more', ['manage-fine-mesh-rules']],
+  // settings / build
+  ['which kind of analysis gives me the capacitance matrix', ['sim-choose-solver-type', 'sim-q3d-capacitance-setup']],
+  ['I need results from 4 to 8 GHz', ['sim-frequency-sweep', 'sim-driven-modal-setup']],
+  ['the sweep is taking way too long', ['sim-tune-sweep-speed']],
+  ['I want to compare with how things were yesterday', ['sim-restore-design-state', 'sim-save-design-state']],
+  ['send my model to ansys', ['sim-build-in-ansys', 'sim-build-and-run', 'sim-end-to-end-first-run']],
+  ['I need a gds file of the chip', ['sim-export-gds']],
+  ['use the open source solver instead of ansys', ['sim-switch-to-palace', 'sim-palace-bundle-and-send']],
+  // results
+  ['did my run reach the accuracy target', ['check-solution-converged']],
+  ['the curve on the plot is the wrong one', ['choose-sparameter-traces']],
+  ['look at the tetrahedra on my qubit', ['view-mesh-3d']],
+  ['how much memory did the solve use', ['read-solver-profile']],
+  ['the app says the project is locked by another program', ['fix-locked-aedt-project']],
+  ['transmission and reflection for my feedline', ['read-sparameters', 'choose-sparameter-traces']],
+  ['coupling between qubit and resonator frequency shift', ['lom-readout-resonator', 'schematic-scq-couple-resonator']],
+  // HPC
+  ['my job is waiting and nothing is happening', ['hpc-check-queue', 'hpc-monitor-jobs']],
+  ['it will not let me into the supercomputer', ['hpc-connect']],
+  ['the job got killed for using too much ram', ['hpc-size-job', 'hpc-rerun-sweep', 'hpc-monitor-jobs']],
+  ['get the finished data back to my laptop', ['hpc-download-results']],
+  ['run the whole thing on the cluster from scratch', ['hpc-end-to-end-ansys', 'sim-end-to-end-first-run', 'hpc-submit-ansys']],
+  ['I want to type commands on the cluster', ['hpc-terminal']],
+  ['which queue has the biggest nodes', ['hpc-cluster-specs', 'hpc-size-job']],
+  ['why did my job fail, show me the output', ['hpc-read-logs']],
+  ['add another frequency range without starting over', ['hpc-new-sweep']],
+  // more features
+  ['make the mesh get gradually coarser away from the metal', ['fine-mesh-band-gradient', 'fine-mesh-edit-size-and-band']],
+  ['I got a gds file from someone and want to open it', ['sim-import-gds', 'gds4fab-open-layout']],
+  ['check my layout for spacing violations', ['run-drc-and-fix-violations', 'gds4fab-run-drc']],
+  ['a quick circuit model before I draw the chip', ['schematic-tour', 'schematic-first-circuit']],
+  ['my second click made a route but I wanted a snap', ['click-route-or-shift-snap']],
+  ['I want to undo the last thing in the layout', ['design-undo-redo-shortcuts']],
+  ['what length should the resonator be for 6 GHz', ['size-resonator-from-frequency']],
+  ['capacitance per unit length of a transmission line cross section', ['sim-q2d-setup', 'sim-cross-section-line']],
+  ['draw my own component with pins', ['build-custom-component', 'component-builder-tour']],
+]

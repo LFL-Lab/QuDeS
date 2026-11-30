@@ -1,0 +1,19 @@
+.ask-dialog { width: min(440px, calc(100vw - 32px)); }
+.ask-label { display: flex; flex-direction: column; gap: 6px; font-size: var(--text-md); }
+.ask-label input { font: inherit; padding: 6px 8px; }
+.ask-hint { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+.ask-hint.error { color: var(--color-danger); }
+.ask-dialog .rpt-foot { justify-content: flex-end; }
+.ask-label input {
+  color: var(--color-text);
+  background: var(--color-bg, var(--color-surface));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.ask-label input[aria-invalid='true'] { border-color: var(--color-danger); }
+
+/* Above a guided tour's card (tour.css, --z-tour): a step that opens this box (Name it, New parameter...) leaves the
+   card where it was, often right over the box's buttons, and the box must be answered first. */
+.ask-backdrop {
+  z-index: 9500;
+}

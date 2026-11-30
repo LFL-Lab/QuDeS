@@ -1,0 +1,1548 @@
+.layout-canvas {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 420px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow: hidden;
+  /* A drag on the canvas moves or selects components, never page text: selected text would make Ctrl+C copy the
+     text instead of the selected component. */
+  -webkit-user-select: none;
+  user-select: none;
+  --lc-ground: #c9d3e6;
+  --lc-metal: #d9a520;
+  --lc-cut: #e9edf5;
+  --lc-junction: #0e9fb3; /* junction metal: its own layer, in a color no chip's metal has */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .layout-canvas {
+    --lc-ground: #2b3550;
+    --lc-metal: #e3b43c;
+    --lc-cut: #1a1d24;
+    --lc-junction: #3fd4e6;
+  }
+}
+
+:root[data-theme='dark'] .layout-canvas {
+  --lc-ground: #2b3550;
+  --lc-metal: #e3b43c;
+  --lc-cut: #1a1d24;
+  --lc-junction: #3fd4e6;
+}
+
+.layout-canvas svg {
+  display: block;
+  cursor: grab;
+}
+
+.lc-chip {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 8 5;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.lc-chip-label {
+  fill: var(--color-text-muted);
+  font-size: var(--text-xs);
+  pointer-events: none;
+  user-select: none;
+}
+
+.lc-drc-area {
+  fill: rgba(255, 59, 48, 0.35);
+  stroke: #ff3b30;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.lc-drc-edge {
+  stroke: #ff3b30;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.lc-drc.warning .lc-drc-area {
+  fill: rgba(224, 161, 0, 0.35);
+  stroke: #e0a100;
+}
+
+.lc-drc.warning .lc-drc-edge {
+  stroke: #e0a100;
+}
+
+.lc-drc-ring {
+  fill: none;
+  stroke: #ff3b30;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.lc-drc-ring.warning {
+  stroke: #e0a100;
+}
+
+.lc-drc-ring.focus {
+  stroke-width: 2.5;
+}
+
+.lc-ground {
+  /* a chip of a stack: its ground tinted with the chip's color (blue for the bottom chip, pink for the one above), as the other
+     chip's ground is in X-ray - which chip is shown stays plain */
+  fill: color-mix(in srgb, var(--lc-chip-tint, var(--lc-ground)) 22%, var(--lc-ground));
+  opacity: 0.85;
+}
+
+.lc-cut {
+  fill: var(--lc-cut);
+}
+
+/* short to ground: the color of the ground with a stipple over it, so it is not mistaken for trace */
+.lc-short {
+  fill: var(--lc-ground);
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.lc-short-dots {
+  pointer-events: none;
+}
+
+.lc-stipple-dot {
+  fill: #3c4a6b;
+}
+
+/* the extra parts of the bumps / hardstops (their files' own layers: a hardstop's keep-out area...): stippled, outlined */
+.lc-fixture-extra {
+  stroke: #e8b04a;
+  stroke-width: 1.2px;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+.lc-extra-stipple-dot {
+  fill: #e8b04a;
+}
+.lc-metal {
+  fill: var(--lc-metal);
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.lc-comp.pickable {
+  cursor: move;
+}
+
+/* with a pin picked: the edge of another component it would be held on */
+.lc-edge-pick line {
+  stroke: #ffd24a;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.lc-edge-pick circle,
+.lc-edge-pick polygon {
+  fill: #ffd24a;
+  stroke: rgba(0, 0, 0, 0.5);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/* a component with no metal (a pin only): the square it is selected and dragged by */
+.lc-bare {
+  fill: rgba(127, 127, 127, 0.18);
+  stroke: var(--lc-metal);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+  vector-effect: non-scaling-stroke;
+  cursor: move;
+}
+
+/* a short to ground (no metal of its own): the block of ground it is, outlined, to see and drag it by */
+.lc-bare-short {
+  cursor: move;
+}
+
+.lc-bare-short-outline {
+  fill: none;
+  stroke: var(--lc-metal);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.lc-bare-short.selected .lc-bare-short-outline {
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+}
+
+.lc-bare-short.locked {
+  cursor: default;
+}
+
+.lc-bare.selected {
+  stroke: var(--color-accent);
+  stroke-dasharray: none;
+}
+
+.lc-bare.locked {
+  cursor: default;
+}
+
+.lc-comp.hover .lc-metal,
+.lc-comp.hover .lc-short {
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 3px var(--color-accent));
+}
+
+/* the connection itself, in another color than the components it joins */
+.lc-comp.hover-link .lc-metal,
+.lc-comp.hover-link .lc-short {
+  stroke: #e0368b;
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 4px #e0368b);
+}
+
+/* selected: a thick outline and a dashed frame around the whole component (metal and gap) - clearly
+   more than the thin outline of a hover */
+.lc-comp.selected .lc-metal,
+.lc-comp.selected .lc-short {
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+}
+
+.lc-sel-frame {
+  fill: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.lc-sel-label {
+  fill: var(--color-accent);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+.lc-pin {
+  cursor: pointer;
+  outline: none;
+}
+
+.lc-pin circle {
+  fill: var(--color-surface);
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+
+.lc-pin line {
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+
+.lc-pin.connected circle {
+  fill: var(--color-success);
+  stroke: var(--color-success);
+}
+
+.lc-pin.connected line {
+  stroke: var(--color-success);
+}
+
+.lc-pin.pending circle {
+  fill: var(--color-accent);
+  stroke-width: 3;
+}
+
+.lc-pin:hover circle,
+.lc-pin:focus-visible circle {
+  stroke-width: 3.5;
+}
+
+.lc-pin text {
+  fill: var(--color-text);
+  font-size: var(--text-xs);
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+/* The tool bar: a slim row at the top right of the canvas - the tools as one group of icon buttons, View (junctions, pins,
+   the grid) as a small panel, Fit. Should a narrow canvas not hold it, it wraps inside the canvas instead of running out past
+   its left edge, under the library, where nothing could be clicked (a 1280 px wide window). Between its controls the bar lets
+   clicks through to the canvas. */
+.lc-tools {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  left: 0.5rem;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.3rem;
+  pointer-events: none;
+}
+
+.lc-tools > * {
+  pointer-events: auto;
+}
+
+.lc-tool-group {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  box-shadow: var(--shadow-xs);
+}
+
+.lc-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lc-tool-group .lc-tool {
+  height: 26px;
+  min-width: 26px;
+}
+
+/* a control on its own (View, Fit, Clear, Snap) looks like one of the group */
+.lc-tools > .lc-tool,
+.lc-tools > .tb-menu > .lc-tool {
+  border-color: var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  box-shadow: var(--shadow-xs);
+  height: 32px;
+  min-width: 32px;
+  border-radius: var(--radius-lg);
+}
+
+.lc-tool-text {
+  padding: 0 0.6rem;
+}
+
+.lc-tool:hover {
+  background: var(--color-surface-hover);
+}
+
+.lc-tools > .lc-tool:hover,
+.lc-tools > .tb-menu > .lc-tool:hover,
+.lc-tools > .tb-menu > .lc-tool.open {
+  background: var(--color-surface-hover);
+}
+
+.lc-tool:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.lc-tool.on,
+.lc-tools > .lc-tool.on {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* View: switches for what is drawn, and the grid */
+.lc-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.35rem 0.4rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.lc-switch:hover {
+  background: var(--color-surface-hover);
+}
+
+.lc-switch:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.lc-switch-track {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 17px;
+  border-radius: 999px;
+  background: var(--color-border);
+  transition: background var(--dur-fast) var(--ease-out);
+}
+
+.lc-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--color-on-accent);
+  box-shadow: var(--shadow-xs);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.lc-switch[aria-pressed='true'] .lc-switch-track {
+  background: var(--color-accent);
+}
+
+.lc-switch[aria-pressed='true'] .lc-switch-track::after {
+  transform: translateX(13px);
+}
+
+.tb-popover .lc-gridctl {
+  margin-top: 0.25rem;
+  padding: 0.45rem 0.4rem 0.2rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.lc-view-check {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.4rem;
+  font-size: var(--text-md);
+}
+
+.tb-popover .lc-grid-note {
+  padding: 0 0.4rem 0.2rem;
+  font-size: var(--text-xs);
+}
+
+.lc-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  pointer-events: none;
+}
+
+.lc-hint {
+  position: absolute;
+  left: 0.6rem;
+  bottom: 0.5rem;
+  margin: 0;
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--text-sm);
+}
+
+/* parameter handles: where dragging changes a parameter of the selected component */
+.lc-handle {
+  cursor: grab;
+}
+
+.lc-handle rect {
+  fill: #a46bf5;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.lc-handle line {
+  stroke: #a46bf5;
+  stroke-width: 2;
+  opacity: 0.8;
+}
+
+.lc-handle.hover rect,
+.lc-handle.dragging rect {
+  fill: #c39bff;
+  stroke-width: 2.5;
+}
+
+.lc-handle.dragging {
+  cursor: grabbing;
+}
+
+.lc-handle text {
+  fill: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+/* typing a parameter's value */
+.lc-edit {
+  position: absolute;
+  margin: 0;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* the box for a handle's value is as wide as its label, input and unit, and keeps them on one line */
+.lc-edit.lc-value {
+  width: max-content;
+  max-width: calc(100% - 8px);
+  white-space: nowrap;
+}
+
+.lc-edit label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-sm);
+}
+
+.lc-edit input:not([type='radio'], [type='checkbox']) {
+  width: 5.5rem;
+  padding: 0.15rem 0.3rem;
+}
+
+.lc-edit input.invalid {
+  border-color: var(--color-danger);
+}
+
+/* the dimension a parameter stands for */
+.lc-dim line {
+  stroke: #1ea58a;
+  stroke-width: 1.5;
+}
+
+.lc-dim line.ext {
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.8;
+}
+
+.lc-dim circle {
+  fill: #1ea58a;
+}
+
+.lc-dim text {
+  fill: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 3.5px;
+  pointer-events: none;
+}
+
+/* rulers, like the Simulate tab's */
+.layout-canvas {
+  --lc-ruler: #0b8a6a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .layout-canvas {
+    --lc-ruler: #4fe3b5;
+  }
+}
+
+:root[data-theme='dark'] .layout-canvas {
+  --lc-ruler: #4fe3b5;
+}
+
+.lc-ruler line {
+  stroke: var(--lc-ruler);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.lc-ruler.live line {
+  stroke-dasharray: 5 3;
+}
+
+.lc-ruler-label {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 6px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  border: 1px solid var(--lc-ruler);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.lc-ruler-label.smart {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.lc-ruler-label.smart strong::after {
+  content: ' ✎';
+  font-weight: 400;
+}
+
+.lc-ruler-label strong {
+  color: var(--lc-ruler);
+}
+
+.lc-ruler-label span {
+  font-size: var(--text-2xs);
+  color: var(--color-text-muted);
+}
+
+.lc-ruler-label.live {
+  opacity: 0.85;
+}
+
+.lc-marker rect,
+.lc-marker circle,
+.lc-marker polygon {
+  fill: color-mix(in srgb, var(--lc-ruler) 12%, transparent);
+  stroke: var(--lc-ruler);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.8));
+  pointer-events: none;
+}
+
+.lc-marker.snapped rect,
+.lc-marker.snapped circle,
+.lc-marker.snapped polygon {
+  fill: color-mix(in srgb, var(--lc-ruler) 40%, transparent);
+  stroke-width: 2;
+}
+
+.lc-marker line {
+  stroke: var(--lc-ruler);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+/* smart measure: choosing which component moves */
+.lc-smart {
+  width: 15.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lc-smart fieldset {
+  margin: 0;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.lc-smart legend {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.lc-smart fieldset label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.4rem;
+}
+
+.lc-smart fieldset label.off {
+  opacity: 0.55;
+}
+
+.lc-smart em {
+  flex-basis: 100%;
+  padding-left: 1.4rem; /* under the name, past the radio */
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.lc-smart-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.lc-comp.locked {
+  cursor: not-allowed;
+}
+
+/* a length that was set and stays */
+.lc-ruler.fixed line {
+  stroke-width: 2;
+}
+
+.lc-ruler-label.fixed {
+  pointer-events: auto;
+}
+
+.lc-ruler-label.fixed strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.lc-dim-remove {
+  display: inline-grid;
+  place-items: center;
+  margin-left: 0.25rem;
+  padding: 0.1rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.lc-dim-remove:hover {
+  color: var(--color-danger);
+}
+
+/* editing a route through waypoints */
+.lc-route-edit .guide {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+
+.lc-route-edit .hit {
+  stroke: transparent;
+  stroke-width: 12;
+  pointer-events: stroke;
+  cursor: copy;
+}
+
+.lc-route-edit .mid.has-length circle {
+  stroke-width: 2.5;
+}
+
+.lc-route-edit .mid-length {
+  fill: var(--color-accent);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+.lc-route-edit .wp-dir {
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.lc-route-edit .waypoint.selected rect {
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+.lc-grid {
+  padding: 0.1rem 0.2rem;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.lc-route-edit .mid circle {
+  fill: var(--color-surface);
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+}
+
+.lc-route-edit .mid line {
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+}
+
+.lc-route-edit .mid {
+  cursor: copy;
+}
+
+.lc-route-edit .waypoint rect {
+  fill: var(--color-accent);
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.lc-route-edit .waypoint {
+  cursor: move;
+}
+
+.lc-comp.route-selected .lc-metal {
+  filter: drop-shadow(0 0 3px var(--color-accent));
+}
+
+.lc-route-edit .waypoint.locked rect {
+  fill: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.lc-route-edit .waypoint.locked {
+  cursor: not-allowed;
+}
+
+/* the lead out of a pin, and the box of one waypoint */
+.lc-route-edit .lead line {
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
+.lc-route-edit .lead polygon {
+  fill: var(--color-surface);
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+
+.lc-route-edit .lead {
+  cursor: ew-resize;
+}
+
+.lc-wp {
+  width: 14rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.lc-wp input {
+  width: 4.5rem;
+}
+
+/* Align points: the points picked, and the order they were picked in */
+.lc-route-edit .waypoint.picked rect,
+.lc-route-edit .lead.picked polygon {
+  fill: #ffd24a;
+  stroke: #000;
+}
+
+.lc-route-edit .pick-order {
+  fill: #ffd24a;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.7);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+.lc-align-points {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+/* Make colinear: the piece picked to stay; and the path's points shown while measuring */
+.lc-route-edit .mid.picked circle {
+  fill: var(--color-accent);
+}
+
+.lc-route-edit .mid.picked line {
+  stroke: #fff;
+}
+
+.lc-route-dots rect,
+.lc-route-dots polygon {
+  fill: var(--color-surface);
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+/* short to ground */
+.lc-term {
+  width: 18rem;
+  max-height: calc(100% - 16px);
+  overflow-y: auto; /* a short canvas scrolls the box rather than hiding its buttons */
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lc-term fieldset {
+  margin: 0;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.lc-term legend {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.lc-term fieldset label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.4rem;
+  align-items: start;
+  padding: 0.2rem 0;
+}
+
+.lc-term fieldset label em {
+  grid-column: 2;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.lc-term-mark rect {
+  fill: var(--color-surface);
+  stroke: var(--color-success);
+  stroke-width: 2;
+}
+
+.lc-term-mark.bad rect {
+  stroke: var(--color-danger);
+}
+
+.lc-term-mark text {
+  fill: var(--color-text);
+  font-size: var(--text-2xs);
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+/* the Split body tool: the line being drawn across a body, and its points */
+.lc-split {
+  pointer-events: none;
+}
+
+.lc-split polyline {
+  fill: none;
+  stroke: var(--color-danger);
+  stroke-width: 2;
+  stroke-dasharray: 6 3;
+}
+
+.lc-split rect {
+  fill: var(--color-surface);
+  stroke: var(--color-danger);
+  stroke-width: 2;
+}
+
+.lc-split.busy polyline {
+  opacity: 0.5;
+}
+
+/* the other chips of a stack, seen through this one */
+.lc-xray {
+  pointer-events: none;
+}
+
+.lc-xray-frame {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.7;
+}
+
+.lc-xray-ground {
+  /* the other chip's ground plane, its gaps the holes: faint, under its metal */
+  fill: currentColor;
+  fill-opacity: 0.08;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-opacity: 0.45;
+  vector-effect: non-scaling-stroke;
+}
+
+/* a junction's device - its taper, finger(s) and gap(s), on a layer of their own: dashed and stippled over the junction metal */
+.lc-jj-device {
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.lc-jj-stipple-dot {
+  fill: var(--color-text);
+  opacity: 0.85;
+}
+
+/* the junction tool: the paths drawn, the one being drawn, its points, and where the junctions go */
+.lc-jdraw {
+  pointer-events: none;
+}
+
+.lc-jdraw-path,
+.lc-jdraw-draft {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.lc-jdraw-draft {
+  stroke-dasharray: 5 3;
+}
+
+.lc-jdraw-point {
+  fill: var(--color-accent);
+}
+
+.lc-jdraw-junction {
+  fill: var(--color-warning);
+  stroke: var(--color-text);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* the junction circuit editor: each pad's edge point and the way it points into the gap; the picked pad, wire or junction */
+.lc-circuit-pad circle {
+  fill: var(--color-accent);
+}
+
+.lc-circuit-pad line {
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.lc-circuit .picked,
+.lc-circuit .picked circle {
+  stroke: var(--color-danger);
+  stroke-width: 3;
+}
+
+.lc-circuit .lc-circuit-pad.picked line {
+  stroke: var(--color-danger);
+}
+
+/* a junction between two pins: clicked, it opens its connection */
+.lc-junction.pick {
+  pointer-events: visiblePainted;
+  cursor: pointer;
+}
+
+/* ... and while its connection is open: outlined as a selected component is */
+.lc-comp.selected .lc-junction {
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+  fill-opacity: 0.7;
+}
+
+/* the other chip's junction metal: its own color, as on its own chip */
+.lc-xray-junction {
+  fill: var(--lc-junction);
+  fill-opacity: 0.6;
+  stroke: none;
+  pointer-events: none;
+}
+
+.lc-xray-metal {
+  fill: currentColor;
+  fill-opacity: 0.3;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-opacity: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+
+/* bumps and hardstops */
+.lc-fixture {
+  cursor: move;
+}
+
+.lc-fixture circle,
+.lc-fixture rect {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.5;
+}
+
+.lc-fixture.bump circle,
+.lc-fixture.bump rect {
+  fill: #c9ced6;
+  stroke: #5f6877;
+}
+
+.lc-fixture.hardstop circle,
+.lc-fixture.hardstop rect {
+  fill: #4a5568;
+  stroke: #1f2633;
+}
+
+.lc-fixture.selected circle,
+.lc-fixture.selected rect {
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
+/* a round bump is its 64-vertex polygon */
+.lc-fixture polygon {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.5;
+}
+
+.lc-fixture.bump polygon {
+  fill: #e8609c;
+  stroke: #9c2a5c;
+}
+
+/* under each bump (a merged group: one rectangle) its UBM square */
+.lc-underbump rect {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1;
+}
+
+.lc-underbump-middle {
+  fill: #8f9bab;
+  stroke: #5f6877;
+}
+
+.lc-underbump.merged {
+  cursor: pointer;
+}
+
+.lc-ghost .lc-ghost-pad.middle {
+  fill: #8f9bab;
+}
+
+.lc-ghost.bump polygon {
+  fill: #e8609c;
+}
+
+.lc-ghost.refused .lc-ghost-pad.middle,
+.lc-ghost.refused.bump polygon {
+  fill: color-mix(in srgb, var(--color-danger) 40%, transparent);
+}
+
+.lc-fixture.selected polygon {
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
+/* a bump that breaks the bump rules (one dragged where it may not go) */
+.lc-fixture.bump.broken polygon,
+.lc-fixture.bump.broken rect {
+  fill: color-mix(in srgb, var(--color-danger) 45%, transparent);
+  stroke: var(--color-danger);
+}
+
+/* the corner zones no bump may reach into, drawn while bumps are being placed */
+.lc-bump-zone rect {
+  fill: url(#lc-hatch);
+  stroke: var(--color-danger);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.lc-hatch-line {
+  stroke: var(--color-danger);
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+
+/* what a click would put down, at the pointer: never in the way of the click itself */
+.lc-ghost {
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.lc-ghost circle,
+.lc-ghost rect,
+.lc-ghost polygon {
+  fill: #c9ced6;
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.lc-ghost.hardstop rect {
+  fill: #4a5568;
+}
+
+.lc-ghost.refused {
+  opacity: 0.8;
+}
+
+.lc-ghost.refused circle,
+.lc-ghost.refused rect,
+.lc-ghost.refused polygon {
+  fill: color-mix(in srgb, var(--color-danger) 40%, transparent);
+  stroke: var(--color-danger);
+}
+
+.lc-ghost-note {
+  pointer-events: none;
+  font-size: var(--text-xs);
+  fill: var(--color-danger);
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 3px;
+}
+
+/* the selection tool */
+.lc-box {
+  fill: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  stroke: var(--color-accent);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+.lc-comp.in-group .lc-metal {
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Cross measure: the x and y parts of a distance */
+.lc-cross-legs {
+  fill: none;
+  stroke: var(--lc-ruler);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.8;
+}
+
+.lc-ruler-label.cross em {
+  font-style: normal;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+/* a Josephson junction: its own color, so it reads over the metal and over the cut-outs alike - see-through, so the cut-outs
+   under its pads show */
+.lc-junction {
+  fill: var(--lc-junction);
+  fill-opacity: 0.45;
+  stroke: var(--lc-junction);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/* flux holes: openings in the ground plane, drawn as the background showing through */
+.lc-fixture.hole {
+  fill: var(--color-bg);
+  stroke: var(--color-text-muted);
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+
+.lc-fixture.hole.selected {
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+
+/* the grid: lines under the chip, and its controls in the toolbar */
+.lc-gridlines {
+  stroke: var(--color-text-muted);
+  stroke-opacity: 0.18;
+  stroke-width: 1;
+  fill: none;
+  pointer-events: none;
+}
+
+.lc-gridctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--text-sm);
+}
+
+.lc-gridctl label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+/* the grid spacing's lock: pressed, the spacing and its unit cannot be changed */
+.lc-grid-lock {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.25rem;
+  color: var(--color-text-muted);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.lc-grid-lock:hover {
+  border-color: var(--color-border);
+}
+
+.lc-grid-lock.on {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.lc-grid-num:disabled,
+.lc-grid:disabled {
+  opacity: 0.6;
+}
+
+.lc-grid-num {
+  width: 3.6rem;
+  padding: 0.1rem 0.3rem;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.lc-grid-note {
+  color: var(--color-text-muted);
+}
+
+/* what a choice of the Smart / Cross measure box is, outlined on the canvas (the one under the pointer, else the one picked) */
+.lc-smart-target {
+  position: absolute;
+  pointer-events: none;
+  border: 2px dashed #f59e0b;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+  z-index: 4;
+}
+
+.lc-smart-target span {
+  position: absolute;
+  bottom: 100%;
+  left: -2px;
+  margin-bottom: 2px;
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  background: #f59e0b;
+  color: #111;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* the corner a rounded corner rounds off, shown near the pointer while measuring: where its straight edges meet */
+.lc-virtual-corner line {
+  stroke: var(--color-accent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.8;
+}
+
+.lc-virtual-corner circle {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+}
+
+/* ground fillets: the regions whose ground corners are rounded, and where a corner was rounded - teal, and squares rather than
+   rings, so they are not taken for Check ground's findings (rings) or a fix's preview (orange / green) */
+.lc-fillet-region path {
+  fill: rgba(63, 178, 111, 0.06);
+  stroke: #3fb26f;
+  stroke-width: 1.2;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.lc-fillet-region.selected path {
+  stroke-width: 2.2;
+  fill: rgba(63, 178, 111, 0.12);
+}
+
+.lc-fillet-wedge {
+  stroke: none;
+  pointer-events: none;
+}
+
+.lc-fillet-wedge.cut {
+  fill: #19a7b5;
+}
+
+.lc-fillet-wedge.fill {
+  fill: #6fd6df;
+}
+
+.lc-fillet-mark {
+  fill: rgba(25, 167, 181, 0.25);
+  stroke: #19a7b5;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+/* ground patches (Check ground's fixes): applied ones outlined, the one being previewed filled and ringed */
+.lc-patch {
+  fill: none;
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.lc-patch.cut,
+.lc-patch-preview.cut,
+.lc-patch-ring.cut {
+  stroke: #ff7a45;
+}
+
+.lc-patch.fill,
+.lc-patch-preview.fill,
+.lc-patch-ring.fill {
+  stroke: #3fb26f;
+}
+
+.lc-patch-preview {
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.lc-patch-preview.cut {
+  fill: rgba(255, 122, 69, 0.45);
+}
+
+.lc-patch-preview.fill {
+  fill: rgba(63, 178, 111, 0.45);
+}
+
+.lc-patch-ring {
+  fill: none;
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+/* picking corners to round: a diamond per corner (teal, as the fillets), the picked ones filled with their wedge previewed */
+.lc-corner-handle {
+  fill: rgba(25, 167, 181, 0.15);
+  stroke: #19a7b5;
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+
+.lc-corner-handle.selected {
+  fill: #19a7b5;
+  stroke: #fff;
+}
+
+.lc-corner-preview {
+  fill: rgba(25, 167, 181, 0.55);
+  stroke: #19a7b5;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.lc-fillet-point {
+  fill: rgba(25, 167, 181, 0.08);
+  stroke: #19a7b5;
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+
+.lc-fillet-point.selected {
+  stroke-width: 2.5;
+}
+
+/* the Align edges tool: the edges picked (the one to move, then the one to line it up with) */
+.lc-align-picks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lc-align-picks line {
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.lc-align-picks line.first {
+  stroke: #ffd24a;
+}
+
+.lc-align-picks line.second {
+  stroke: #19a7b5;
+}
+
+.lc-align-gap {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.lc-align-gap input {
+  width: 5rem;
+}
+
+/* the design's predetermined hardstop positions (shown, nothing placed): a square outline with a dot in its middle */
+.lc-hardstop-grid {
+  pointer-events: none;
+}
+
+.lc-hardstop-grid-point rect {
+  fill: none;
+  stroke: #2dd4bf;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.lc-hardstop-grid-point circle {
+  fill: #2dd4bf;
+}
+
+.lc-hardstop-grid-point.taken {
+  opacity: 0.45;
+}
+
+/* Fields on the canvas (value popups, labels being renamed) keep normal text selection. */
+.layout-canvas input,
+.layout-canvas textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}

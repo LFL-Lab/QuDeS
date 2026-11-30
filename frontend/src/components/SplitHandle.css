@@ -1,0 +1,27 @@
+.split-handle {
+  flex: 0 0 10px;
+  margin: -0.25rem 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: row-resize;
+  touch-action: none;
+  border-radius: var(--radius-sm);
+}
+
+.split-grip {
+  width: 56px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-border);
+}
+
+.split-handle:hover .split-grip,
+.split-handle:focus-visible .split-grip,
+.split-handle.dragging .split-grip {
+  background: var(--color-accent);
+}
+
+.split-handle:focus-visible {
+  outline: none;
+}

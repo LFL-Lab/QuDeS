@@ -1,0 +1,283 @@
+/* The app's design tokens. Every page styles itself from these, so one change here (or a color scheme in
+   appearance/palettes.css) restyles the whole app.
+
+   Color: each scheme sets the eleven --color-* roles below, for light and for dark. The derived shades after them (control
+   fills, a stronger outline, a soft accent) are mixed from those roles, so every scheme gets them without listing them.
+   The default scheme's neutrals lean slightly toward its navy accent.
+
+   Type: IBM Plex Sans for text and IBM Plex Mono for values, units and paths (bundled, see main.jsx). A fixed scale of
+   seven sizes in rem, so the "Larger text" accessibility option still scales everything; 13 px is the base.
+
+   Space, radius, motion: a 4 px grid, three radii (inputs and chips, buttons and fields, panels and dialogs) and three
+   durations (hover and press, menus, panels and toasts). */
+:root {
+  --color-bg: #f8f9fb;
+  --color-surface: #ffffff;
+  --color-surface-hover: #f0f2f6;
+  --color-border: #e0e4ec;
+  --color-text: #1c2230;
+  --color-text-muted: #5b6578;
+  --color-accent: #3358d4;
+  --color-danger: #c2413a;
+  --color-success: #2f8a57;
+  --color-warning: #b8860b;
+
+  /* Fixed roles every scheme shares: text on an accent or danger fill, the backdrop behind a dialog (and the lighter one
+     around a tutorial spotlight), the terminal's background, and four shadow depths (hairline lift, small popovers,
+     menus and cards, dialogs). Dark mode deepens the shadows below. */
+  --color-on-accent: #ffffff;
+  --color-scrim: rgb(0 0 0 / 0.45);
+  --color-scrim-soft: rgb(0 0 0 / 0.32);
+  --color-terminal-bg: #11151c;
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.12);
+  --shadow-sm: 0 2px 8px rgb(0 0 0 / 0.15);
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 0.2);
+  --shadow-lg: 0 12px 40px rgb(0 0 0 / 0.3);
+
+  /* Tag colors: kinds of things told apart by hue (a run's category in the Tracker, a result's type when saving). */
+  --color-tag-blue: #2f6fed;
+  --color-tag-violet: #7c4dcc;
+  --color-tag-teal: #0f8a6a;
+  --color-tag-orange: #c2410c;
+  --color-tag-amber: #a16207;
+
+  /* Syntax colors of the code views (Component builder). */
+  --code-keyword: #c2185b;
+  --code-builtin: #6a1b9a;
+  --code-string: #2e7d32;
+  --code-comment: #757575;
+  --code-number: #1565c0;
+  --code-class: #ef6c00;
+  --code-decorator: #00838f;
+  --code-key: #6a1b9a;
+
+  --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', Consolas, 'Cascadia Mono', ui-monospace, monospace;
+  --text-2xs: 0.6875rem; /* 11 px: captions, axis ticks */
+  --text-xs: 0.75rem; /* 12 px: labels, secondary lines */
+  --text-sm: 0.8125rem; /* 13 px: body text, controls */
+  --text-md: 0.875rem; /* 14 px: emphasized body, buttons in headers */
+  --text-lg: 1rem; /* 16 px: section titles */
+  --text-xl: 1.25rem; /* 20 px: panel titles */
+  --text-2xl: 1.5rem; /* 24 px: page titles */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --dur-fast: 100ms;
+  --dur-mid: 150ms;
+  --dur-slow: 240ms;
+  --ease-out: cubic-bezier(0.2, 0, 0.38, 0.9);
+
+  --z-tour: 9000; /* the guided tour layer */
+  --z-palette: 9100; /* the command palette, above the tour so it opens during a tutorial */
+
+  --sidebar-width: 76px; /* collapsed to the rail */
+  --sidebar-wide-width: 200px; /* expanded */
+  --bottom-nav-height: 64px;
+
+  color-scheme: light;
+}
+
+/* Derived shades, mixed from whichever scheme is active (they follow light / dark and every palette by themselves). */
+:root,
+:root[data-palette] {
+  --color-fill: color-mix(in oklab, var(--color-surface-hover) 70%, var(--color-surface));
+  --color-fill-hover: var(--color-surface-hover);
+  --color-border-strong: color-mix(in oklab, var(--color-border) 70%, var(--color-text) 30%);
+  --color-accent-soft: color-mix(in oklab, var(--color-accent) 13%, var(--color-surface));
+  --color-accent-hover: color-mix(in oklab, var(--color-accent) 88%, var(--color-text));
+  --color-focus: color-mix(in oklab, var(--color-accent) 70%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-bg: #111318;
+    --color-surface: #16191f;
+    --color-surface-hover: #1f232b;
+    --color-border: #2a303b;
+    --color-text: #e9edf3;
+    --color-text-muted: #a9b3c4;
+    --color-accent: #6d8ff5;
+    --color-danger: #f07167;
+    --color-success: #5cc28a;
+    --color-warning: #e0b040;
+    --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-sm: 0 2px 8px rgb(0 0 0 / 0.4);
+    --shadow-md: 0 8px 24px rgb(0 0 0 / 0.45);
+    --shadow-lg: 0 12px 40px rgb(0 0 0 / 0.55);
+    --color-scrim: rgb(0 0 0 / 0.6);
+    --color-tag-blue: #6ea1ff;
+    --color-tag-violet: #b39af5;
+    --color-tag-teal: #3cc7a0;
+    --color-tag-orange: #fb8c4f;
+    --color-tag-amber: #e0b040;
+    --code-keyword: #ff79c6;
+    --code-builtin: #bd93f9;
+    --code-string: #a5d6a7;
+    --code-comment: #9e9e9e;
+    --code-number: #90caf9;
+    --code-class: #ffb74d;
+    --code-decorator: #80deea;
+    --code-key: #ce93d8;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --color-bg: #111318;
+  --color-surface: #16191f;
+  --color-surface-hover: #1f232b;
+  --color-border: #2a303b;
+  --color-text: #e9edf3;
+  --color-text-muted: #a9b3c4;
+  --color-accent: #6d8ff5;
+  --color-danger: #f07167;
+  --color-success: #5cc28a;
+  --color-warning: #e0b040;
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-sm: 0 2px 8px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 0.45);
+  --shadow-lg: 0 12px 40px rgb(0 0 0 / 0.55);
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-tag-blue: #6ea1ff;
+  --color-tag-violet: #b39af5;
+  --color-tag-teal: #3cc7a0;
+  --color-tag-orange: #fb8c4f;
+  --color-tag-amber: #e0b040;
+  --code-keyword: #ff79c6;
+  --code-builtin: #bd93f9;
+  --code-string: #a5d6a7;
+  --code-comment: #9e9e9e;
+  --code-number: #90caf9;
+  --code-class: #ffb74d;
+  --code-decorator: #80deea;
+  --code-key: #ce93d8;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* an element with the hidden attribute stays hidden even when its class gives it a display */
+[hidden] {
+  display: none !important;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  background: var(--color-bg);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Form controls take the app's font instead of the browser's own; digits line up in fields and tables. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+input,
+select,
+td,
+th,
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+code,
+kbd,
+pre,
+samp {
+  font-family: var(--font-mono);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+b,
+strong,
+th {
+  font-weight: var(--weight-semibold);
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline-color: var(--color-focus);
+}
+
+::selection {
+  background: var(--color-accent-soft);
+}
+
+a {
+  color: inherit;
+}
+
+/* The open list of a drop-down takes its colors from the select: one with a transparent background gets a white list,
+   with the theme's light text in dark mode. Give every list the theme's colors. */
+select option,
+select optgroup {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+select option:disabled {
+  color: var(--color-text-muted);
+}
+
+/* Shared pill badges (Home status line, Design toolbar). */
+.status-badge {
+  font-size: 0.85rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.status-badge.status-ok {
+  color: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.status-badge.status-warn {
+  color: var(--color-warning, #b8860b);
+  border-color: var(--color-warning, #b8860b);
+}
+
+.status-badge.status-error {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}

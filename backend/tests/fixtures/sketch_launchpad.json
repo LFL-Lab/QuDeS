@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "name": "SketchLaunchpad",
+  "description": "Launch pad with a ground pocket (Component Builder sample).",
+  "settings": {
+    "arc_resolution": 8,
+    "circle_segments": 64
+  },
+  "params": [
+    {
+      "name": "trace_width",
+      "value": 10,
+      "unit": "um",
+      "exposed": true,
+      "label": "Trace width",
+      "metal_default": "cpw_width"
+    },
+    {
+      "name": "trace_gap",
+      "value": 6,
+      "unit": "um",
+      "exposed": true,
+      "label": "Trace gap",
+      "metal_default": "cpw_gap"
+    },
+    {
+      "name": "lead_length",
+      "value": 25,
+      "unit": "um",
+      "exposed": true
+    },
+    {
+      "name": "pad_width",
+      "value": 80,
+      "unit": "um",
+      "exposed": true
+    },
+    {
+      "name": "pad_height",
+      "value": 80,
+      "unit": "um",
+      "exposed": true
+    },
+    {
+      "name": "pad_gap_width",
+      "value": 58,
+      "unit": "um",
+      "exposed": true
+    },
+    {
+      "name": "pad_gap_height",
+      "value": 58,
+      "unit": "um",
+      "exposed": true
+    },
+    {
+      "name": "taper_height",
+      "value": 122,
+      "unit": "um",
+      "exposed": true
+    }
+  ],
+  "shapes": [
+    {
+      "id": "s1",
+      "name": "launch_pad",
+      "kind": "polygon",
+      "layer": "metal",
+      "points": [
+        {
+          "id": "p1",
+          "x": "0",
+          "y": "trace_width/2",
+          "fillet": "0",
+          "chamfer": "0"
+        },
+        {
+          "id": "p2",
+          "x": "-taper_height",
+          "y": "pad_width/2",
+          "fillet": "0",
+          "chamfer": "0"
+        },
+        {
+          "id": "p3",
+          "x": "-(pad_height + taper_height)",
+          "y": "pad_width/2",
+          "fillet": "0",
+          "chamfer": "0"
+        },
+        {
+          "id": "p4",
+          "x": "-(pad_height + taper_height)",
+          "y": "-(pad_width/2)",
+          "fillet": "0",
+          "chamfer": "0"
+        },
+        {
+          "id": "p5",
+          "x": "-taper_height",
+          "y": "-(pad_width/2)",
+          "fillet": "0",
+          "chamfer": "0"
+        },
+        {
+          "id": "p6",
+          "x": "0",
+          "y": "-(trace_width/2)",
+          "fillet": "0",
+          "chamfer": "0"
+        },
+        {
+          "id": "p7",
+          "x": "lead_length",
+          "y": "-(trace_width/2)",
+          "fillet": "0",
+          "chamfer": "0"
+        },
+        {
+          "id": "p8",
+          "x": "lead_length",
+          "y": "trace_width/2",
+          "fillet": "0",
+          "chamfer": "0"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "name": "pocket",
+      "kind": "polygon",
+      "layer": "gap",
+      "points": [
+        {
+          "id": "p9",
+          "x": "0",
+          "y": "trace_width/2 + trace_gap",
+          "fillet": "0",
+          "chamfer": "0"
+        },
+        {
+          "id": "p10",
+          "x": "-taper_height",
+          "y": "pad_width/2 + pad_gap_width",
+          "fillet": "0",
+          "chamfer": "0"
+        },
+        {
+          "id": "p11",
+          "x": "-(pad_height + taper_height + pad_gap_height)",
+          "y": "pad_width/2 + pad_gap_width",
+          "fillet": "0",
+          "chamfer": "0"
+        },
+        {
+          "id": "p12",
+          "x": "-(pad_height + taper_height + pad_gap_height)",
+          "y": "-(pad_width/2 + pad_gap_width)",
+          "fillet": "0",
+          "chamfer": "0"
+        },
+        {
+          "id": "p13",
+          "x": "-taper_height",
+          "y": "-(pad_width/2 + pad_gap_width)",
+          "fillet": "0",
+          "chamfer": "0"
+        },
+        {
+          "id": "p14",
+          "x": "0",
+          "y": "-(trace_width/2 + trace_gap)",
+          "fillet": "0",
+          "chamfer": "0"
+        },
+        {
+          "id": "p15",
+          "x": "lead_length",
+          "y": "-(trace_width/2 + trace_gap)",
+          "fillet": "0",
+          "chamfer": "0"
+        },
+        {
+          "id": "p16",
+          "x": "lead_length",
+          "y": "trace_width/2 + trace_gap",
+          "fillet": "0",
+          "chamfer": "0"
+        }
+      ]
+    }
+  ],
+  "pins": [
+    {
+      "name": "tie",
+      "x": "lead_length",
+      "y": "0",
+      "angle": "0",
+      "width": "trace_width"
+    }
+  ],
+  "constraints": []
+}

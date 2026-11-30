@@ -1,0 +1,327 @@
+.jj-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.jj-panel h4 {
+  margin: 0.6rem 0 0.25rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* The ports, junction, wire, open-end and fine-mesh tables sit in a wrapper that scrolls sideways when they are wider than
+   the panel; the panel itself never does. */
+.jj-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  scroll-padding-left: 7rem; /* a focused cell scrolls clear of the sticky name column */
+  container-type: inline-size; /* cqw: a message in a spanning cell wraps at the visible width */
+}
+
+/* A scrolling table says so: its scrollbar is drawn (the native one can be hidden or overlaid) and the first column,
+   the name of the row, stays at the left with an opaque background. A row tint reaches it through --row-tint. */
+.jj-table-scroll::-webkit-scrollbar {
+  height: 10px;
+}
+
+.jj-table-scroll::-webkit-scrollbar-track {
+  background: var(--color-surface-hover);
+}
+
+.jj-table-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-text-muted);
+  border-radius: 5px;
+  border: 2px solid var(--color-surface-hover);
+}
+
+.jj-table-scroll > table td {
+  background: var(--row-tint, transparent);
+}
+
+.jj-table-scroll > table tr > td:first-child:not([colspan]),
+.jj-table-scroll > table tr > th:first-child:not([colspan]) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent)), var(--color-surface);
+}
+
+.jj-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.jj-table th {
+  text-align: left;
+  font-weight: 600;
+  font-size: var(--text-xs);
+  padding: 0.15rem 0.25rem;
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.jj-table td {
+  padding: 0.15rem 0.25rem;
+}
+
+.jj-table tr.highlight {
+  --row-tint: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+
+.jj-table input,
+.jj-table select {
+  width: 100%;
+  min-width: 4.5rem;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.jj-table .jj-num {
+  width: 4.5rem;
+}
+
+/* A select takes the width of its longest option, so no option is cut to "Interpola". */
+.jj-table select {
+  width: auto;
+  max-width: 100%;
+}
+
+.jj-table input[type='checkbox'] {
+  width: auto;
+  min-width: 0;
+}
+
+.jj-panel .hint {
+  margin: 0.5rem 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.jj-line-cell .shape-error {
+  max-width: 11rem;
+  white-space: normal;
+}
+
+.jj-panel .shape-error {
+  margin: 0.5rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-danger);
+}
+
+.jj-line-cell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.jj-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.jj-values {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.jj-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.jj-value.invalid .jj-num {
+  border-color: var(--color-danger);
+}
+
+.jj-arm {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  min-width: 0.8rem;
+}
+
+/* The junction table is built to fit the panel at 1280 px: short selects, number boxes without the spinner (the digits are typed),
+   and the loop size and the integration line on two lines, so it does not need the sideways scroll there. */
+.jj-junctions .jj-num {
+  width: 3.2rem;
+  min-width: 3.2rem;
+  padding-inline: 0.25rem;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.jj-junctions .jj-num::-webkit-inner-spin-button,
+.jj-junctions .jj-num::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.jj-junctions .jj-name {
+  min-width: 3.4rem;
+}
+
+.jj-junctions td,
+.jj-junctions th {
+  padding-inline: 0.1rem;
+}
+
+.jj-junctions .btn-small {
+  padding-inline: 0.4rem;
+}
+
+.jj-junctions th {
+  white-space: normal;
+}
+
+.jj-junctions select {
+  min-width: 0;
+  padding-inline: 0.2rem;
+}
+
+/* The calculator button goes under the number box: the row is two lines high anyway, and the column stays as narrow as the box. */
+.jj-junctions .jj-value {
+  flex-wrap: wrap;
+  max-width: 4.6rem;
+}
+
+.jj-junctions .jj-loop {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+.jj-junctions .jj-line-cell {
+  max-width: 5.5rem;
+  white-space: normal;
+  gap: 0.15rem 0.3rem;
+}
+
+.jj-junctions .jj-lines {
+  gap: 0.35rem;
+}
+
+.jj-table .jj-num.locked {
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+/* Junction circuits: placing (template and direction), the table, a circuit's settings. */
+.jj-circuit-place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+  font-size: var(--text-sm);
+}
+
+.jj-circuits-table tr.off td {
+  color: var(--color-text-muted);
+}
+
+.jj-circuit-settings summary {
+  cursor: pointer;
+  font-size: var(--text-xs);
+}
+
+.jj-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.2rem 0.6rem;
+  margin-top: 0.3rem;
+}
+
+.jj-settings-grid label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  font-size: var(--text-xs);
+}
+
+/* the cut-out is a line of points: it takes the whole row */
+.jj-settings-grid label.jj-wide {
+  grid-column: 1 / -1;
+}
+
+.jj-settings-grid .jj-num {
+  width: 4.5rem;
+}
+
+/* the sizes of the next wire and junction, and the settings of the next junction circuit: the user's, empty until set */
+.jj-new {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0.3rem 0;
+  font-size: 0.8rem;
+}
+
+.jj-new .jj-num {
+  width: 4.5rem;
+}
+
+.jj-num.invalid,
+.jj-cutout.invalid,
+.jj-settings-grid select.invalid {
+  border-color: var(--color-danger);
+}
+
+.jj-cutout {
+  flex: 1;
+  min-width: 0;
+  padding: 0.15rem 0.3rem;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.jj-new-circuit {
+  margin: 0.3rem 0;
+}
+
+/* A SQUID row stacks its A and B values, the loop size and two integration lines, so it is the widest row. At 1280 px
+   it must still fit with the Rj box and the delete button in view: the selects and number boxes use the small text
+   size, the integration line cell wraps at the width of its Draw button, and the Rj box (no calculator) is narrower. */
+.jj-junctions select,
+.jj-junctions .jj-num {
+  font-size: var(--text-xs);
+}
+
+.jj-junctions .jj-line-cell {
+  max-width: 4.4rem;
+}
+
+.jj-junctions td:nth-last-child(2) .jj-value {
+  max-width: 4rem;
+}
+
+.jj-junctions .jj-num {
+  width: 2.9rem;
+  min-width: 2.9rem;
+}
+
+.jj-junctions .jj-value {
+  max-width: 4.2rem;
+}

@@ -1,0 +1,129 @@
+[project]
+name = "qudes"
+version = "1.0.0"
+description = "QuDeS: Qiskit Metal designs to Ansys / Palace simulations (web app)"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    # --- Design / Ansys ---
+    "ipykernel>=7.1.0",
+    "jupyterlab>=4.5.0",
+    "pyvista>=0.46.4",
+    "pyaedt<0.24.0", # Pinned because 0.24.0 breaks things.
+    "quantum-metal",
+    "pyEPR-quantum",
+    # [ml]: QCap, the SQuADDS graph network for capacitance matrices (Modules > QCap capacitance, services/qcap)
+    # [mcp]: SQuADDS's own MCP server (squadds-mcp), which the assistant sidebar is given when it is installed
+    "squadds[ml,mcp]==0.5.3",
+    # QCap's torch, listed directly so [tool.uv.sources] can point Linux at the CPU wheel index (a source only
+    # applies to a direct dependency)
+    "torch",
+    # Keep scqubits on its latest. 4.3.x caps scipy<=1.13.1 on macOS; [tool.uv] override-dependencies lifts that cap.
+    "scqubits>=4.3",
+    "bokeh",
+    "ipywidgets",
+    "py7zr>=1.1.0",
+    "pylint",
+    "scipy>=1.14.1",
+    # process lists and process-tree kills on every OS (services/proc_util.py, services/sim_jobs.py)
+    "psutil>=5.9",
+    # Schematic tab: circuit analysis (scikit-rf Circuit / media)
+    "scikit-rf>=1.0",
+    "klayout",
+    # --- App development ---
+    "flask>=3.0",
+    "fastapi>=0.141.1",
+    "uvicorn[standard]>=0.53.0",
+    "pywin32>=312; sys_platform == 'win32'",
+    "numpy",
+    "pandas",
+    "h5py",
+    "hdf5plugin",
+    "tqdm",
+    "matplotlib",
+    "holoviews",
+    "datashader",
+    "paramiko>=4",
+    "pywinpty>=2 ; sys_platform == 'win32'",
+    "ptyprocess>=0.7 ; sys_platform != 'win32'",
+]
+
+[dependency-groups]
+# PyVista Jupyter viewer (trame stack)
+ensight-viz = [
+    "nest-asyncio2>=1.0",
+    "trame>=3.0",
+    "trame-vtk>=2.0",
+    "trame-vuetify>=2.0",
+]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "httpx>=0.27",
+    "pre-commit>=4.0",
+]
+
+[tool.uv]
+package = false
+default-groups = ["ensight-viz", "dev"]
+override-dependencies = [
+    "pyside6>=6.8,<6.10",
+    # Quantum Metal declares pandas>=2.1.1 but is not validated on pandas 3.x;
+    # keep 2.x until upstream catches up (GUI path rendering).
+    "pandas>=2.1.1,<3",
+    # pyarrow 26 (via SQuADDS -> datasets) needs numpy 2; the app is on numpy 1 (Qiskit Metal)
+    "pyarrow<26",
+    # scqubits 4.3.x caps scipy<=1.13.1 on macOS only, and SQuADDS 0.5 needs scipy>=1.15 there (1.13.1 has no Python
+    # 3.13 wheel either): every platform gets a scipy with Python 3.13 wheels. Unconditional on purpose - an override
+    # with a marker would drop scipy where the marker is false.
+    "scipy>=1.14.1",
+]
+# The platforms the lock is made for. Intel Macs are left out: numba and llvmlite (SQuADDS [ml], QCap) have no
+# Python 3.13 wheels for them, so an install there could only fail half way.
+environments = [
+    "sys_platform == 'win32'",
+    "sys_platform == 'linux'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+
+[tool.uv.sources]
+# Pinned to fixed commits, so a lock refresh (uv lock --upgrade) cannot pull in whatever their branches hold that day.
+# To upgrade one: change its rev to a newer commit or tag of the branch named after it, run uv lock, and run the tests
+# that use it. Quantum Metal: main, 0.8.1 (0.9+ adds its own FEM and DRC; a later release renames the import to
+# quantum_metal). pyEPR: the fork's ansys-fixes branch. SQuADDS: master, 0.5.3 (QCap, the inverse model and its MCP
+# server).
+quantum-metal = { git = "https://github.com/qiskit-community/qiskit-metal", rev = "422fc05bf6f40c741b3110275dca6d769c3ebb43" }  # main
+pyEPR-quantum = { git = "https://github.com/abhishekchak52/pyEPR", rev = "9c52a2f5f88604733cabf416049e442798145b74" }  # ansys-fixes
+squadds = { git = "https://github.com/LFL-Lab/SQuADDS", rev = "e293b1f1784e073e30448411a5012f2f1f68414f" }  # master, v0.5.3
+# PyPI has no Python 3.13 wheel of numpy 1.26 (Quantum Metal needs numpy < 2), and the sdist builds without BLAS
+# (~100x slower linear algebra): our OpenBLAS builds on Windows and Linux x86_64 (packaging/wheels/README.md), the
+# sdist elsewhere (macOS: see the README for the Accelerate build and the wheel workflow)
+numpy = [
+    { path = "packaging/wheels/numpy-1.26.4-cp313-cp313-win_amd64.whl", marker = "sys_platform == 'win32' and python_version == '3.13'" },
+    { path = "packaging/wheels/numpy-1.26.4-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", marker = "sys_platform == 'linux' and platform_machine == 'x86_64' and python_version == '3.13'" },
+]
+
+# PyPI's Linux torch wheels pull ~3 GB of CUDA libraries; QCap runs on the CPU, so Linux takes the CPU build.
+torch = [
+    { index = "pytorch-cpu", marker = "sys_platform == 'linux'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pylint.main]
+extension-pkg-allow-list = ["PySide6"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+pythonpath = ["."]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short"
+filterwarnings = ["ignore:.*Matplotlib.*", "ignore:.*Bokeh.*"]
+markers = [
+    "aedt: real Ansys AEDT tests (backend/tests/aedt; graphical, slow) - skipped unless run with -m aedt or ANSYS_SIM_AEDT_TESTS=1",
+]

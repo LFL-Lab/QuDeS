@@ -1,0 +1,43 @@
+.options-tree {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.options-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 45%) 1fr;
+  gap: 0.5rem;
+  padding: 0.18rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.options-row dt {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.options-row dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.options-group {
+  padding: 0.18rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.options-group > summary {
+  cursor: pointer;
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.options-group > .options-tree {
+  margin-left: 0.8rem;
+}
+
+.options-empty {
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+}

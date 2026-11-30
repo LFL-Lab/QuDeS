@@ -1,0 +1,44 @@
+/* The demo wraps the app in a column: the banner on top, the app below it. */
+.demo-root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+}
+
+.demo-main {
+  flex: 1;
+  min-height: 0;
+}
+
+.demo-main .app-shell {
+  height: 100%;
+  width: 100%;
+}
+
+.demo-banner {
+  flex: none;
+  padding: 0.5rem 1rem;
+  text-align: center;
+  font-weight: 600;
+  font-size: var(--text-md);
+  line-height: 1.35;
+  /* Fixed colors: the banner must read the same in every theme. */
+  background: #8a4b00;
+  color: var(--color-on-accent);
+}
+
+.demo-notice {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  max-width: 28rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  font-size: var(--text-md);
+  background: #1f2937;
+  color: var(--color-on-accent);
+  border: 2px solid #f59e0b;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  z-index: 10000;
+}

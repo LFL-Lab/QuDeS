@@ -1,0 +1,92 @@
+{
+  "version": 2,
+  "name": "Example foundry (template)",
+  "checks": {
+    "width": "width(L) >= 2, also <= or ==: the width of the shapes of L everywhere (== both a minimum and a maximum). width(L, waive(D, 2)) leaves out what lies within 2 um of a junction of the device layer D (the distance is the deck's).",
+    "length": "length(L) >= 30, also <= or ==: the longer side of each shape (its bounding box).",
+    "area": "area(L) >= 4, also <= or ==: the area of each shape, um2.",
+    "hole_area": "hole_area(L) >= 1, also <= or ==: the area of each hole L encloses, um2.",
+    "size": "size(L) == 20 x 10, also >= or <=: == each shape is a rectangle of exactly 20 by 10 (either way round); >= or <= the sides of its bounding box, the shorter against the smaller number.",
+    "diameter": "diameter(L) == 15, also >= or <=: each shape as a circle, the distance between its two farthest corners.",
+    "vertices": "vertices(L) between 16 and 32, or vertices(L) == 4 (also >=, <=): the corners of each shape.",
+    "angle": "angle(L) >= 90: every corner, measured inside the material, in degrees (90: no acute angles).",
+    "space": "space(L) >= 3: shapes of L at least this far apart, and the sides of a notch in one shape (space and notch); space(L, no_notch) only between shapes; space(L, waive(D, 2)) leaves out what lies within 2 um of a junction of D. space(A, B) >= 5: shapes of A at least this far from B.",
+    "space_unconnected": "space_unconnected(A, B) >= 5: each shape of A this far from the shapes of B it does not touch.",
+    "boundary_clearance": "boundary_clearance(A, B) >= 10: shapes of A keep this far from the boundary of B, inside or out.",
+    "enclosure": "enclosure(A, B) >= 1, or == 1: B extends at least (exactly) this far beyond A all around (0: A just inside B). enclosure(A, B, interacting) checks only the shapes of A that touch or overlap B.",
+    "overlap_width": "overlap_width(A, B) >= 2: where A and B overlap, the overlap is at least this wide.",
+    "overlap_area": "overlap_area(A, B) >= 4, also <= or ==: the area of each overlap of A and B, um2.",
+    "overlap_length": "overlap_length(A, B) == 2.5: one side of each overlap (its bounding box) is this long.",
+    "overlap_depth": "overlap_depth(A, B) >= 1: each shape of A that overlaps B reaches at least this far into it.",
+    "weighted_area": "weighted_area(A / 100 + B / 300) <= 10: the whole cell, area of A / 100 + area of B / 300.",
+    "rectangle": "rectangle(L): every shape is a rectangle with its edges along x and y; rectangle(L, rotated): a rectangle at any angle.",
+    "centered": "centered(L): the bounding box of L is centered on the origin.",
+    "no_overlap": "no_overlap(A, B): A and B do not overlap anywhere.",
+    "not_inside": "not_inside(A, B): no shape of A lies completely inside B.",
+    "grid": "grid(L, 0.001): every corner of L lies on this grid, um.",
+    "corner_keepout": "corner_keepout(A, B, 300 x 150, lower-right): no shape of B in that corner of the bounding box of A (upper-left, upper-right, lower-left, lower-right, or all, the default).",
+    "reaches": "reaches(A, B, 300): every shape of A touches or overlaps B shrunk by 300 um.",
+    "dolan_finger": "dolan_finger(device, junction).finger_width >= 0.1: a finger-style Dolan junction; measures orientation and recognized (pass or fail: the device lies on the finger and taper), base_extension, taper_extension, finger_width, finger_length, total_length.",
+    "dolan_array": "dolan_array(device, junction).window_width >= 0.2: an array-style Dolan junction; measures aligned (pass or fail), window_width, window_length.",
+    "bridge": "bridge(AB, LAND).landing_length[2] == 20: an air bridge on layer AB landing on LAND; measures symmetric, rectangular, structure, landing_valid (pass or fail), short_edges (== 2: exactly four boundary edges of that length, in um), crossover_width, landing_width_extra, landing_length, pitch (center to center, to the nearest parallel bridge); [n] is crossover length bin n of span_bins.",
+    "x_width": "x_width(L) == 0.2, also >= or <=: the extent along x of each shape (its bounding box).",
+    "overlap_vertices": "overlap_vertices(A, B) >= 4, also <= or ==: the corners of each overlap of A and B.",
+    "total_area": "total_area(L) <= 5000, also >=: the area of L over the whole cell, um2.",
+    "empty": "empty(L): nothing may be drawn on L (a layer reserved for something else).",
+    "manual": "manual(): not a geometric check (a symmetry the DRC cannot judge, a version line); listed with its note.",
+    "?": "a number not known yet, as in space(M2) >= ?: the rule is listed but not checked. 0 where only a number above 0 means anything (a width, a space) is read the same way; an enclosure of 0 is a real value.",
+    "tiers": "\"tiers\": {\"T\": \"B\", \"B\": \"T\"}: a rule may name a layer without its tier (PAD: TPAD and BPAD) and opposite(JJ) for the other tier's; it is checked on each tier, its code led by the tier (TKO.1, BKO.1)."
+  },
+  "classes": {
+    "DFM": {"letter": "D", "name": "recommendation", "severity": "warning"},
+    "REV": {"letter": "R", "name": "reviewed by the process owner", "severity": "warning"}
+  },
+  "layers": {
+    "M1_DRAW": {"gds": "1/0 + 1/4", "description": "First base metal", "color": "#FFFF00", "group": "base_metal", "tier": "Chip"},
+    "M2_DRAW": {"gds": "2/0 + 2/4", "description": "Second base metal", "color": "#D2B48C", "group": "base_metal", "tier": "Chip"},
+    "MET": "M1_DRAW + M2_DRAW",
+    "IND": {"gds": "30/0", "description": "Indium bumps between stacked chips", "color": "#5F9EA0", "group": "fabricated", "tier": "Chip"},
+    "IND_KO": {"gds": "34/0", "description": "Keep-out around each bump", "color": "#228B22", "group": "fabricated", "tier": "Chip"},
+    "JJ_AREA": {"gds": "20/0", "description": "Junction metal", "color": "#FFC0CB", "group": "fabricated", "tier": "Chip"},
+    "JJ_DEVICE": {"gds": "12/0", "description": "Polygon around each junction device", "color": "#FF69B4", "group": "auxiliary", "tier": "Chip"},
+    "AB_VIA": {"gds": "10/1", "description": "Where each air bridge lands", "color": "#FFFDD0", "group": "fabricated", "tier": "Chip"},
+    "AB_DRAW": {"gds": "10/0", "description": "Air bridge metal", "color": "#B5835A", "group": "fabricated", "tier": "Chip"},
+    "Edge": {"gds": "900/0", "description": "Chip outline after dicing", "color": "#808080", "group": "auxiliary", "tier": "Chip"}
+  },
+  "rules": {
+    "EDGE.1": {"check": "rectangle(Edge)", "note": "The chip edge is one orthogonal rectangle"},
+    "EDGE.2": {"check": "enclosure(MET, Edge, interacting) >= 0", "if_absent": "skip", "note": "Metal that meets the chip outline lies inside it"},
+    "GRID.1": {"check": "grid(MET, 0.001)", "note": "Base metal on the 1 nm grid"},
+    "MET.W.1": {"check": "width(M1_DRAW) >= 2", "note": "First metal minimum width"},
+    "MET.W.2.DFM": {"check": "width(M1_DRAW) <= 500", "note": "Very wide first metal is better split up"},
+    "MET.S.1": {"check": "space(M1_DRAW) >= 2", "note": "First metal minimum spacing"},
+    "MET.A.1": {"check": "area(M1_DRAW) >= 4", "note": "First metal minimum area (um2)"},
+    "M2.S.1": {"check": "space(M2_DRAW) >= ?", "note": "Second metal minimum spacing: the number is not known yet, so the rule is listed but not checked"},
+    "M2.TA.1": {"check": "total_area(M2_DRAW) <= 5000", "note": "At most 5000 um2 of second metal on the chip, a density limit"},
+    "SPC.1": {"check": "rectangle(IND)", "note": "Bumps are rectangles"},
+    "VIA.E.1": {"check": "enclosure(IND, IND_KO) == 1", "note": "The keep-out extends exactly 1 um beyond the bump"},
+    "JJ.D.1": {"check": "dolan_finger(JJ_DEVICE, JJ_AREA).finger_width >= 0.1", "note": "Finger at least 0.1 um wide"},
+    "JJ.D.2.DFM": {"check": "dolan_finger(JJ_DEVICE, JJ_AREA).finger_length <= 1", "class": "D,R", "note": "Long fingers vary more"},
+    "AB.L.1": {"check": "bridge(AB_DRAW, AB_VIA).landing_length[2] == 20", "note": "Landing length in crossover length bin 2"}
+  },
+  "span_bins": [
+    {"from": 4, "upto": 20},
+    {"over": 20, "upto": 40}
+  ],
+  "design_map": {
+    "center_on_chip": true,
+    "chip_edge": "900/0",
+    "layers": {
+      "1": {"shapes": "1/0", "ground": "1/4"},
+      "2": {"shapes": "2/0", "ground": "2/4"}
+    },
+    "note": "How a Design-tab layout is written for these checks: design layer 1 becomes M1_DRAW and layer 2 becomes M2_DRAW (drawn shapes on datatype 0, the ground plane on datatype 4), and each chip rectangle becomes Edge."
+  },
+  "library": {
+    "summary": "The layers of the example foundry, shown on the GDS 4 Fab page. For a deck written from a real process, see docs/drc/examples (QPDK).",
+    "purposes": [
+      {"name": "Drawing", "datatype": 0, "signifies": "Drawn shapes", "used_with": "all", "manufactured": true},
+      {"name": "Fill", "datatype": 4, "signifies": "Fill and ground plane", "used_with": "base_metal", "manufactured": true}
+    ]
+  }
+}

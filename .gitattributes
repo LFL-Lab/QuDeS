@@ -1,0 +1,11 @@
+frontend/public/tutorials/media/**/*.webm filter=lfs diff=lfs merge=lfs -text
+frontend/public/tutorials/media/**/*.webp filter=lfs diff=lfs merge=lfs -text
+# job scripts run on Linux clusters: Slurm refuses CRLF
+*.sbatch text eol=lf
+
+# the tutorial search vocabulary is one word piece per line: keep it byte-exact
+frontend/public/tutorials/search-model/vocab.txt -text
+# shell scripts run on macOS / Linux
+*.sh text eol=lf
+# desktop entries are read on Linux
+*.desktop text eol=lf

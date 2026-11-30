@@ -1,0 +1,226 @@
+.sim-build {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.sim-build-blockers {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-md);
+  color: var(--color-warning);
+  font-size: var(--text-sm);
+}
+
+.sim-job-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: var(--text-md);
+}
+
+.sim-job-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.sim-job-status.running {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.sim-job-status.succeeded {
+  color: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.sim-job-status.failed {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.sim-job-status.cancelled {
+  color: var(--color-text-muted);
+}
+
+.sim-job-paths {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.sim-path {
+  margin-left: 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--text-sm);
+}
+
+.sim-warnings {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: var(--text-sm);
+  color: var(--color-warning);
+}
+
+.sim-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 0.6rem;
+  align-items: start;
+}
+
+.sim-result {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm);
+}
+
+.sim-result.failed {
+  border-color: var(--color-danger);
+}
+
+.sim-result-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+}
+
+.sim-result-head .ok {
+  color: var(--color-success);
+}
+
+.sim-result-head .bad,
+.sim-result-error {
+  color: var(--color-danger);
+}
+
+.sim-result-error {
+  margin: 0.2rem 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.sim-result-block {
+  margin-top: 0.5rem;
+}
+
+.sim-result-block h5 {
+  margin: 0 0 0.25rem;
+  font-size: var(--text-sm);
+}
+
+.sim-modes,
+.sim-matrix {
+  width: auto;
+  margin-top: 0.3rem;
+}
+
+.sim-matrix td,
+.sim-modes td {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sim-matrix td.diag {
+  font-weight: 600;
+}
+
+.sim-log summary {
+  cursor: pointer;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.sim-log pre {
+  max-height: 260px;
+  overflow: auto;
+  margin: 0.35rem 0 0;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sim-buildbar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin-right: 0.35rem;
+}
+
+.sim-buildbar .btn {
+  padding: 0.28rem 0.6rem;
+  font-size: var(--text-sm);
+}
+
+.sim-tab-status {
+  display: inline-flex;
+}
+
+.sim-tab-status.succeeded {
+  color: var(--color-success);
+}
+
+.sim-tab-status.failed {
+  color: var(--color-danger);
+}
+
+.sim-conv h5 {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.sim-conv.ok h5 {
+  color: var(--color-success);
+}
+
+.sim-conv.bad h5 {
+  color: var(--color-warning);
+}
+
+.sim-conv summary {
+  cursor: pointer;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.sim-conv-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-conv-table tr.bad td {
+  color: var(--color-danger);
+}
+
+.sim-job-status.lost {
+  color: var(--color-warning);
+  border-color: var(--color-warning);
+}
+
+.sim-cap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+}

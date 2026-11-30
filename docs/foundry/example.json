@@ -1,0 +1,10 @@
+{
+  "id": "example",
+  "label": "Example foundry",
+  "chip": {"size_x": 6, "size_y": 6},
+  "presets": {
+    "single": [{"size_x": 6, "size_y": 6, "thickness": 0.5}],
+    "flip": [{"size_x": 6, "size_y": 6, "thickness": 0.5}, {"size_x": 6, "size_y": 4, "thickness": 0.5}]
+  },
+  "bump_rules": {"min_gap_um": 25, "corner_zone_um": 250}
+}
