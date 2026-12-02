@@ -62,7 +62,8 @@ def submit(bundle_dir: str, remote_base: str, opts: dict, auto_fetch: bool = Tru
     hpc.session._require()
     job = {
         'id': uuid.uuid4().hex[:10], 'kind': 'palace', 'name': opts.get('job_name') or local.name,
-        'local_dir': str(local), 'local_aedt': None, 'host': hpc.session.host, 'user': hpc.session.user,
+        'local_dir': str(local), 'local_aedt': None, 'host': hpc.session.host, 'port': hpc.session.port,
+        'user': hpc.session.user,
         'remote_dir': None, 'slurm_id': None, 'state': 'UPLOADING', 'progress': 0.0,
         'submitted_at': time.time(), 'finished_at': None, 'elapsed': None, 'message': '',
         'auto_fetch': bool(auto_fetch), 'fetch': None, 'opts': opts,
@@ -192,11 +193,16 @@ def _is_dir(entry) -> bool:
     return stat.S_ISDIR(entry.st_mode or 0)
 
 
+def _is_file(entry) -> bool:
+    """Whether an SFTP listing entry is a regular file (not a folder, link, pipe or device)."""
+    return stat.S_ISREG(entry.st_mode or 0)
+
+
 def _add_subfolder(sftp, remote_dir: str, target: Path, folder: str, suffixes, pairs: list, sizes: dict) -> None:
-    """Make ``target/folder`` and queue the remote folder's plain files that end in one of ``suffixes``."""
+    """Make ``target/folder`` and queue the remote folder's regular files that end in one of ``suffixes``."""
     (target / folder).mkdir(exist_ok=True)
     for entry in sftp.listdir_attr(posixpath.join(remote_dir, folder)):
-        if entry.filename.endswith(suffixes) and not _is_dir(entry) and hpc.safe_name(entry.filename):
+        if entry.filename.endswith(suffixes) and _is_file(entry) and hpc.safe_name(entry.filename):
             remote = posixpath.join(remote_dir, folder, entry.filename)
             pairs.append((remote, target / folder / entry.filename))
             sizes[remote] = entry.st_size or 0
@@ -207,37 +213,44 @@ def _fetch_worker(job: dict, target: Path):
     remote_dir, done_bytes = job['remote_dir'], 0
     stop = hpc._fetch_events.setdefault(job['id'], threading.Event())
     started = (job.get('fetch') or {}).get('started_at') or time.time()
+    def waiting():
+        hpc._update(job['id'], fetch={'state': 'running', 'done_bytes': 0, 'started_at': started,
+                                      'message': 'Waiting for another download to finish', 'dest_dir': str(target)})
+
+    def check_stop(_n):
+        if stop.is_set():
+            raise hpc.FetchCanceled()
+
     try:
-        sftp = hpc.session.sftp()
-        try:
-            # Names from the cluster become local file names, so only plain ones (no folder parts, no '..') are
-            # taken. Nothing can land outside the results folder.
-            entries = {entry.filename: entry for entry in sftp.listdir_attr(remote_dir)
-                       if hpc.safe_name(entry.filename)}
-            wanted = [name for name in entries
-                      if name in RESULT_FILES or name.startswith('slurm-') or _TOUCHSTONE_NAME.fullmatch(name)]
-            pairs = [(posixpath.join(remote_dir, name), target / name) for name in wanted]
-            sizes = {posixpath.join(remote_dir, name): entries[name].st_size or 0 for name in wanted}
-            if 'view' in entries and _is_dir(entries['view']):  # the Results page's mesh and fields
-                _add_subfolder(sftp, remote_dir, target, 'view', '.npz', pairs, sizes)
-            if 'postpro' in entries and _is_dir(entries['postpro']):
-                _add_subfolder(sftp, remote_dir, target, 'postpro', ('.csv', '.json'), pairs, sizes)
-            if 'results.json' not in entries:
-                raise hpc.HpcError(f'No results.json in {remote_dir} - did the job run? See the Slurm log.')
-            total_bytes = sum(sizes.values())  # view/ and postpro/ count too, so progress never passes 100 %
-            for remote, local in pairs:
-                if stop.is_set():
-                    raise hpc.FetchCanceled()
-                # Download into a part file, then rename, so the Results page never reads a half-written file.
-                part = local.with_name(local.name + '.part')
-                sftp.get(remote, str(part))
-                os.replace(part, local)
-                done_bytes += local.stat().st_size
-                hpc._update(job['id'], fetch={'state': 'running', 'done_bytes': done_bytes,
-                                              'total_bytes': total_bytes or None, 'started_at': started,
-                                              'message': f'Got {local.name}', 'dest_dir': str(target)})
-        finally:
-            sftp.close()
+        with hpc.fetch_slot(stop, waiting):
+            sftp = hpc.session.sftp()
+            try:
+                # Names from the cluster become local file names, so only plain ones (no folder parts, no '..',
+                # nothing Windows reads otherwise) of regular files are taken: a link on the cluster could point
+                # anywhere there, and a pipe would never end. Nothing can land outside the results folder.
+                entries = {entry.filename: entry for entry in sftp.listdir_attr(remote_dir)
+                           if hpc.safe_name(entry.filename)}
+                wanted = [name for name in entries if _is_file(entries[name]) and
+                          (name in RESULT_FILES or name.startswith('slurm-') or _TOUCHSTONE_NAME.fullmatch(name))]
+                pairs = [(posixpath.join(remote_dir, name), target / name) for name in wanted]
+                sizes = {posixpath.join(remote_dir, name): entries[name].st_size or 0 for name in wanted}
+                if 'view' in entries and _is_dir(entries['view']):  # the Results page's mesh and fields
+                    _add_subfolder(sftp, remote_dir, target, 'view', '.npz', pairs, sizes)
+                if 'postpro' in entries and _is_dir(entries['postpro']):
+                    _add_subfolder(sftp, remote_dir, target, 'postpro', ('.csv', '.json'), pairs, sizes)
+                if 'results.json' not in wanted:
+                    raise hpc.HpcError(f'No results.json in {remote_dir} - did the job run? See the Slurm log.')
+                total_bytes = sum(sizes.values())  # view/ and postpro/ count too, so progress never passes 100 %
+                for remote, local in pairs:
+                    check_stop(0)
+                    # Into a part file, then renamed, so the Results page never reads a half-written file
+                    hpc._get_file(sftp, remote, local, check_stop, root=target)
+                    done_bytes += local.stat().st_size
+                    hpc._update(job['id'], fetch={'state': 'running', 'done_bytes': done_bytes,
+                                                  'total_bytes': total_bytes or None, 'started_at': started,
+                                                  'message': f'Got {local.name}', 'dest_dir': str(target)})
+            finally:
+                sftp.close()
         hpc._update(job['id'], fetch={'state': 'done', 'done_bytes': done_bytes, 'dest_dir': str(target),
                                       'message': f'Downloaded {len(pairs)} file(s) to {target}'})
     except hpc.FetchCanceled:

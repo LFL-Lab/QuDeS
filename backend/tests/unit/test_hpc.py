@@ -426,8 +426,10 @@ class _MemSftp:
         assert remote.rsplit('/', 1)[0] in self.dirs, f'no folder for {remote}'
         self.files[remote] = open(local, 'rb').read()
 
-    def get(self, remote, local):
+    def get(self, remote, local, callback=None):
         open(local, 'wb').write(self.files[remote])
+        if callback:  # as paramiko reports progress: bytes so far, total
+            callback(len(self.files[remote]), len(self.files[remote]))
 
     def listdir_attr(self, p):
         import stat as st

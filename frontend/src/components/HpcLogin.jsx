@@ -57,7 +57,7 @@ function useLoginEvents(host, onStatus) {
           if (ev.state !== 'auth') setPrompt(null)
         } else if (ev.type === 'prompt') {
           if (ev.prompts?.length) setPrompt(ev)
-          else ws.send(JSON.stringify({ type: 'answers', answers: [] }))
+          else ws.send(JSON.stringify({ type: 'answers', id: ev.id, answers: [] }))
         }
       }
       ws.onclose = () => {
@@ -76,12 +76,13 @@ function useLoginEvents(host, onStatus) {
   }
   return {
     prompt,
+    // each names the prompt it answers, so the backend drops an answer to a prompt that is no longer waiting
     answer: (answers) => {
-      send({ type: 'answers', answers })
+      send({ type: 'answers', id: prompt?.id, answers })
       setPrompt(null)
     },
     cancel: () => {
-      send({ type: 'cancel' })
+      send({ type: 'cancel', id: prompt?.id })
       setPrompt(null)
     },
   }

@@ -3,15 +3,22 @@
 One paramiko Transport per session carries everything: the interactive shell
 shown in the web terminal, SFTP (upload the .aedt, download the
 .aedtresults) and exec channels (sbatch / squeue / sacct / scancel). So the
-login happens once per session. The login is a password or a key, nothing more: the
-password typed on the HPC page answers the server's password prompt, and a server that
-asks anything else fails the login. Only two questions of the SSH connection itself are
-forwarded to the page, where the backend waits for the user's answer: an unknown host key
-and the passphrase of an encrypted key. (Windows' OpenSSH can't share one login between
+login happens once per session. The login is a password, a key file or a key of the user's
+SSH agent, nothing more: the password typed on the HPC page answers the server's password
+prompt, and a server that asks anything else fails the login. Only two questions of the SSH
+connection itself are forwarded to the page, where the backend waits for the user's answer:
+an unknown host key and the passphrase of an encrypted key. Each carries an id, and only an
+answer naming the waiting prompt counts. (Windows' OpenSSH can't share one login between
 ssh and scp: no ControlMaster, which is why this doesn't drive the ssh binary.)
 
+The host key is checked before the password is sent: against known_hosts (OpenSSH's and the
+app's own, [host]:port for other ports) or the fingerprints site.json publishes, refusing a
+changed key or one of another type (Session._check_host_key). Disconnect ends a login in
+progress too (Session.disconnect).
+
 Nothing typed in answer to a prompt, nor the password, is stored or logged;
-the password is dropped as soon as the login is done.
+the password is dropped as soon as the login is done or canceled. Downloads stay inside their
+destination folder (_download_tree, _get_file, inside_folder).
 
 Several clusters can be logged in to at once (a CPU cluster and a GPU cluster, say): one Session per host (session_for).
 `session` is the login a request is for - the host its X-QuDeS-Hpc-Host header names (api/hpc.py sets it, `using`
@@ -32,6 +39,7 @@ import shlex
 import shutil
 import socket
 import stat
+import sys
 import threading
 import time
 import uuid
@@ -59,9 +67,16 @@ MORE_THAN_PASSWORD = 'The cluster asked for more than a password; this app logs 
 
 NO_PASSWORD = 'Enter a password (or choose a key file) to log in.'
 
+ANY_PROMPT = object()  # Session.answer without a prompt id: whichever prompt waits (the app's own cancel)
+AGENT_KEYS = 3  # SSH agent keys tried at most, so a full agent does not use up the server's login attempts
+
 
 class HpcError(RuntimeError):
     pass
+
+
+class LoginCanceled(HpcError):
+    """Disconnect (or a newer login) ended a login that was still in progress."""
 
 
 # ---------------------------------------------------------------- slurm script
@@ -253,6 +268,63 @@ def slurm_script(opts: dict, aedt_name: str) -> str:
 
 # ---------------------------------------------------------------- session
 
+# ---------------------------------------------------------------- host keys
+
+# The host key algorithms that a known key of each type answers to: an RSA key is stored as ssh-rsa and signs with
+# rsa-sha2-512 / rsa-sha2-256 too.
+_KEY_ALGORITHMS = {'ssh-rsa': ('rsa-sha2-512', 'rsa-sha2-256', 'ssh-rsa')}
+
+
+def known_hosts_name(host: str, port: int) -> str:
+    """The host's name in known_hosts: ``host`` on port 22, else ``[host]:port`` (as OpenSSH writes it)."""
+    return host if int(port) == 22 else f'[{host}]:{port}'
+
+
+def fingerprint(key) -> str:
+    """The key's SHA256 fingerprint as OpenSSH shows it (``ssh-keygen -lf``): ``SHA256:`` and unpadded base64."""
+    import base64
+    import hashlib
+
+    return 'SHA256:' + base64.b64encode(hashlib.sha256(key.asbytes()).digest()).decode('ascii').rstrip('=')
+
+
+def _known_hosts():
+    """The host keys of ``~/.ssh/known_hosts`` and the app's own file (a file paramiko cannot read is left out)."""
+    import paramiko
+
+    known = paramiko.HostKeys()
+    for f in (Path.home() / '.ssh' / 'known_hosts', KNOWN_HOSTS):
+        if f.is_file():
+            try:
+                known.load(str(f))
+            except Exception:
+                pass
+    return known
+
+
+def _open_agent():
+    """The user's SSH agent (paramiko.Agent), or None when none runs or QUDES_HPC_NO_AGENT is set."""
+    if os.environ.get('QUDES_HPC_NO_AGENT'):
+        return None
+    try:
+        import paramiko
+
+        return paramiko.Agent()
+    except Exception:
+        return None
+
+
+def _prefer_known_key_types(transport, host: str, port: int) -> None:
+    """Ask the server only for host key types already known for it, so it cannot answer with a type the user has never
+    seen (and get asked about as an unknown host). Nothing known, or no known type this paramiko speaks: unchanged."""
+    stored = _known_hosts().lookup(known_hosts_name(host, port)) or {}
+    wanted = {alg for name in stored for alg in _KEY_ALGORITHMS.get(name, (name,))}
+    options = transport.get_security_options()
+    usable = tuple(alg for alg in options.key_types if alg in wanted)
+    if usable:
+        options.key_types = usable
+
+
 class Shell:
     """Another shell on a login (a terminal tab of its own): its own channel with a pty on the login's transport - no
     new login - with its own scrollback and listeners ({'type': 'output', 'data'} events). Lives until it is closed
@@ -335,6 +407,8 @@ class Session:
         self._scrollback = bytearray()
         self._size = (120, 32)
         self._password: str | None = None
+        self._attempt = 0  # counts logins started and Disconnects: a login thread whose number is old has been canceled
+        self._handshake = None  # the transport of the login in progress, which Disconnect closes
         self.since = 0.0  # when the last login started: of several connected, the latest is the default
         self.shells: dict[str, Shell] = {}  # the other terminal tabs' shells by id (open_shell)
         self._exec_slots = threading.BoundedSemaphore(EXEC_CHANNELS)
@@ -377,10 +451,14 @@ class Session:
 
     # ---- prompts relayed to the browser
     def _ask(self, title: str, instructions: str, prompts: list[tuple[str, bool]]) -> list[str]:
-        self._answer = None
-        self._answer_ready.clear()
-        self._pending_prompt = {'type': 'prompt', 'title': title, 'instructions': instructions,
-                                'prompts': [{'text': p, 'echo': bool(e)} for p, e in prompts]}
+        """Relay a question to the page and wait for its answer. The prompt carries a new id, and only an answer that
+        names it counts (answer), so an answer meant for an earlier prompt cannot answer this one."""
+        with self._lock:
+            self._answer = None
+            self._answer_ready.clear()
+            self._pending_prompt = {'type': 'prompt', 'id': uuid.uuid4().hex, 'title': title,
+                                    'instructions': instructions,
+                                    'prompts': [{'text': p, 'echo': bool(e)} for p, e in prompts]}
         self._set_state('auth', 'Waiting for your answer')
         self._emit(self._pending_prompt)
         try:
@@ -395,9 +473,16 @@ class Session:
             self._pending_prompt = None
             self._answer = None
 
-    def answer(self, answers: list[str] | None = None, cancel: bool = False):
-        self._answer = {'answers': answers or [], 'cancel': cancel}
-        self._answer_ready.set()
+    def answer(self, answers: list[str] | None = None, cancel: bool = False, prompt_id=ANY_PROMPT) -> bool:
+        """Answer (or cancel) the prompt waiting now. `prompt_id` must be that prompt's id (the web terminal sends it);
+        the app's own calls (Disconnect) leave it out. No prompt waiting, or another prompt's id: ignored, False."""
+        with self._lock:
+            pending = self._pending_prompt
+            if pending is None or (prompt_id is not ANY_PROMPT and prompt_id != pending.get('id')):
+                return False
+            self._answer = {'answers': answers or [], 'cancel': cancel}
+            self._answer_ready.set()
+            return True
 
     # ---- connect / disconnect
     def connect(self, host: str, port: int, user: str, key_path: str | None = None, password: str | None = None):
@@ -407,68 +492,111 @@ class Session:
             if self.state in ('connecting', 'auth', 'connected'):
                 raise HpcError('Already connected (or connecting) - disconnect first.')
             self.state = 'connecting'
+            self._attempt += 1
+            attempt = self._attempt
+            self._password = password or None
         self.host, self.user, self.port = host, user, int(port or 22)
         self.since = time.time()
-        self._password = password or None
         self._scrollback.clear()
-        threading.Thread(target=self._connect, args=(host, int(port or 22), user, key_path), daemon=True).start()
+        threading.Thread(target=self._connect, args=(host, int(port or 22), user, key_path, attempt),
+                         daemon=True).start()
 
-    def _connect(self, host, port, user, key_path):
+    def _connect(self, host, port, user, key_path, attempt=None):
+        """Log in (on its own thread). `attempt` is the number connect gave this login: once Disconnect (or a newer
+        login) has moved the count on, the login stops at its next step, closes its transport and changes nothing."""
         import paramiko
 
+        if attempt is None:  # called directly (tests): this is the login in progress
+            attempt = self._attempt
+
+        def still_wanted():
+            if self._attempt != attempt:
+                raise LoginCanceled('Login canceled.')
+
+        if self._attempt != attempt:  # disconnected before this thread started
+            return
         self._set_state('connecting', f'Connecting to {host}:{port} ...')
         self._output(f'\r\nConnecting to {user}@{host}:{port} ...\r\n')
         t = None
         try:
             sock = socket.create_connection((host, port), timeout=20)
             t = paramiko.Transport(sock)
+            with self._lock:  # only while this is the login in progress: never over a newer login's handshake
+                if self._attempt == attempt:
+                    self._handshake = t
+            still_wanted()
+            _prefer_known_key_types(t, host, port)
             t.start_client(timeout=20)
+            still_wanted()
             self._check_host_key(host, port, t.get_remote_server_key())
+            still_wanted()
             self._authenticate(t, user, key_path)
+            still_wanted()
             t.set_keepalive(30)
             chan = t.open_session()
             chan.get_pty(term='xterm-256color', width=self._size[0], height=self._size[1])
             chan.invoke_shell()
-            self.transport, self.shell = t, chan
+            with self._lock:  # in one step with the check: a Disconnect now cannot be missed
+                still_wanted()
+                self.transport, self.shell = t, chan
+                if self._handshake is t:
+                    self._handshake = None
             self._set_state('connected', f'Connected to {host}')
             threading.Thread(target=self._pump, args=(chan,), daemon=True).start()
             _poller.start()
         except Exception as exc:
-            msg = str(exc) or type(exc).__name__
-            self._output(f'\r\n\x1b[31m{msg}\x1b[0m\r\n')
             if t is not None and t is not self.transport:  # a half-open login is not self.transport yet
                 try:
                     t.close()
                 except Exception:
                     pass
-            self._close_transport()
-            self._set_state('error', msg)
+            with self._lock:
+                if self._handshake is t:
+                    self._handshake = None
+                current_login = self._attempt == attempt
+            if current_login:  # a canceled login leaves the session to Disconnect (or to the newer login)
+                msg = str(exc) or type(exc).__name__
+                self._output(f'\r\n\x1b[31m{msg}\x1b[0m\r\n')
+                self._close_transport()
+                self._set_state('error', msg)
         finally:
-            self._password = None
+            with self._lock:
+                if self._attempt == attempt:
+                    self._password = None
 
     def _check_host_key(self, host, port, key):
-        import paramiko
+        """Accept the server's host key only when it is the one known for this host and port, or the user (or the site's
+        published fingerprint) vouches for a host seen the first time; refuse a changed key or a key of another type.
 
-        name = host if port == 22 else f'[{host}]:{port}'
-        known = paramiko.HostKeys()
-        for f in (Path.home() / '.ssh' / 'known_hosts', KNOWN_HOSTS):
-            if f.is_file():
-                try:
-                    known.load(str(f))
-                except Exception:
-                    pass
-        stored = known.lookup(name)
-        fp = key.fingerprint if hasattr(key, 'fingerprint') else key.get_base64()[:32]
-        if stored and key.get_name() in stored:
+        The keys come from OpenSSH's ``~/.ssh/known_hosts`` (hashed entries too) and the app's own file; a host on another
+        port than 22 is ``[host]:port`` there, as in OpenSSH, so its keys are separate.
+        """
+        name = known_hosts_name(host, port)
+        stored = _known_hosts().lookup(name) or {}
+        fp = fingerprint(key)
+        if stored:
+            if key.get_name() not in stored:
+                raise HpcError(f'{name} is known with a {", ".join(sorted(stored))} host key, but it offered a '
+                               f'{key.get_name()} key ({fp}). Refusing to connect - check with the HPC admins.')
             if stored[key.get_name()] != key:
                 raise HpcError(f'Host key for {name} has CHANGED ({fp}). Refusing to connect - check with the HPC '
                                'admins, then remove the old entry from known_hosts.')
             return
-        (ans,) = self._ask('Unknown host', f"The authenticity of host '{name}' can't be established.\r\n"
-                           f'{key.get_name()} key fingerprint is {fp}.', [('Continue connecting (yes/no)? ', True)])
-        if ans.strip().lower() not in ('yes', 'y'):
-            raise HpcError('Host key not accepted.')
-        known.add(name, key.get_name(), key)
+        from backend.services import site_config
+
+        published = site_config.host_fingerprints(host, port)
+        if published:
+            if fp not in published:
+                raise HpcError(f'The host key of {name} ({fp}) is not one the site configuration lists for it. '
+                               'Refusing to connect - check with the HPC admins.')
+            self._output(f'Host key {fp} matches the site configuration.\r\n')
+        else:
+            (ans,) = self._ask('Unknown host', f"The authenticity of host '{name}' can't be established.\r\n"
+                               f'{key.get_name()} key fingerprint is {fp}.\r\n'
+                               'Answer yes only if it matches the fingerprint your HPC admins publish for this host.',
+                               [('Continue connecting (yes/no)? ', True)])
+            if ans.strip().lower() not in ('yes', 'y'):
+                raise HpcError('Host key not accepted.')
         KNOWN_HOSTS.parent.mkdir(parents=True, exist_ok=True)
         with open(KNOWN_HOSTS, 'a', encoding='utf-8') as fh:
             fh.write(f'{name} {key.get_name()} {key.get_base64()}\n')
@@ -488,6 +616,10 @@ class Session:
             key = self._load_key(Path(key_path).expanduser())
             allowed = t.auth_publickey(user, key) or []  # partial success lists what's still needed
             self._output('Public key accepted.\r\n')
+        elif 'publickey' in allowed:
+            allowed = self._try_agent(t, user, allowed)
+            if t.is_authenticated():
+                return
 
         used = {'password': False}
 
@@ -520,6 +652,33 @@ class Session:
                 allowed = t.auth_password(user, pw) or []
             else:
                 raise HpcError(f'No supported login method (server offers: {", ".join(allowed) or "none"}).')
+
+    def _try_agent(self, t, user, allowed: list[str]) -> list[str]:
+        """Log in with a key of the user's SSH agent (ssh-agent, or the OpenSSH agent service on Windows) when no key
+        file was chosen: at most AGENT_KEYS keys, each signing in the agent, so no key or passphrase passes through the
+        app. Returns what the server still allows (the given list when no agent key was accepted)."""
+        import paramiko
+
+        agent = _open_agent()
+        if agent is None:
+            return allowed
+        try:
+            for key in list(agent.get_keys())[:AGENT_KEYS]:
+                try:
+                    rest = t.auth_publickey(user, key) or []
+                except paramiko.AuthenticationException:
+                    continue
+                self._output('Logged in with a key from the SSH agent.\r\n' if not rest
+                             else 'SSH agent key accepted.\r\n')
+                return rest
+        except paramiko.SSHException:
+            pass
+        finally:
+            try:
+                agent.close()
+            except Exception:
+                pass
+        return allowed
 
     def run_quiet(self, cmd: str, timeout: float = 30) -> str:
         rc, out, _ = self.run(cmd, timeout)
@@ -565,7 +724,18 @@ class Session:
         self.shell = self.transport = None
 
     def disconnect(self):
+        """End the login, also one still in progress: its handshake is closed (which wakes paramiko from waiting on the
+        server), a question it waits on is canceled, and the password it was given is dropped."""
+        with self._lock:
+            self._attempt += 1
+            handshake, self._handshake = self._handshake, None
+            self._password = None
         self.answer(cancel=True)
+        if handshake is not None:
+            try:
+                handshake.close()
+            except Exception:
+                pass
         self._close_transport()
         self._set_state('disconnected', 'Disconnected')
 
@@ -771,11 +941,24 @@ def _thread(fn, *args) -> None:
     threading.Thread(target=run, daemon=True).start()
 
 
+def wrong_port(job: dict, s: 'Session') -> str | None:
+    """Why the job cannot be acted on over login `s`: the login is to another port of the job's host name (a job of an
+    older record, which has no port, matches any). None when it is the job's own login."""
+    if job.get('port') and s.host and int(s.port) != int(job['port']):
+        return (f"The job was submitted over {job.get('host')} port {job['port']}, but the login to {s.host} is on port "
+                f'{s.port}. Log in on port {job["port"]} to work with it.')
+    return None
+
+
 def on_job_host(fn):
-    """fn(job_id, ...) runs on the host the job was submitted to."""
+    """fn(job_id, ...) runs on the login the job was submitted over (its host and port)."""
     @functools.wraps(fn)
     def wrapper(job_id, *args, **kwargs):
-        with using(get_job(job_id).get('host')):
+        job = get_job(job_id)
+        with using(job.get('host')) as s:
+            reason = wrong_port(job, s)
+            if reason:
+                raise HpcError(reason)
             return fn(job_id, *args, **kwargs)
     return wrapper
 
@@ -881,10 +1064,7 @@ def get_files(remote: str, local: str, exclude: list[str] | None = None) -> dict
     """Download a remote file, or a folder with everything in it, to `local` (SFTP over the login's own session).
     `local` must be an absolute path (after ``~`` is expanded). `exclude`: glob patterns of names left out (for example ``'*.msh'``).
     {'files', 'bytes', 'local'}."""
-    import fnmatch
-
     out = _transfer_paths(local, remote)
-    pats = list(exclude or [])
     with _transfer_lock:
         sftp = session.sftp()
         try:
@@ -893,29 +1073,26 @@ def get_files(remote: str, local: str, exclude: list[str] | None = None) -> dict
                 attr = sftp.stat(src)
             except OSError as exc:
                 raise HpcError(f'No such file or folder on the cluster: {src}') from exc
-            count, size = [0], [0]
+            size = [0]
 
-            def one(rpath: str, lpath: Path):
-                lpath.parent.mkdir(parents=True, exist_ok=True)
-                sftp.get(rpath, str(lpath))
-                count[0] += 1
-                size[0] += lpath.stat().st_size
+            def on_bytes(n):
+                size[0] += n
 
-            def tree(rdir: str, ldir: Path):
-                for entry in sftp.listdir_attr(rdir):
-                    if any(fnmatch.fnmatch(entry.filename, p) for p in pats) or not safe_name(entry.filename):
-                        continue
-                    rpath = posixpath.join(rdir, entry.filename)
-                    if stat.S_ISDIR(entry.st_mode or 0):
-                        tree(rpath, ldir / entry.filename)
-                    else:
-                        one(rpath, ldir / entry.filename)
-
+            # Everything lands inside `out` (a folder) or next to it (one file), through .part files (_get_file).
             if stat.S_ISDIR(attr.st_mode or 0):
-                tree(src, out)
+                count = _download_tree(sftp, src, out, on_bytes, root=out, exclude=exclude)
+            elif stat.S_ISREG(attr.st_mode or 0):
+                if out.is_dir():
+                    name = posixpath.basename(src)
+                    if not safe_name(name):
+                        raise HpcError(f'{name!r} is not a file name this computer can keep; give the local file name.')
+                    out = out / name
+                out.parent.mkdir(parents=True, exist_ok=True)
+                _get_file(sftp, src, out, on_bytes, root=out.parent)
+                count = 1
             else:
-                one(src, out if not out.is_dir() else out / posixpath.basename(src))
-            return {'files': count[0], 'bytes': size[0], 'local': str(out)}
+                raise HpcError(f'{src} is neither a file nor a folder (a pipe, socket or device); nothing was copied.')
+            return {'files': count, 'bytes': size[0], 'local': str(out)}
         except OSError as exc:
             raise HpcError(f'Download of {remote} failed: {exc.strerror or exc}') from exc
         finally:
@@ -1484,7 +1661,7 @@ def submit(aedt_path: str, remote_base: str, opts: dict, auto_fetch: bool = True
     session._require()
     job = {
         'id': uuid.uuid4().hex[:10], 'name': opts.get('job_name') or aedt.stem, 'local_aedt': str(aedt),
-        'host': session.host, 'user': session.user, 'remote_dir': None, 'slurm_id': None,
+        'host': session.host, 'port': session.port, 'user': session.user, 'remote_dir': None, 'slurm_id': None,
         'state': 'UPLOADING', 'progress': 0.0, 'submitted_at': time.time(), 'finished_at': None,
         'elapsed': None, 'message': '', 'auto_fetch': bool(auto_fetch), 'fetch': None, 'opts': opts,
     }
@@ -1669,7 +1846,8 @@ def resweep(job_id: str, design: str, setup: str, sweep: dict, opts: dict | None
         sftp.close()
     slurm_id = _sbatch(remote_dir, job_file)
     job = {
-        'id': new_id, 'name': f"{src['name']} + {sw['name']}", 'local_aedt': src['local_aedt'], 'host': session.host,
+        'id': new_id, 'name': f"{src['name']} + {sw['name']}", 'local_aedt': src['local_aedt'],
+        'host': session.host, 'port': session.port,
         'user': session.user, 'remote_dir': remote_dir, 'slurm_id': slurm_id, 'state': 'PENDING', 'progress': 1.0,
         'submitted_at': time.time(), 'queued_at': time.time(), 'finished_at': None, 'elapsed': None,
         'message': f'New sweep {sw["name"]} submitted as Slurm job {slurm_id} (nothing was uploaded)',
@@ -1722,7 +1900,8 @@ def rerun(job_id: str, opts: dict | None = None) -> dict:
     slurm_id = _sbatch(remote_dir, job_file)
     base = re.sub(r' \(again\)$', '', src['name'])
     job = {
-        'id': new_id, 'name': f'{base} (again)', 'local_aedt': src['local_aedt'], 'host': session.host,
+        'id': new_id, 'name': f'{base} (again)', 'local_aedt': src['local_aedt'],
+        'host': session.host, 'port': session.port,
         'user': session.user, 'remote_dir': remote_dir, 'slurm_id': slurm_id, 'state': 'PENDING', 'progress': 1.0,
         'submitted_at': time.time(), 'queued_at': time.time(), 'finished_at': None, 'elapsed': None,
         'message': f'Sweep {name} submitted again as Slurm job {slurm_id} (nothing was uploaded)',
@@ -1752,8 +1931,8 @@ def refresh() -> list[dict]:
         sid = job.get('slurm_id')
         if not sid or job['state'] in FINAL_STATES or not job.get('host'):
             continue
-        with using(job['host']):
-            if session.transport is not None:
+        with using(job['host']) as s:
+            if s.transport is not None and not wrong_port(job, s):
                 _refresh_job(job, sid)
     return list_jobs()
 
@@ -1974,8 +2153,34 @@ def fetch(job_id: str, dest_dir: str | None = None) -> dict:
     return job
 
 
-def _get_file(sftp, remote: str, local: Path, on_bytes):
-    """sftp.get that reports the bytes as they arrive (on_bytes(n) with n new bytes); on_bytes may raise to stop."""
+MAX_FETCHES = 2  # job downloads running at once (each holds an SFTP channel of its login); the others wait their turn
+_fetch_slots = threading.BoundedSemaphore(MAX_FETCHES)
+
+
+@contextlib.contextmanager
+def fetch_slot(stop: threading.Event, waiting: Callable[[], None]):
+    """Hold one of the MAX_FETCHES download slots while the block runs. waiting() is called once if the download has to
+    wait for a slot; a stop meanwhile raises FetchCanceled."""
+    if not _fetch_slots.acquire(blocking=False):
+        waiting()
+        while not _fetch_slots.acquire(timeout=0.5):
+            if stop.is_set():
+                raise FetchCanceled()
+    try:
+        yield
+    finally:
+        _fetch_slots.release()
+
+
+def _get_file(sftp, remote: str, local: Path, on_bytes, root: Path | None = None):
+    """sftp.get that reports the bytes as they arrive (on_bytes(n) with n new bytes); on_bytes may raise to stop.
+
+    The file arrives as ``<name>.part`` next to `local` and replaces `local` only when complete, so a stopped or failed
+    transfer never leaves a cut file under the real name. With `root`, `local`'s folder must lie inside it after links
+    are resolved (inside_folder)."""
+    if root is not None:
+        inside_folder(local, root)
+    part = local.with_name(local.name + '.part')
     seen = [0]
 
     def progress(done, _total):
@@ -1983,26 +2188,78 @@ def _get_file(sftp, remote: str, local: Path, on_bytes):
         on_bytes(n)
 
     on_bytes(0)
-    sftp.get(remote, str(local), callback=progress)
+    try:
+        if part.is_symlink() or part.exists():
+            part.unlink()
+        sftp.get(remote, str(part), callback=progress)
+        os.replace(part, local)
+    except BaseException:
+        part.unlink(missing_ok=True)
+        raise
+
+
+_WINDOWS_DEVICES = {'CON', 'PRN', 'AUX', 'NUL', *(f'COM{i}' for i in range(1, 10)), *(f'LPT{i}' for i in range(1, 10))}
 
 
 def safe_name(name: str) -> bool:
-    """Whether a file name from the cluster stays a plain name here: a Linux name may hold a backslash or a colon, which
-    Windows reads as a folder or a drive (such a name could land outside the download folder)."""
-    return bool(name) and name not in ('.', '..') and not any(c in name for c in '/\\:\x00')
+    """Whether a file name from the cluster stays a plain name here. A Linux name may hold a backslash or a colon, which
+    Windows reads as a folder or a drive (such a name could land outside the download folder), characters Windows does
+    not allow in a name, a trailing dot or space (which Windows drops), or be a device name such as ``NUL`` or
+    ``COM1.txt``."""
+    if not name or name in ('.', '..'):
+        return False
+    if any(c in name for c in '/\\:*?"<>|') or any(ord(c) < 32 for c in name) or name[-1] in ' .':
+        return False
+    return name.split('.')[0].rstrip(' ').upper() not in _WINDOWS_DEVICES
 
 
-def _download_tree(sftp, remote: str, local: Path, on_bytes):
+def _name_key(name: str) -> str:
+    """The name as this computer's file system compares it: Windows and macOS ignore the case."""
+    return name.casefold() if os.name == 'nt' or sys.platform == 'darwin' else name
+
+
+def inside_folder(path: Path, root: Path) -> Path:
+    """`path`, once its folder is known to lie inside `root` after links and junctions are resolved: a link placed in
+    the destination cannot send a downloaded file somewhere else. Raises HpcError otherwise."""
+    real_root = root.resolve()
+    parent = path.parent.resolve()
+    if parent != real_root and real_root not in parent.parents:
+        raise HpcError(f'{path} would be written outside {root} (through a link). The download stopped.')
+    return path
+
+
+def _download_tree(sftp, remote: str, local: Path, on_bytes, root: Path | None = None,
+                   exclude: list[str] | None = None) -> int:
+    """Download the remote folder into `local`; the number of files. Only folders and regular files are taken: a link
+    on the cluster could point anywhere there, and a pipe or device would never end. Names that are not plain here
+    (safe_name) and names matching an `exclude` pattern are left out. Two names this computer cannot tell apart (case
+    only, on Windows and macOS) stop the download, so neither silently replaces the other."""
+    import fnmatch
+
+    root = root or local
     local.mkdir(parents=True, exist_ok=True)
+    inside_folder(local / '_', root)
+    seen: dict[str, str] = {}
+    count = 0
     for entry in sftp.listdir_attr(remote):
-        if not safe_name(entry.filename):
-            continue  # (not a plain file name here: skipped)
-        rpath = posixpath.join(remote, entry.filename)
-        lpath = local / entry.filename
-        if stat.S_ISDIR(entry.st_mode or 0):
-            _download_tree(sftp, rpath, lpath, on_bytes)
+        name = entry.filename
+        mode = entry.st_mode or 0
+        if not safe_name(name) or any(fnmatch.fnmatch(name, p) for p in exclude or ()):
+            continue
+        if not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)):
+            continue  # a link, pipe, socket or device
+        key = _name_key(name)
+        if key in seen:
+            raise HpcError(f'{remote} holds both {seen[key]} and {name}, which are the same name on this computer. '
+                           'The download stopped so that neither replaces the other.')
+        seen[key] = name
+        rpath = posixpath.join(remote, name)
+        if stat.S_ISDIR(mode):
+            count += _download_tree(sftp, rpath, local / name, on_bytes, root, exclude)
         else:
-            _get_file(sftp, rpath, lpath, on_bytes)
+            _get_file(sftp, rpath, local / name, on_bytes, root)
+            count += 1
+    return count
 
 
 def _fetch_worker(job: dict, dest_dir: str | None = None):
@@ -2039,22 +2296,27 @@ def _fetch_worker(job: dict, dest_dir: str | None = None):
         except Exception:
             total[0] = None  # the size is only for the progress text
         report('Starting download')
-        sftp = session.sftp()
-        try:
-            names = set(sftp.listdir(remote_dir))
-            if f'{stem}.aedtresults' not in names:
-                raise HpcError(f'No {stem}.aedtresults in {remote_dir} - did the solve run? See the Slurm log.')
-            if tmp.exists():
-                shutil.rmtree(tmp)
-            _download_tree(sftp, posixpath.join(remote_dir, f'{stem}.aedtresults'), tmp, on_bytes)
-            _get_file(sftp, posixpath.join(remote_dir, local.name), solved, on_bytes)
-            log_name = f"slurm-{job['slurm_id']}.out"
-            if log_name in names:
-                _get_file(sftp, posixpath.join(remote_dir, log_name), log_dest, on_bytes)
-        finally:
-            sftp.close()
+        with fetch_slot(stop, lambda: report('Waiting for another download to finish')):
+            sftp = session.sftp()
+            try:
+                names = set(sftp.listdir(remote_dir))
+                if f'{stem}.aedtresults' not in names:
+                    raise HpcError(f'No {stem}.aedtresults in {remote_dir} - did the solve run? See the Slurm log.')
+                if tmp.is_symlink():
+                    tmp.unlink()
+                elif tmp.exists():
+                    shutil.rmtree(tmp)
+                _download_tree(sftp, posixpath.join(remote_dir, f'{stem}.aedtresults'), tmp, on_bytes, root=target)
+                _get_file(sftp, posixpath.join(remote_dir, local.name), solved, on_bytes, root=target)
+                log_name = f"slurm-{job['slurm_id']}.out"
+                if log_name in names:
+                    _get_file(sftp, posixpath.join(remote_dir, log_name), log_dest, on_bytes, root=target)
+            finally:
+                sftp.close()
         results = target / f'{stem}.aedtresults'
-        if results.exists():
+        if results.is_symlink():  # the link goes, never what it points to
+            results.unlink()
+        elif results.exists():
             shutil.rmtree(results)
         tmp.rename(results)
         if dest_dir:

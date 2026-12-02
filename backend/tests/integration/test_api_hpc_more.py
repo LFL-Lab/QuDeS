@@ -78,11 +78,13 @@ class MemSftp:
         with open(local, 'rb') as f:
             self.files[remote] = f.read()
 
-    def get(self, remote, local):
+    def get(self, remote, local, callback=None):
         if self.fail_get:
             raise self.fail_get
         with open(local, 'wb') as f:
             f.write(self.files[remote])
+        if callback:  # as paramiko reports progress: bytes so far, total
+            callback(len(self.files[remote]), len(self.files[remote]))
 
     def listdir_attr(self, p):
         kids = {}

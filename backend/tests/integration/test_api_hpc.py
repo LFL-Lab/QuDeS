@@ -476,13 +476,14 @@ def test_terminal_routes_client_messages_to_the_session(client, session, monkeyp
     with client.websocket_connect('/api/hpc/terminal') as ws:
         ws.receive_json()  # status
         for msg in ({'type': 'input', 'data': 'ls\r'}, {'type': 'input'}, {'type': 'resize', 'cols': 90, 'rows': 20},
-                    {'type': 'resize'}, {'type': 'bogus'}, {'type': 'answers', 'answers': ['yes', 1]},
-                    {'type': 'answers'}, {'type': 'cancel'}):
+                    {'type': 'resize'}, {'type': 'bogus'}, {'type': 'answers', 'id': 'p1', 'answers': ['yes', 1]},
+                    {'type': 'answers'}, {'type': 'cancel', 'id': 'p1'}):
             ws.send_json(msg)
         for _ in range(7):  # every message but 'bogus' produced one event
             ws.receive_json()
     assert got == [('send', ('ls\r',), {}), ('send', ('',), {}), ('resize', (90, 20), {}), ('resize', (120, 32), {}),
-                   ('answer', (['yes', '1'],), {}), ('answer', ([],), {}), ('answer', (), {'cancel': True})]
+                   ('answer', (['yes', '1'],), {'prompt_id': 'p1'}), ('answer', ([],), {'prompt_id': None}),
+                   ('answer', (), {'cancel': True, 'prompt_id': 'p1'})]
 
 
 def test_terminal_prompt_is_forwarded_and_answered(client, session):
@@ -497,7 +498,9 @@ def test_terminal_prompt_is_forwarded_and_answered(client, session):
         t.start()
         events = [ws.receive_json(), ws.receive_json()]
         assert events[0]['state'] == 'auth' and events[1]['type'] == 'prompt'
-        ws.send_json({'type': 'answers', 'answers': ['yes']})
+        ws.send_json({'type': 'answers', 'id': 'not-this-prompt', 'answers': ['no']})  # dropped: another prompt's
+        ws.send_json({'type': 'answers', 'answers': ['no']})  # dropped: names no prompt
+        ws.send_json({'type': 'answers', 'id': events[1]['id'], 'answers': ['yes']})
         t.join(5)
     assert out['a'] == ['yes']
 

@@ -77,12 +77,25 @@ HPC jobs
 --------
 
 The HPC page (``pages/Hpc.jsx``) logs in with ``POST /api/hpc/connect``. ``services/hpc.py`` opens one paramiko
-transport per cluster. The login is a password or a key and nothing more: the password answers the SSH password prompt, and a server that asks
-anything else fails the login with a plain message. Two questions of the SSH connection itself (an unknown host key and
-the passphrase of an encrypted key) are forwarded to the page, where the backend waits for the answer. Nothing typed is
-stored or logged.
+transport per cluster. The login is a password, a key file or a key of the user's SSH agent, and nothing more: the
+password answers the SSH password prompt, and a server that asks anything else fails the login with a plain message.
+Two questions of the SSH connection itself (an unknown host key and the passphrase of an encrypted key) are forwarded
+to the page, where the backend waits for the answer. Each prompt carries an id, and only an answer that names the
+waiting prompt counts. Nothing typed is stored or logged.
+
+The host key is checked before any password is sent (``Session._check_host_key``): against OpenSSH's
+``~/.ssh/known_hosts`` and the app's own file, with ``[host]:port`` entries for other ports, or against the
+fingerprints ``site.json`` lists under ``host_keys``. The handshake asks only for key types already known for the host,
+and a changed key or a key of another type is refused. Disconnect also ends a login in progress: it closes the
+handshake, cancels a waiting prompt and drops the password, and the login thread, whose attempt number is then out of
+date, changes nothing after that. The user-facing side is in ``docs/hpc-login.md``.
+
 Several clusters can be logged in at once. ``X-QuDeS-Hpc-Host`` picks one, and a job's own actions always use the host
-stored in its record.
+stored in its record, refusing a login to another port of that host name (``wrong_port``).
+
+Downloads (``get_files``, the AEDT and Palace job fetches) take only regular files and folders, skip names Windows
+cannot keep, stop on names that differ only in case, check that every file lands inside the destination after links
+are resolved (``inside_folder``), write through ``.part`` files, and hold one of ``MAX_FETCHES`` slots while they run.
 
 The transport carries everything: the interactive shell behind the terminal WebSocket (``/api/hpc/terminal``), SFTP
 for uploads and downloads (``/api/hpc/files/put`` and ``/get``), and exec channels for ``sbatch``, ``squeue``,
