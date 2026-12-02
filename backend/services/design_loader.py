@@ -18,8 +18,8 @@ import threading
 import time
 from pathlib import Path
 
-from backend.services import (app_paths, gds_grid, geometry_edit, junctions, mesh_rules, open_ends, port_mesh,
-                              script_kind, virtual_shapes, workspace)
+from backend.services import (app_paths, child_env, gds_grid, geometry_edit, junctions, mesh_rules, open_ends,
+                              port_mesh, script_kind, virtual_shapes, workspace)
 from backend.services import ports as ports_mod
 from backend.services import region as region_mod
 
@@ -214,7 +214,7 @@ def run_script(script: Path, timeout_s: float = DEFAULT_TIMEOUT_S) -> dict:
     if problem:
         return {'ok': False, 'error': problem, 'traceback': None, 'design': None, 'log': '',
                 'script_path': str(script), 'elapsed_s': 0.0, 'script_kind': kind}
-    env = dict(os.environ)
+    env = child_env.clean_env()  # no app keys, provider keys or SSH agent: the script is not the app's own code
     env.update(_WORKER_ENV)
     t0 = time.perf_counter()
     with tempfile.TemporaryDirectory(prefix='ansys_sim_') as tmp:

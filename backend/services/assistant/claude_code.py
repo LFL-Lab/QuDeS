@@ -31,7 +31,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from backend.services import app_paths
+from backend.services import app_paths, child_env
 from backend.services.assistant import tools
 
 SERVER_NAME = 'qudes'
@@ -430,10 +430,10 @@ def _child_env(tab_id: str) -> dict:
     account, session, OAuth token), so every CLAUDE* and ANTHROPIC* variable goes. None of the app's secrets
     (``CHILD_DROP``) are passed either, because what Claude Code runs (an approved Bash command) could use the app's
     token on every route, or its own session id to reach its terminal. The status line gets the narrow 'hook' token
-    (``services/local_guard.py``), which opens nothing else.
+    (``services/local_guard.py``), which opens nothing else. Other providers' keys, the SSH agent and anything named
+    like a secret stay out too (``child_env``).
     """
-    env = {k: v for k, v in os.environ.items()
-           if not k.upper().startswith(('CLAUDE', 'ANTHROPIC')) and k.upper() not in CHILD_DROP}
+    env = child_env.clean_env()  # also drops every CLAUDE* / ANTHROPIC* variable and CHILD_DROP
     env.update(QUIET)
     env.update(LIMITS)
     env.update({'CLAUDE_CONFIG_DIR': str(config_dir()), 'TERM': 'xterm-256color', 'COLORTERM': 'truecolor',

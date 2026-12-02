@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from backend.services import app_paths
+from backend.services import child_env as env_util
 
 REPO = 'SQuADDS/SQuADDS_DB'
 HOMEPAGE = 'https://lfl-lab.github.io/SQuADDS'
@@ -71,7 +72,7 @@ def child_env(base: dict | None = None) -> dict:
     folders = {'hf': root / 'hf', 'mpl': root / 'mpl', 'numba': root / 'numba', 'tmp': root / 'tmp'}
     for folder in folders.values():
         folder.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ if base is None else base)
+    env = env_util.clean_env(base)  # without the app's and other secrets
     env.update({
         'HF_HOME': str(folders['hf']),
         'HF_HUB_CACHE': str(folders['hf'] / 'hub'),

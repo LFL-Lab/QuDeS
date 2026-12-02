@@ -15,7 +15,7 @@ import threading
 import time
 from pathlib import Path
 
-from backend.services import proc_util, site_config
+from backend.services import child_env, proc_util, site_config
 
 POLL_S = 0.25  # how often a run checks for Stop and its timeout, in seconds
 STOP_WAIT_S = 30  # how long a killed Palace may take to exit, in seconds
@@ -117,7 +117,7 @@ def _kill_wsl_in(folder: Path) -> None:
     argv = _wsl_prefix(cfg) + ['-e', 'bash', '-c', script, '_', _wsl_path(folder)]
     try:
         subprocess.run(argv, capture_output=True, timeout=STOP_WAIT_S,
-                       creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+                       env=child_env.clean_env(), creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     except (OSError, subprocess.SubprocessError):
         pass
 
@@ -186,7 +186,8 @@ def run(folder: Path, config: dict, np_: int | None = None, timeout: float = 180
     with open(folder / 'palace.log', 'w', encoding='utf-8', errors='replace') as log:
         try:
             # A process group of its own, so Stop and the timeout end everything it starts (proc_util).
-            proc = proc_util.popen_group(argv, no_window=True, cwd=folder, stdout=log, stderr=subprocess.STDOUT)
+            proc = proc_util.popen_group(argv, no_window=True, cwd=folder, stdout=log, stderr=subprocess.STDOUT,
+                                         env=child_env.clean_env())
         except FileNotFoundError as exc:
             raise LocalPalaceError(f'could not start Palace ({shlex.join(argv)}): {exc}') from exc
         returncode = _wait(proc, folder, timeout, cancel)
@@ -250,7 +251,7 @@ def _available() -> tuple[bool, str]:
     argv = argv[:-1] + [f"{shell_path(cfg['palace'])} --version 2>&1 | head -3"]
     try:
         completed = subprocess.run(argv, capture_output=True, text=True, timeout=VERSION_TIMEOUT_S,
-                                   creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+                                   env=child_env.clean_env(), creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     except FileNotFoundError:
         if os.name == 'nt':
             return False, ('WSL is not installed on this computer (wsl.exe was not found); on Windows Palace runs '

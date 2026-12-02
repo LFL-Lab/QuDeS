@@ -24,7 +24,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from backend.services import script_kind
+from backend.services import child_env, script_kind
 from backend.services.layout import document as docmod
 from backend.services.layout import imported_polygons, manager
 
@@ -63,7 +63,7 @@ def _run_worker(tool: str, script: Path) -> dict:
         out_path = Path(tmp) / 'out.json'
         try:
             proc = subprocess.run([python, str(WORKER), tool, str(script), str(out_path)], capture_output=True, text=True,
-                                  timeout=TIMEOUT_S, cwd=str(script.parent))
+                                  timeout=TIMEOUT_S, cwd=str(script.parent), env=child_env.clean_env())
         except subprocess.TimeoutExpired:
             raise ScriptImportError(f'The script ran for more than {TIMEOUT_S // 60} minutes') from None
         if not out_path.is_file():
