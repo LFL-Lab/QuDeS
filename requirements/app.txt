@@ -72,7 +72,7 @@ addict==2.4.0 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sy
     #   quantum-metal
 aiohappyeyeballs==2.7.1 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via aiohttp
-aiohttp==3.14.3 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
+aiohttp==3.14.5 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via
     #   fsspec
     #   wslink
@@ -137,11 +137,11 @@ bokeh==3.10.0 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sy
     # via
     #   panel
     #   qudes
-brotli==1.2.0 ; (platform_machine == 'arm64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_python_implementation == 'CPython' and sys_platform == 'win32')
+brotli==1.2.1 ; (platform_machine == 'arm64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_python_implementation == 'CPython' and sys_platform == 'win32')
     # via py7zr
-brotlicffi==1.2.0.2 ; (platform_machine == 'arm64' and platform_python_implementation == 'PyPy' and sys_platform == 'darwin') or (platform_python_implementation == 'PyPy' and sys_platform == 'linux') or (platform_python_implementation == 'PyPy' and sys_platform == 'win32')
+brotlicffi==1.2.1.0 ; (platform_machine == 'arm64' and platform_python_implementation == 'PyPy' and sys_platform == 'darwin') or (platform_python_implementation == 'PyPy' and sys_platform == 'linux') or (platform_python_implementation == 'PyPy' and sys_platform == 'win32')
     # via py7zr
-certifi==2026.7.22 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
+certifi==2026.11.20 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via
     #   httpcore
     #   httpx
@@ -227,7 +227,7 @@ fastapi==0.141.1 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or
     # via qudes
 fastjsonschema==2.22.2 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via nbformat
-filelock==4.0.3 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
+filelock==4.3.2 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via
     #   datasets
     #   huggingface-hub
@@ -283,9 +283,7 @@ holoviews==1.14.9 ; (platform_machine == 'arm64' and sys_platform == 'darwin') o
 httpcore==1.0.9 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via httpx
 httptools==0.8.0 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
-    # via
-    #   streamlit
-    #   uvicorn
+    # via uvicorn
 httpx==0.28.1 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via
     #   datasets
@@ -445,7 +443,7 @@ more-itertools==11.1.0 ; (platform_machine == 'arm64' and sys_platform == 'darwi
     # via trame-server
 mpmath==1.3.0 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via sympy
-msgpack==1.2.2 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
+msgpack==1.2.4 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via wslink
 multidict==6.9.1 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via
@@ -575,7 +573,7 @@ pathos==0.3.5 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sy
     # via scqubits
 pexpect==4.9.0 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux'
     # via ipython
-pillow==12.3.0 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
+pillow==13.0.0 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via
     #   bokeh
     #   matplotlib
@@ -866,7 +864,7 @@ six==1.17.0 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_
     # via
     #   python-dateutil
     #   rfc3339-validator
-soupsieve==2.10 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
+soupsieve==4.1.4 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via beautifulsoup4
 squadds @ git+https://github.com/LFL-Lab/SQuADDS@e293b1f1784e073e30448411a5012f2f1f68414f ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via qudes
@@ -880,7 +878,7 @@ starlette==1.7.0 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or
     #   mcp
     #   sse-starlette
     #   streamlit
-streamlit==1.64.0 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
+streamlit==1.68.0 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via squadds
 sympy==1.14.0 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via
@@ -900,9 +898,7 @@ threadpoolctl==3.8.0 ; (platform_machine == 'arm64' and sys_platform == 'darwin'
 tinycss2==1.5.1 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via bleach
 toml==0.10.2 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
-    # via
-    #   pyedb
-    #   streamlit
+    # via pyedb
 tomli-w==1.2.0 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via pyaedt
 tomlkit==0.15.1 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
@@ -917,7 +913,7 @@ torch==2.15.0+cpu ; sys_platform == 'linux'
     # via
     #   qudes
     #   squadds
-tornado==6.5.10 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
+tornado==6.6.2 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via
     #   bokeh
     #   ipykernel
@@ -1033,7 +1029,7 @@ websockets==16.1.1 ; (platform_machine == 'arm64' and sys_platform == 'darwin') 
     # via
     #   streamlit
     #   uvicorn
-werkzeug==3.1.8 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
+werkzeug==3.1.9 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via flask
 widgetsnbextension==4.0.16 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via ipywidgets

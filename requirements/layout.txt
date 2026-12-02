@@ -17,7 +17,7 @@ attrs==26.1.0
     # via gdsfactory
 cachetools==7.1.8
     # via kfactory
-certifi==2026.7.22
+certifi==2026.11.20
     # via requests
 cffi==2.1.1
     # via
@@ -161,7 +161,7 @@ parso==0.8.7
     # via jedi
 pexpect==4.9.0 ; sys_platform != 'emscripten' and sys_platform != 'win32'
     # via ipython
-pillow==12.3.0
+pillow==13.0.0
     # via
     #   imageio
     #   matplotlib
@@ -249,7 +249,7 @@ scipy==1.18.1
     #   gdsfactory
     #   kfactory
     #   scikit-image
-semver==3.1.0
+semver==3.2.0
     # via kfactory
 shapely==2.1.2
     # via
@@ -269,7 +269,7 @@ toolz==1.1.0
     # via
     #   gdsfactory
     #   kfactory
-tornado==6.5.10
+tornado==6.6.2
     # via
     #   ipykernel
     #   jupyter-client
