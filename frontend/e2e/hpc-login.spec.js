@@ -82,7 +82,7 @@ test.describe('the login form', () => {
     await expect(password(page)).toHaveValue('')
     await expect(key(page)).toHaveAttribute('placeholder', '~/.ssh/id_ed25519')
     await expectLoggedOut(page)
-    await expect(page.getByText('The password is used for this login only - never stored.')).toBeVisible()
+    await expect(page.getByText(/QuDeS uses your password for this login only/)).toBeVisible()
   })
 
   test('Connect needs a host and a user', async ({ page }) => {

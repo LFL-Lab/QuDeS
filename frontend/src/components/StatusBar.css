@@ -1,6 +1,6 @@
 /* the height the bar takes from the pages above it, which size themselves to the window minus it */
 :root {
-  --statusbar-h: 24px;
+  --statusbar-h: 28px;
 }
 
 .statusbar {
@@ -11,7 +11,7 @@
   flex-shrink: 0;
   padding: 0 var(--space-4);
   border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: var(--color-bg);
   color: var(--color-text-muted);
   font-size: var(--text-2xs);
   white-space: nowrap;

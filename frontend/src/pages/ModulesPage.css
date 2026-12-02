@@ -19,8 +19,8 @@
 
 .modules-subtab {
   padding: 0.5rem 0.7rem;
-  border-left: 2px solid transparent;
-  border-radius: 0 6px 6px 0;
+  border-inline-start: 1px solid transparent;
+  border-radius: var(--radius-sm);
   color: var(--color-text-muted);
   text-decoration: none;
 }
@@ -32,8 +32,8 @@
 
 .modules-subtab.active {
   color: var(--color-accent);
-  border-left-color: var(--color-accent);
-  background: var(--color-surface-hover);
+  border-inline-start-color: var(--color-accent);
+  background: var(--color-accent-soft);
   font-weight: 600;
 }
 

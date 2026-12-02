@@ -10,6 +10,7 @@
 }
 
 .cap-panel h2 {
+  font-family: var(--font-reading);
   display: inline-flex;
   align-items: center;
   gap: 6px;

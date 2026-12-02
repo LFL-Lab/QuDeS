@@ -202,6 +202,7 @@ reserved) ship in the `LICENSE` file of each package in `node_modules`.
 
 - @fontsource/ibm-plex-mono 5.2.7, OFL-1.1 (IBM Plex Mono, Copyright 2017 IBM Corp.)
 - @fontsource/ibm-plex-sans 5.2.8, OFL-1.1 (IBM Plex Sans, Copyright 2019 IBM Corp.)
+- STIX Two Text, OFL-1.1 (Copyright 2001–2021 The STIX Fonts Project Authors). Its license ships in `frontend/public/licenses/stix-two-text.txt`.
 - @xterm/addon-fit 0.11.0, MIT
 - @xterm/addon-web-links 0.12.0, MIT
 - @xterm/xterm 6.0.0, MIT

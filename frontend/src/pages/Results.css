@@ -42,10 +42,12 @@
 }
 
 .results-tab:hover {
+  background: var(--color-surface-hover);
   color: var(--color-text);
 }
 
 .results-tab.active {
+  background: var(--color-accent-soft);
   color: var(--color-accent);
   border-bottom-color: var(--color-accent);
   font-weight: 600;

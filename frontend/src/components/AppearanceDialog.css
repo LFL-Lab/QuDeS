@@ -227,8 +227,7 @@
 }
 
 .appearance-style-soft .appearance-style-preview b {
-  background: linear-gradient(180deg in oklab, color-mix(in oklab, var(--color-accent) 85%, white), var(--color-accent));
-  box-shadow: 0 3px 8px -3px var(--color-accent);
+  background: var(--color-accent);
 }
 
 .appearance-style-vivid .appearance-style-preview {
@@ -239,13 +238,12 @@
 }
 
 .appearance-style-vivid .appearance-style-preview i {
-  background: linear-gradient(180deg in oklab, var(--deep-1), var(--deep-2));
+  background: var(--deep-1);
   border-right-color: transparent;
 }
 
 .appearance-style-vivid .appearance-style-preview b {
-  background: linear-gradient(135deg in oklab, var(--color-accent), var(--color-accent-2));
-  box-shadow: 0 3px 8px -3px var(--color-accent);
+  background: var(--color-accent);
 }
 
 @media (max-width: 560px) {

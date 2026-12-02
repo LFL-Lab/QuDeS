@@ -26,7 +26,9 @@
 .tutorials-head h2 {
   flex: 1;
   margin: 0;
-  font-size: var(--text-lg);
+  font-family: var(--font-reading);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-medium);
 }
 
 .tut-icon-btn {
@@ -401,7 +403,7 @@
 .tut-before {
   margin: 0.8rem 0;
   padding: 0.5rem 0.8rem;
-  border-left: 3px solid var(--color-accent);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface-hover);
 }

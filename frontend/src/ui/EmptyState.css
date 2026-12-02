@@ -6,7 +6,8 @@
   justify-content: center;
   gap: var(--space-2);
   padding: var(--space-8) var(--space-6);
-  border: 1px dashed var(--color-border-strong);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
   border-radius: var(--radius-lg);
   text-align: center;
   color: var(--color-text-muted);
@@ -18,15 +19,16 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 50%;
+  border-radius: var(--radius-md);
   background: var(--color-accent-soft);
   color: var(--color-accent);
 }
 
 .empty-state-title {
   color: var(--color-text);
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
+  font-family: var(--font-reading);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-medium);
 }
 
 .empty-state-text {

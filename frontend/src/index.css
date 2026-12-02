@@ -3,7 +3,7 @@
 
    Color: each scheme sets the eleven --color-* roles below, for light and for dark. The derived shades after them (control
    fills, a stronger outline, a soft accent) are mixed from those roles, so every scheme gets them without listing them.
-   The default scheme's neutrals lean slightly toward its navy accent.
+   Studio uses warm neutrals, cardinal in light mode, and gold in dark mode.
 
    Type: IBM Plex Sans for text and IBM Plex Mono for values, units and paths (bundled, see main.jsx). A fixed scale of
    seven sizes in rem, so the "Larger text" accessibility option still scales everything; 13 px is the base.
@@ -11,13 +11,13 @@
    Space, radius, motion: a 4 px grid, three radii (inputs and chips, buttons and fields, panels and dialogs) and three
    durations (hover and press, menus, panels and toasts). */
 :root {
-  --color-bg: #f8f9fb;
+  --color-bg: #f7f6f3;
   --color-surface: #ffffff;
-  --color-surface-hover: #f0f2f6;
-  --color-border: #e0e4ec;
-  --color-text: #1c2230;
-  --color-text-muted: #5b6578;
-  --color-accent: #3358d4;
+  --color-surface-hover: #f0eeea;
+  --color-border: #dedbd5;
+  --color-text: #211e1b;
+  --color-text-muted: #5e5851;
+  --color-accent: #990000;
   --color-danger: #c2413a;
   --color-success: #2f8a57;
   --color-warning: #b8860b;
@@ -51,6 +51,7 @@
   --code-decorator: #00838f;
   --code-key: #6a1b9a;
 
+  --font-reading: 'STIX Two Text', Georgia, serif;
   --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'IBM Plex Mono', Consolas, 'Cascadia Mono', ui-monospace, monospace;
   --text-2xs: 0.6875rem; /* 11 px: captions, axis ticks */
@@ -60,6 +61,7 @@
   --text-lg: 1rem; /* 16 px: section titles */
   --text-xl: 1.25rem; /* 20 px: panel titles */
   --text-2xl: 1.5rem; /* 24 px: page titles */
+  --text-page: clamp(1.65rem, 1.35rem + 0.7vw, 2rem);
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
@@ -72,8 +74,9 @@
   --space-8: 32px;
 
   --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
+  --radius-dialog: 14px;
 
   --dur-fast: 100ms;
   --dur-mid: 150ms;
@@ -84,7 +87,7 @@
   --z-palette: 9100; /* the command palette, above the tour so it opens during a tutorial */
 
   --sidebar-width: 76px; /* collapsed to the rail */
-  --sidebar-wide-width: 200px; /* expanded */
+  --sidebar-wide-width: 216px; /* expanded */
   --bottom-nav-height: 64px;
 
   color-scheme: light;
@@ -98,18 +101,18 @@
   --color-border-strong: color-mix(in oklab, var(--color-border) 70%, var(--color-text) 30%);
   --color-accent-soft: color-mix(in oklab, var(--color-accent) 13%, var(--color-surface));
   --color-accent-hover: color-mix(in oklab, var(--color-accent) 88%, var(--color-text));
-  --color-focus: color-mix(in oklab, var(--color-accent) 70%, transparent);
+  --color-focus: var(--color-accent);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --color-bg: #111318;
-    --color-surface: #16191f;
-    --color-surface-hover: #1f232b;
-    --color-border: #2a303b;
-    --color-text: #e9edf3;
-    --color-text-muted: #a9b3c4;
-    --color-accent: #6d8ff5;
+    --color-bg: #151412;
+    --color-surface: #1e1c19;
+    --color-surface-hover: #292621;
+    --color-border: #37332d;
+    --color-text: #f2ede5;
+    --color-text-muted: #bcb4a8;
+    --color-accent: #ffcc00;
     --color-danger: #f07167;
     --color-success: #5cc28a;
     --color-warning: #e0b040;
@@ -131,18 +134,19 @@
     --code-class: #ffb74d;
     --code-decorator: #80deea;
     --code-key: #ce93d8;
+    --color-on-accent: #181509;
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --color-bg: #111318;
-  --color-surface: #16191f;
-  --color-surface-hover: #1f232b;
-  --color-border: #2a303b;
-  --color-text: #e9edf3;
-  --color-text-muted: #a9b3c4;
-  --color-accent: #6d8ff5;
+  --color-bg: #151412;
+  --color-surface: #1e1c19;
+  --color-surface-hover: #292621;
+  --color-border: #37332d;
+  --color-text: #f2ede5;
+  --color-text-muted: #bcb4a8;
+  --color-accent: #ffcc00;
   --color-danger: #f07167;
   --color-success: #5cc28a;
   --color-warning: #e0b040;
@@ -164,6 +168,7 @@
   --code-class: #ffb74d;
   --code-decorator: #80deea;
   --code-key: #ce93d8;
+  --color-on-accent: #181509;
   color-scheme: dark;
 }
 
@@ -184,6 +189,7 @@ body,
 }
 
 body {
+  accent-color: var(--color-accent);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
   line-height: 1.45;
@@ -234,11 +240,13 @@ h3 {
 }
 
 :focus-visible {
-  outline-color: var(--color-focus);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 ::selection {
   background: var(--color-accent-soft);
+  color: var(--color-text);
 }
 
 a {

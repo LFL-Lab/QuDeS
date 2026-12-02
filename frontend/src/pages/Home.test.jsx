@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import Home from './Home.jsx'
 
-// Home: the landing page. A hero with the app icon, the name and its spelled-out form, and five cards
+// Home: the landing page. A hero with the app icon, the name and its spelled-out form, and five shortcuts
 // linking to the tools. It makes no API calls (no connection badge or library versions).
 function renderHome() {
   return render(
@@ -31,16 +31,16 @@ describe('Home page', () => {
     }
   })
 
-  it('has shortcut cards linking to Schematic, Design, Simulate, Results and HPC, each with a one-line description', () => {
+  it('has shortcuts linking to Schematic, Design, Simulate, Results and HPC, each with a one-line description', () => {
     renderHome()
     expect(screen.getByRole('link', { name: 'Schematic' })).toHaveAttribute('href', '/schematic')
     expect(screen.getByRole('link', { name: 'Design' })).toHaveAttribute('href', '/design')
     expect(screen.getByRole('link', { name: 'Simulate' })).toHaveAttribute('href', '/simulate')
     expect(screen.getByRole('link', { name: 'Results' })).toHaveAttribute('href', '/results')
     expect(screen.getByRole('link', { name: 'HPC' })).toHaveAttribute('href', '/hpc')
-    expect(screen.getByText(/Import a Qiskit Metal, gdswell or gdsfactory design/)).toBeInTheDocument()
-    expect(screen.getByText(/solve it with scikit-rf .*JosephsonCircuits .*scqubits .*each in its own editor/)).toBeInTheDocument()
+    expect(screen.getByText(/build an Ansys model or a Palace run/)).toBeInTheDocument()
+    expect(screen.getByText(/Draw and analyze a superconducting circuit/)).toBeInTheDocument()
     expect(screen.getByText(/join their pins/)).toBeInTheDocument()
-    expect(screen.getByText(/submit Slurm jobs/)).toBeInTheDocument()
+    expect(screen.getByText(/Submit Slurm jobs/)).toBeInTheDocument()
   })
 })

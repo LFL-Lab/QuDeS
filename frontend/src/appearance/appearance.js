@@ -15,7 +15,7 @@
 
 /** The color schemes, with the swatch colors the settings show. */
 export const PALETTES = [
-  { id: 'studio', name: 'Studio', note: 'The default look: blue-tinted grays, navy accent.', swatch: ['#f8f9fb', '#3358d4', '#111318', '#6d8ff5'] },
+  { id: 'studio', name: 'Studio', note: 'Warm neutrals with cardinal in light mode and gold in dark mode.', swatch: ['#f7f6f3', '#990000', '#151412', '#ffcc00'] },
   { id: 'cryostat', name: 'Cryostat', note: 'Gold-plated copper stages: warm metal on dark graphite.', swatch: ['#f7f3ee', '#a95e1b', '#17120f', '#e0904f'] },
   { id: 'safelight', name: 'Safelight', note: 'The yellow room of a lithography cleanroom.', swatch: ['#fbf7e6', '#9a6700', '#15130a', '#f2b632'] },
   { id: 'phosphor', name: 'Phosphor', note: 'An oscilloscope trace: green on black, or a lab notebook in light.', swatch: ['#f2f6f2', '#1c8147', '#070d09', '#4ade80'] },
@@ -29,9 +29,9 @@ export const PALETTES = [
  * color scheme, in light and in dark.
  */
 export const STYLES = [
-  { id: 'flat', name: 'Flat', note: "Plain surfaces in the scheme's colors, no gradients." },
-  { id: 'soft', name: 'Soft', note: "Faint glows of the scheme's colors behind the page, a lit primary button and raised panels." },
-  { id: 'vivid', name: 'Vivid', note: "The scheme's two hues in the sidebar, the buttons and under each page title." },
+  { id: 'flat', name: 'Flat', note: "Plain surfaces with minimal depth." },
+  { id: 'soft', name: 'Soft', note: "A tinted navigation rail and gently raised panels." },
+  { id: 'vivid', name: 'Vivid', note: "A deep navigation rail and stronger color on actions." },
 ]
 const DEFAULT_STYLE = 'soft'
 
