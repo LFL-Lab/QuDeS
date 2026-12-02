@@ -229,7 +229,7 @@ own system account, so the rule values are never shown in the app: see
 |---|---|---|
 | Ansys AEDT (HFSS, Q3D, Maxwell) | Building, solving and exporting Ansys projects, and reading their results | A licensed installation on Windows or Linux; the app finds it by itself |
 | Palace | Open-source finite-element solves (driven, eigenmode, electrostatic, mode analysis) here or on a cluster | See [docs/install-linux-macos.md](docs/install-linux-macos.md#palace-on-your-own-computer) |
-| A Slurm cluster | Running large Ansys or Palace jobs from the HPC page | Your cluster account; settings in `config/site.json` |
+| A Slurm cluster | Running large Ansys or Palace jobs from the HPC page | Your cluster account; settings in `config/site.json`. See [docs/hpc-login.md](docs/hpc-login.md) for host keys, SSH agents and jump hosts |
 | Claude Code | The sidebar assistant | Node.js 22 or newer and your own Claude account; the app installs the CLI in its own folder |
 
 ## Configuration
