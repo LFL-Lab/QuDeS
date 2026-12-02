@@ -360,9 +360,13 @@ export default function SchematicSkrf({ active = true, onHandoff = null }) {
   const qubitRun = useRef(null)
   const [hbState, setHb] = useState(null)
   const hbRun = useRef(null)
+  // The solve that "Solve as I edit" has scheduled after an edit and not sent yet.
+  const autoSolve = useRef(null)
   // Stop tells every run in progress to stop, also those the backend has not started yet, and shows them stopped at
-  // once. Their answers, when they come, are ignored.
+  // once. Their answers, when they come, are ignored. A solve scheduled by an edit is dropped too, so none starts after
+  // Stop.
   const stopAll = () => {
+    clearTimeout(autoSolve.current)
     const runs = [solveRun.current, modesRun.current, qubitRun.current, hbRun.current].filter(Boolean)
     solveRun.current = null
     modesRun.current = null
@@ -378,6 +382,7 @@ export default function SchematicSkrf({ active = true, onHandoff = null }) {
 
   // ---- solving
   const runSolve = useCallback((d) => {
+    clearTimeout(autoSolve.current) // Analyze solves now: the scheduled solve would only repeat it
     solveSeq.current += 1
     const seq = solveSeq.current
     const run = newRunId('skrf')
@@ -403,6 +408,7 @@ export default function SchematicSkrf({ active = true, onHandoff = null }) {
   useEffect(() => {
     if (!active || !auto || !doc.components.length) return undefined
     const t = setTimeout(() => runSolve(doc), SOLVE_DELAY_MS)
+    autoSolve.current = t
     return () => clearTimeout(t)
   }, [doc, auto, active, runSolve])
 
