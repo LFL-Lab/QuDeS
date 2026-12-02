@@ -1,0 +1,72 @@
+# Security checks: known vulnerabilities in the locked Python and npm packages, and the workflows' own safety. They run
+# on every pull request and push to main, and once a week, so an advisory published after a lock was last changed
+# still turns up. Needs no secrets.
+name: Security checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 6 * * 1"  # Mondays, 06:23 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.13.1"   # the same uv as ci.yml
+
+jobs:
+  # Every package version in the three uv locks, for every platform they cover (packaging/audit_dependencies.py)
+  python-packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.13"
+      - run: uv run --no-project python packaging/audit_dependencies.py
+
+  # The web app and the assistant's agent packages; npm reads the lockfile, so nothing is installed
+  npm-packages:
+    name: npm-packages (${{ matrix.folder }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: [frontend, tools/claude_code, tools/agents/codex, tools/agents/copilot, tools/agents/gemini,
+                 tools/agents/grok]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 22
+      - name: npm audit
+        env:
+          FOLDER: ${{ matrix.folder }}
+        run: cd "$FOLDER" && npm audit --audit-level=moderate
+
+  # The workflows: pinned actions, token permissions, expressions in scripts (https://docs.zizmor.sh)
+  workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uvx --from zizmor==1.33.1 zizmor --offline --min-severity low .github/workflows
