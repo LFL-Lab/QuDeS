@@ -22,7 +22,7 @@ Codex CLI runs it as a model provider, like any other such endpoint.
 Every agent gets the following, where the agent allows it:
 
 - the app's MCP server, with headers naming its browser tab, workspace and agent. ``mcp.py`` asks the user in the app
-  before a costly tool when the agent is not Claude Code; Claude Code's own permission settings ask instead;
+  before every costly tool, whichever agent or client calls it;
 - the app's instructions (``assistant/AGENTS.md``);
 - no telemetry and no self-update;
 - hooks that tell the panel when it works and when it is done (``agent_hook.py``).

@@ -15,7 +15,7 @@ from typing import Any
 
 from starlette.concurrency import run_in_threadpool
 
-from backend.services.assistant import bridge, claude_code, tools
+from backend.services.assistant import app_api, bridge, claude_code, tools
 
 # Tools that copy a local file or folder (`local`) to or from a cluster.
 TRANSFER_TOOLS = frozenset({'hpc_put', 'hpc_get'})
@@ -63,21 +63,35 @@ def _tool_error(text: str) -> dict:
     return {'content': [{'type': 'text', 'text': text}], 'isError': True}
 
 
-# The panel's agents whose own permission settings ask before the costly tools (claude_code.py), so the app does not
-# ask again. Every other agent of the panel is asked for in the app, in the owning tab. A client that names no agent
-# (Claude Desktop, a Claude Code of the user's own) keeps to its own permission rules.
-ASKS_ITSELF = {'claude'}
+# How long the user has to answer an approval (seconds). An unanswered one is a no.
+APPROVAL_TIMEOUT_S = 300
+# Longest set of arguments shown in an approval (characters). A call whose arguments are longer is refused rather
+# than shown in part, so nothing the user approves is hidden.
+APPROVAL_MAX_CHARS = 6000
+
+
+def approval_text(tool: tools.Tool, clean: dict) -> str | None:
+    """What the user is asked to approve: the tool's own line and its exact arguments, or None when they are too long.
+
+    The tool's line is written from the arguments and may shorten them (a long command, the model's own summary), so
+    the arguments follow it in full, as the tool will get them.
+    """
+    exact = json.dumps(clean, indent=1, sort_keys=True, ensure_ascii=False, default=str)
+    if len(exact) > APPROVAL_MAX_CHARS:
+        return None
+    return f'{tool.approval(clean)}\n\nExactly this call: {tool.name}\n{exact}'
 
 
 async def call_tool(name: str, args: Any, tab_id: str | None, workspace: str, agent: str | None = None) -> dict:
     """Run one tools/call and return the tool's result as MCP content.
 
     A browser-side tool runs in the session's own tab, or in the open tab its ``app_tab`` argument names. A tool that
-    needs approval, called by a panel agent that does not ask itself (``ASKS_ITSELF``), runs only after the user
-    approves it in the app, in the session's own tab. No tool reads, sends or writes a path in the folders kept from
-    the assistant (``claude_code.private_dirs``). Any failure is returned as a tool error (``isError``) for the model
-    to read. A server tool that changed something tells the workspace's tabs; a client tool announces its own changes
-    in its tab.
+    needs approval runs only after the user approves it in the app, in the session's own tab, whoever calls it: a
+    panel agent, a shell command of any agent that reaches ``/mcp``, or an MCP client of the user's own. The agent's
+    name only labels the question, because the caller sets it. No tool reads, sends or writes a path in the folders
+    kept from the assistant (``claude_code.private_dirs``). Any failure is returned as a tool error (``isError``) for
+    the model to read. A server tool that changed something tells the workspace's tabs; a client tool announces its own
+    changes in its tab.
     """
     tool = tools.get(name)
     if tool is None:
@@ -102,13 +116,27 @@ async def call_tool(name: str, args: Any, tab_id: str | None, workspace: str, ag
         hit = claude_code.private_path(clean.get('local'), containing=True)
     if hit:
         return _tool_error(f'{hit} is in or holds a folder kept from the assistant.')
-    if tool.approval and agent and agent not in ASKS_ITSELF:
+    if name == 'app_api_call':  # a request the app would refuse anyway is refused before the user is asked
+        why = app_api.check(clean['method'], clean['path'], clean.get('query'), clean.get('body'))
+        if why:
+            return _tool_error(why)
+    if tool.approval:
+        text = approval_text(tool, clean)
+        if text is None:
+            return _tool_error(f'Not run: the arguments are longer than {APPROVAL_MAX_CHARS} characters, too long to '
+                               'show the user for approval. Split the work into smaller calls.')
+        if run_tab != tab_id:
+            text += f'\n\nIt runs in the other open tab {run_tab}.'
         try:
             # Imported only here, because mcp.py runs in the main backend.
             from backend.services.assistant import agents
-            label = agents.BY_ID[agent].label if agent in agents.BY_ID else agent
-            answer, failed = await bridge.call('approve_tool', {'tool': name, 'text': tool.approval(clean), 'agent': agent,
-                                                                'agent_label': label}, tab_id, workspace)
+            if agent in agents.BY_ID:
+                label = agents.BY_ID[agent].label
+            else:
+                label = 'An assistant or MCP client'
+            answer, failed = await bridge.call('approve_tool', {'tool': name, 'text': text, 'agent': agent or '',
+                                                                'agent_label': label}, tab_id, workspace,
+                                               timeout=APPROVAL_TIMEOUT_S)
         except bridge.NoTab as exc:
             answer, failed = str(exc), True
         if failed or not (isinstance(answer, dict) and answer.get('approved')):

@@ -194,7 +194,9 @@ def test_the_pages_own_requests_still_reach_them(monkeypatch, path):
 
 @pytest.mark.parametrize('method, path', [('POST', '/api/reports'), ('POST', '/api/reports/sync'), ('POST', '/api/hpc/run'),
                                           ('POST', '/api/hpc/files/put'), ('POST', '/api/hpc/files/get'),
-                                          ('PUT', '/api/sketch/MyCap/code')])
+                                          ('PUT', '/api/sketch/MyCap/code'), ('POST', '/api/hpc/jobs'),
+                                          ('DELETE', '/api/hpc/jobs/j1'), ('POST', '/api/hpc/mkdir'),
+                                          ('POST', '/api/palace/local/start')])
 def test_these_routes_are_for_the_dedicated_tools_or_the_user(sent, method, path):
     args = {'path': path} if method == 'GET' else {'path': path, 'method': method, 'summary': 'x', 'body': {}}
     out = tools.run('app_api_get' if method == 'GET' else 'app_api_call', args)
@@ -204,6 +206,7 @@ def test_these_routes_are_for_the_dedicated_tools_or_the_user(sent, method, path
 def test_a_custom_components_code_may_still_be_read(sent):
     assert app_api.refused('/api/sketch/MyCap/code', 'GET') is None
     assert app_api.refused('/api/sketch/MyCap/code', 'PUT')
+    assert app_api.refused('/api/hpc/jobs', 'GET') is None and app_api.refused('/api/palace/local/status') is None
 
 
 # --- no tool reaches the folders kept from the assistant ----------------------------------------------------------------
@@ -254,7 +257,7 @@ def test_a_non_claude_agent_is_refused_before_it_is_asked(private_cfg, sent, mon
     from backend.services.assistant import bridge
     asked = []
 
-    async def ask(name, args, tab, workspace):
+    async def ask(name, args, tab, workspace, timeout=None):
         asked.append((name, tab))
         return {'approved': True}, False
     monkeypatch.setattr(bridge, 'call', ask)
