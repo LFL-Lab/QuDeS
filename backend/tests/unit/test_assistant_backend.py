@@ -33,7 +33,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from backend.api import assistant as api
-from backend.services.assistant import claude_code, session_events, statusline, terminal, tools
+from backend.services.assistant import agents, claude_code, session_events, statusline, terminal, tools
 
 
 @pytest.fixture
@@ -341,6 +341,8 @@ def test_a_new_chat_starts_with_the_prepared_command(cfg, monkeypatch):
     spawned = []
     monkeypatch.setattr(terminal, '_ensure_reaper', lambda: None)
     monkeypatch.setattr(terminal, '_fresh_claude_code', lambda: None)
+    # The test machine need not have Claude Code installed: the command it prepares is a stand-in.
+    monkeypatch.setattr(agents, 'installed', lambda agent: True)
     monkeypatch.setattr(claude_code, 'prepare', lambda term_id, tab, ws, theme, resume: (['claude', term_id], {'A': '1'},
                                                                                         'D:/assistant'))
     monkeypatch.setattr(claude_code, 'cleanup', lambda term_id: None)

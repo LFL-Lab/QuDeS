@@ -66,6 +66,7 @@ def test_tools_lists_every_tool(client):
     assert body['devicelayout']['label'] == 'DeviceLayout.jl'
 
 
+@needs_layout_env  # DeviceLayout runs in the layout engine host: without that environment the note says so instead
 def test_devicelayout_without_julia_is_unavailable_with_setup_help(client, monkeypatch):
     monkeypatch.setenv('QUDES_JULIA', str(Path('definitely') / 'missing' / 'julia.exe'))
     manager.shutdown()  # the engine host keeps the environment it was started with

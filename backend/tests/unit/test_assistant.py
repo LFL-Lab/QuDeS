@@ -511,7 +511,9 @@ def test_the_clean_up_runs_on_a_timer(cfg, monkeypatch):
     monkeypatch.setattr(terminal, '_reaper', None)
     terminal._ensure_reaper()
     import time
-    time.sleep(0.2)
+    deadline = time.monotonic() + 10  # a busy CI machine can hold the timer back: wait for the runs, not a fixed time
+    while len(runs) < 3 and time.monotonic() < deadline:
+        time.sleep(0.01)
     monkeypatch.setattr(terminal, '_quitting', True)
     assert len(runs) >= 3
 

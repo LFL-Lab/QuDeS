@@ -216,8 +216,8 @@ def test_fetch_starts_a_background_download_into_the_results_folder(jobs_file, t
     assert started == [('p1', tmp_path / 'results')]
 
 
-def test_a_running_fetch_is_not_started_twice(jobs_file, monkeypatch):  # noqa: F811
-    _record(fetch={'state': 'running', 'message': 'Got results.json'})
+def test_a_running_fetch_is_not_started_twice(jobs_file, tmp_path, monkeypatch):  # noqa: F811
+    _record(local_dir=str(tmp_path), fetch={'state': 'running', 'message': 'Got results.json'})  # it makes <dir>/results
     monkeypatch.setattr(jobs, '_fetch_worker', lambda *a: pytest.fail('started twice'))
     assert jobs.fetch('p1')['fetch']['message'] == 'Got results.json'
 

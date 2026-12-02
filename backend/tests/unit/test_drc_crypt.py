@@ -160,6 +160,11 @@ def test_the_editor_saves_a_valid_deck_encrypted_and_refuses_a_broken_one(tmp_pa
 
     from backend.services import drc_deck_editor
 
+    try:  # the editor is a window: a Linux machine without a display (CI runs this under xvfb-run) cannot open it
+        tk.Tk().destroy()
+    except tk.TclError as e:
+        pytest.skip(f'no display for a Tk window: {e}')
+
     path = tmp_path / 'lab.qdeck'
     path.write_bytes(drc_crypt.encrypt(json.dumps(DECK).encode(), PHRASE, 'Lab'))
     errors = []
