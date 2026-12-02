@@ -408,8 +408,8 @@ export default function HpcLogin({ settings, set, statuses = {}, onStatus, busy,
         <HostEvents key={lower(h)} host={h} label={watched.length > 1 ? labelOf(h) : ''} onStatus={onStatus} />
       ))}
       <p className="sim-hint">
-        QuDeS uses your password for this login only. You'll be asked to confirm a new host key or unlock an
-        encrypted key after you connect. Use Connect to host to sign in to another cluster.
+        QuDeS uses your password for this login only. It asks you to verify a new host key or enter a key
+        passphrase when needed. Use Connect to host to sign in to another cluster.
       </p>
       {showTerminal && (
         <HpcTerminals key={lower(showTerminal)} host={showTerminal} shells={statuses[lower(showTerminal)]?.shells || []} />

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, ChartLine, PencilRuler, Server, Shapes, Workflow } from 'lucide-react'
+import { ArrowRight, ChartLine, PencilRuler, Server, Shapes, Workflow } from 'lucide-react'
 import './Home.css'
 
 const WORKFLOWS = [
@@ -45,7 +45,7 @@ export default function Home() {
                       <span className="home-shortcut-label">{label}</span>
                       <p>{text}</p>
                     </div>
-                    <ArrowUpRight className="home-shortcut-arrow" size={16} aria-hidden="true" />
+                    <ArrowRight className="home-shortcut-arrow" size={16} aria-hidden="true" />
                   </Link>
                 </li>
               ))}
