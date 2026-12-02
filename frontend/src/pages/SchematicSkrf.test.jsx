@@ -766,6 +766,31 @@ describe('Schematic page', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /^Stop/ })).toBeNull())
   })
 
+  it('Analyze and Stop before the solve an edit scheduled: no solve starts after Stop', async () => {
+    seed(DOC) // Solve as I edit is on here: opening the page schedules a solve
+    render(<SchematicSkrf />)
+    const base = globalThis.fetch
+    const solves = []
+    globalThis.fetch = vi.fn((url, opts) => {
+      const u = String(url)
+      if (u.endsWith('/schematic/skrf/solve')) {
+        solves.push(JSON.parse(opts.body).run)
+        return new Promise(() => {})
+      }
+      if (u.endsWith('/schematic/skrf/stop')) {
+        return Promise.resolve(new Response(JSON.stringify({ stopped: 0 }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+      }
+      return base(url, opts)
+    })
+    // At once, before the scheduled solve is due
+    fireEvent.click(await screen.findByRole('button', { name: /Analyze/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Stop/ }))
+    expect(await screen.findByText('Stopped')).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 800)) // well past the 350 ms delay of the scheduled solve
+    expect(solves).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /^Stop/ })).toBeNull()
+  })
+
   it('Export saves the schematic as a picture: the circuit alone, cropped to it with a margin, its looks inline', async () => {
     seed(DOC)
     render(<SchematicSkrf />)

@@ -19,6 +19,9 @@ permissions:
 
 env:
   UV_FROZEN: "1"          # use uv.lock as it is; fail instead of changing it
+  # One uv for every job. requirements/*.txt are uv's export of the locks, and a newer uv can write the same markers
+  # in another order, so the check of those files (pre-commit) runs with the uv they were written with.
+  UV_VERSION: "0.13.1"
   QT_QPA_PLATFORM: offscreen
   PYTHONUNBUFFERED: "1"
 
@@ -27,19 +30,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false  # no job pushes: the token is not left in .git/config
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: 22
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
         with:
+          version: ${{ env.UV_VERSION }}
           python-version: "3.13"
           enable-cache: true
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
-      - run: uvx pre-commit run --all-files --show-diff-on-failure --color always
+      - run: uvx --from pre-commit==4.7.0 pre-commit run --all-files --show-diff-on-failure --color always
 
   # The unit tests and the API tests are two jobs that run side by side: each takes tens of minutes on one core.
   backend:
@@ -51,20 +57,30 @@ jobs:
       matrix:
         suite: [unit, integration]
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
+          persist-credentials: false  # no job pushes: the token is not left in .git/config
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
           python-version: "3.13"
           enable-cache: true
           cache-dependency-glob: uv.lock
-      # Qt, OpenGL and fontconfig libraries that PySide6 and VTK load at import time
+      # The Qt, OpenGL, X11 and font libraries that PySide6, VTK and Gmsh load at import time (Qiskit Metal imports
+      # Gmsh, which links GLU, libOpenGL and the X11 libraries of its FLTK window), and a virtual display for the tests
+      # that open a Tk window.
       - name: System libraries
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1
+        run: >-
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends
+          libegl1 libgl1 libglu1-mesa libopengl0 libxft2 libxcursor1 libxinerama1 libxrender1
+          libxkbcommon0 libdbus-1-3 libfontconfig1 xvfb
       # The numpy of this app is our OpenBLAS wheel from packaging/wheels (pyproject.toml [tool.uv.sources]); torch
       # comes from the CPU index.
       - run: uv sync
       - name: Backend tests
-        run: uv run pytest -q -p no:cacheprovider backend/tests/${{ matrix.suite }}
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: xvfb-run -a uv run pytest -q -p no:cacheprovider "backend/tests/${SUITE}"
 
   frontend:
     runs-on: ubuntu-latest
@@ -73,8 +89,10 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false  # no job pushes: the token is not left in .git/config
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -89,9 +107,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
+          persist-credentials: false  # no job pushes: the token is not left in .git/config
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
           python-version: "3.13"
           enable-cache: true
           cache-dependency-glob: uv.lock

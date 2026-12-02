@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import traceback
 from pathlib import Path
@@ -78,6 +79,23 @@ def _literal(v):
     if isinstance(value, tuple):
         return list(value)
     return value
+
+
+_GDSWELL_LAYER = re.compile(r'^L\((\d+),\s*(\d+)\)$')
+
+
+def _layer_args(params: dict) -> dict:
+    """Split a gdswell ``layer`` argument kept as its repr (``"L(1,0)"``) into the ``layer`` and ``datatype`` numbers.
+
+    gdswell's cells take ``layer=gw.Layer(1, 0)``; the library's cells take the two numbers. A ``datatype`` that is
+    there already is kept.
+    """
+    match = _GDSWELL_LAYER.match(params.get('layer')) if isinstance(params.get('layer'), str) else None
+    if not match:
+        return params
+    out = {**params, 'layer': int(match.group(1))}
+    out.setdefault('datatype', int(match.group(2)))
+    return out
 
 
 def _run(script: Path) -> tuple[dict, str | None]:
@@ -183,7 +201,7 @@ def _klayout_of(top, tool: str):
                 params = json.loads(raw) if raw else {}
             except (TypeError, ValueError):
                 params = {}
-            return function_name, {k: _literal(v) for k, v in params.items()}
+            return function_name, _layer_args({k: _literal(v) for k, v in params.items()})
     return layout, kcell, meta
 
 

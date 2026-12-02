@@ -149,6 +149,8 @@ def test_a_start_the_service_does_not_answer_is_reported(data, calls, monkeypatc
     ('darwin', 'state = running', 0, True), ('darwin', 'state = not running', 0, False)])
 def test_whether_the_os_has_the_service_running(monkeypatch, os_name, out, code, running):
     monkeypatch.setattr(ctl, '_os', lambda: os_name)
+    # The Windows branch passes a Windows-only creation flag, which subprocess lacks on Linux and macOS.
+    monkeypatch.setattr(ctl.subprocess, 'CREATE_NO_WINDOW', 0x08000000, raising=False)
     seen = []
     monkeypatch.setattr(ctl.subprocess, 'run', lambda cmd, **kw: seen.append(cmd) or SimpleNamespace(returncode=code, stdout=out))
     assert ctl._running() is running

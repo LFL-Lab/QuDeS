@@ -58,6 +58,16 @@ the frontend lint, tests and demo build, and the developer guide build with warn
 pull request cancels the run before it. The end-to-end tests are not part of CI; run them locally before a large
 frontend change.
 
+`.github/workflows/security.yml` runs on every pull request, every push to `main` and once a week. It checks the
+locked Python packages of the three uv environments and the npm packages of the web app and the assistant's agents
+against the published advisories, and checks the workflows with [zizmor](https://docs.zizmor.sh). Run the Python
+check yourself with `uv run --no-project python packaging/audit_dependencies.py` and the npm one with `npm audit` in
+the folder of a `package-lock.json`. To fix a match, upgrade that package in its lock (`uv lock --upgrade-package
+NAME`, `npm audit fix`), export the requirements files again and run the tests.
+
+The workflows pin every action, and `.pre-commit-config.yaml` every hook, to a commit, with the version in a comment.
+To update one, resolve the new tag to its commit (`gh api repos/OWNER/ACTION/commits/TAG --jq .sha`) and change both.
+
 ## Pull requests
 
 Keep a pull request to one topic and add tests for what it changes. Commit messages follow

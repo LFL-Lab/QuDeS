@@ -104,6 +104,7 @@ quota, so stop the Codespace when you are done. See [docs/codespaces.md](docs/co
 |---|---|---|---|
 | System | Windows | glibc 2.28 or newer (RHEL 8, Debian 10, Ubuntu 20.04 and later) | Apple silicon (M1 or newer) |
 | Programs the app needs | [uv](https://docs.astral.sh/uv/), [git](https://git-scm.com/), [Node.js](https://nodejs.org/) 20.19+ or 22.12+ | same | same |
+| System libraries | included | OpenGL (with GLU), EGL, X11 (Xft, Xcursor, Xinerama, Xrender), xkbcommon and fontconfig. Most desktops have them, and the installer names any that are missing | included |
 | Disk space for a first install | about 10 GB | about 10 GB | about 10 GB |
 | Ansys AEDT (optional) | yes | yes | not available |
 

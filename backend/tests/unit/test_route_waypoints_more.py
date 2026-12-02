@@ -142,7 +142,8 @@ def test_a_free_meander_draws_the_runs_and_height_asked_for(metal):
     ys = sorted({round(p[1], 9) for p in route.guide_points})
     assert ys == [-0.2, 0.0, 0.2]  # 0.4 mm from one side to the other
     assert is_manhattan(route.guide_points)
-    assert actual_length(route) == pytest.approx(3.0124356, abs=1e-6)
+    # 3.0124356 mm on Windows, 3.0124321 mm on Linux: the rounded corners differ by a few nm between platforms
+    assert actual_length(route) == pytest.approx(3.0124356, abs=1e-5)
 
 
 def test_a_cpw_route_draws_its_trace_and_the_cut_out_around_it_with_no_further_fillet(metal):

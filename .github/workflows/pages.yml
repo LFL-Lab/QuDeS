@@ -8,10 +8,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Read-only by default. Only the deploy job, which runs no code from the repository, may publish to Pages.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -21,10 +20,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           lfs: true
-      - uses: actions/setup-node@v4
+          persist-credentials: false  # nothing is pushed: the token is not left in .git/config
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -34,19 +34,24 @@ jobs:
         run: npm ci
       - name: Build the demo under the repository's path
         working-directory: frontend
-        run: npm run build:demo -- --base=/${{ github.event.repository.name }}/
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}  # through the environment, never pasted into the script
+        run: npm run build:demo -- "--base=/${REPO_NAME}/"
       - name: Let a link to a page (for example /<repository>/hpc) open the app
         run: cp frontend/dist-demo/index.html frontend/dist-demo/404.html
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa  # v3.0.1
         with:
           path: frontend/dist-demo
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write     # publish the artifact the build job uploaded
+      id-token: write  # the OIDC token deploy-pages proves the workflow's identity with
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e  # v4.0.5

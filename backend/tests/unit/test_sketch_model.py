@@ -303,7 +303,21 @@ def test_golden_file_matches_the_python_implementation():
     if os.environ.get('UPDATE_GOLDEN'):
         GOLDEN.write_text(json.dumps(expected, indent=1), encoding='utf-8')
     on_disk = json.loads(GOLDEN.read_text(encoding='utf-8'))
-    assert on_disk == expected
+    # The arcs come from sin and cos, whose last digit differs between the C libraries of Windows, Linux and macOS.
+    assert _same(on_disk, expected), 'the golden file differs from the Python implementation'
+
+
+def _same(a, b) -> bool:
+    """Whether two JSON values are equal, numbers to within 1e-9 (relative or absolute)."""
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a is b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-9)
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    return a == b
 
 
 # --- attachments ------------------------------------------------------------------------------------------------

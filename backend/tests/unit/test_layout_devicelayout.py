@@ -6,6 +6,8 @@ group of snap-connected instances (fuse! for snaps, route! for routes), planned,
 checked and rendered into its own cell that the top cell references at the
 group's pose. Running it needs Julia >= 1.10 with DeviceLayout (see TESTING.md).
 """
+from pathlib import Path
+
 import pytest
 
 from backend.services.layout import engine_devicelayout as dl
@@ -100,9 +102,11 @@ def test_route_inside_a_group_uses_straight_and_90():
 
 
 def test_source_maps_layers_to_the_qudes_convention_and_saves_the_gds():
-    src = dl.julia_source({**DOC, 'connections': DOC['connections'][:2]}, 'C:\\tmp\\out.gds')
+    # A path with this OS's separators: Julia gets it with forward slashes.
+    gds = str(Path('tmp', 'designs', 'out.gds').absolute())
+    src = dl.julia_source({**DOC, 'connections': DOC['connections'][:2]}, gds)
     assert 'metal_positive=GDSMeta(1, 0), metal_negative=GDSMeta(1, 1)' in src
-    assert 'save("C:/tmp/out.gds", top)' in src
+    assert f'save("{Path(gds).as_posix()}", top)' in src and '\\' not in Path(gds).as_posix()
     assert 'println("HOOK|' in src and 'println("NODE|' in src
 
 

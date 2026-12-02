@@ -96,6 +96,19 @@ fi
 NPM="$(dirname "$NODE")/npm"
 [ -x "$NPM" ] || NPM="$(find_tool npm)" || fail 'npm was not found next to node.'
 for t in rsync curl; do command -v "$t" >/dev/null 2>&1 || warn "$t is not installed: copying the app (rsync) or the uv download (curl) needs it."; done
+# The OpenGL, X11, keyboard and font libraries that Qt (PySide6), VTK and Gmsh load. Qiskit Metal imports Gmsh, which
+# links GLU, libOpenGL and the X11 libraries of its window, so without them no Qiskit Metal design builds. Most desktops
+# have them; servers and containers often do not.
+LDCONFIG="$(command -v ldconfig || echo /sbin/ldconfig)"
+if [ -x "$LDCONFIG" ]; then
+  libs="$("$LDCONFIG" -p 2>/dev/null)"
+  missing=''
+  for l in libGL.so.1 libGLU.so.1 libOpenGL.so.0 libEGL.so.1 libXft.so.2 libXcursor.so.1 libXinerama.so.1 \
+           libXrender.so.1 libxkbcommon.so.0 libfontconfig.so.1; do
+    printf '%s' "$libs" | grep -qF "$l" || missing="$missing $l"
+  done
+  [ -z "$missing" ] || warn "Missing system libraries:$missing. Install them (Debian/Ubuntu: sudo apt install libgl1 libglu1-mesa libopengl0 libegl1 libxft2 libxcursor1 libxinerama1 libxrender1 libxkbcommon0 libfontconfig1; Fedora/RHEL: sudo dnf install mesa-libGL mesa-libGLU libglvnd-opengl mesa-libEGL libXft libXcursor libXinerama libXrender libxkbcommon fontconfig), or Qiskit Metal designs and the 3D views will not load."
+fi
 
 # --- keep everything in the app folder ------------------------------------------
 mkdir -p "$PREFIX" || fail "Cannot create $PREFIX."
