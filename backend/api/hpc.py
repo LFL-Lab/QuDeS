@@ -467,10 +467,11 @@ async def terminal(ws: WebSocket):
                 session.send(str(msg.get('data') or ''))
             elif kind == 'resize':
                 session.resize(msg.get('cols') or 120, msg.get('rows') or 32)
+            # an answer names its prompt (the prompt event's id): one meant for an earlier prompt is dropped
             elif kind == 'answers' and not shell_id:
-                session.answer([str(a) for a in msg.get('answers') or []])
+                session.answer([str(a) for a in msg.get('answers') or []], prompt_id=msg.get('id'))
             elif kind == 'cancel' and not shell_id:
-                session.answer(cancel=True)
+                session.answer(cancel=True, prompt_id=msg.get('id'))
     except (WebSocketDisconnect, RuntimeError, ValueError):
         pass
     finally:

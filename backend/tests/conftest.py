@@ -43,6 +43,8 @@ _DRC_VAULT.mkdir()
 os.environ['QUDES_DRC_VAULT'] = str(_DRC_VAULT)
 # Foundry profiles: the tests' own folder (empty: no foundry), never the app's user_data/foundries.
 os.environ['QUDES_FOUNDRIES'] = str(_RUN_DIR / 'foundries')
+# HPC logins never try the developer's own SSH agent (test_hpc_login_security.py fakes one where it is tested).
+os.environ['QUDES_HPC_NO_AGENT'] = '1'
 
 if str(_ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(_ROOT_DIR))

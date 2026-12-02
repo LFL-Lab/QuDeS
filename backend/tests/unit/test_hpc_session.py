@@ -226,6 +226,8 @@ def test_ask_emits_prompt_sets_auth_state_and_returns_answers(s):
     out = s._ask('T', 'I', [('One: ', False), ('Two: ', True)])
     assert out == ['a', 'b']
     (prompt,) = rec.of('prompt')
+    prompt_id = prompt.pop('id')
+    assert len(prompt_id) == 32  # a new id per prompt: an answer must name it (see the answer tests)
     assert prompt == {'type': 'prompt', 'title': 'T', 'instructions': 'I',
                       'prompts': [{'text': 'One: ', 'echo': False}, {'text': 'Two: ', 'echo': True}]}
     assert rec.states()[-1] == 'auth'
@@ -626,6 +628,10 @@ class FakeConnTransport:
         self.keepalive = None
         self.closed = False
         self.authenticated = True
+        self.options = type('Options', (), {'key_types': ('ssh-ed25519', 'rsa-sha2-512', 'ssh-rsa')})()
+
+    def get_security_options(self):
+        return self.options
 
     def start_client(self, timeout):
         pass

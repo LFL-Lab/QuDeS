@@ -117,6 +117,20 @@ describe('login', () => {
     await waitFor(() => expect(m.connect).toHaveBeenLastCalledWith(expect.objectContaining({ password: null })))
   })
 
+  it('never saves the password with the page settings, nor anywhere else in the browser', async () => {
+    renderHpc()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Host' })).toHaveValue('login.cluster.edu'))
+    fireEvent.change(within(field('User')).getByRole('textbox'), { target: { value: 'alice' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'pw-not-to-keep' } })
+    fireEvent.click(screen.getByRole('button', { name: /Connect/ }))
+    await waitFor(() => expect(m.connect).toHaveBeenCalled())
+    expect(screen.getByLabelText('Password')).toHaveValue('')
+    const stored = [localStorage, sessionStorage].flatMap((store) =>
+      Object.keys(store).map((key) => store.getItem(key)))
+    expect(stored.join('\n')).not.toContain('pw-not-to-keep')
+    expect(JSON.parse(localStorage.getItem(STORE_KEY)).user).toBe('alice')  // the settings themselves are saved
+  })
+
   it('shows a failed connect in the error banner without the HTTP status code', async () => {
     m.connect.mockRejectedValue(new Error('401 Authentication failed'))
     localStorage.setItem(STORE_KEY, JSON.stringify({ user: 'alice' }))

@@ -97,7 +97,7 @@ def test_defaults_without_any_file(places):
                                  'palace': {'default_setup': '', 'palace_cmd': '', 'default_subfolder': 'palace_runs'},
                                  'jobs': ['aedt', 'palace'],
                                  'probe_roots': {'scratch': ['/scratch*'], 'project': ['/project*']},
-                                 'source': None, 'clusters': []}
+                                 'source': None, 'host_keys': [], 'clusters': []}
 
 
 def test_probe_roots_are_the_sites_or_the_usual_ones(places):

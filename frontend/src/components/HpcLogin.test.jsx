@@ -66,12 +66,12 @@ describe('HpcLogin', () => {
 
   it('a host-key question from the server is answered on the page', () => {
     renderLogin({ state: 'auth' })
-    act(() => sockets[0].onmessage({ data: JSON.stringify({ type: 'prompt', title: 'Unknown host', instructions: 'Host key fingerprint',
+    act(() => sockets[0].onmessage({ data: JSON.stringify({ type: 'prompt', id: 'k1', title: 'Unknown host', instructions: 'Host key fingerprint',
       prompts: [{ text: 'Continue connecting (yes/no)? ', echo: true }] }) }))
     const input = screen.getByLabelText('Continue connecting (yes/no)?')
     fireEvent.change(input, { target: { value: 'yes' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-    expect(sockets[0].sent).toEqual([{ type: 'answers', answers: ['yes'] }])
+    expect(sockets[0].sent).toEqual([{ type: 'answers', id: 'k1', answers: ['yes'] }])
     expect(screen.queryByLabelText('Continue connecting (yes/no)?')).toBeNull()
   })
 })
@@ -80,7 +80,7 @@ describe('HpcLogin', () => {
 // to /api/hpc/terminal?host=... for login events. {type:'status', state} frames drive the
 // status badge via onStatus (the parent owns `status`); {type:'prompt'} frames
 // are the questions of the SSH connection (an unknown host key, a key passphrase) and are
-// answered with {type:'answers', answers:[...]} or {type:'cancel'}.
+// answered with {type:'answers', id, answers:[...]} or {type:'cancel', id}, naming the prompt they answer.
 const BASE = { settings: SETTINGS, set: () => {}, onStatus: () => {}, busy: null, onConnect: () => {}, onDisconnect: () => {} }
 
 describe('HpcLogin: form and states', () => {
@@ -222,14 +222,14 @@ describe('HpcLogin: login events socket', () => {
 
   it('answers a prompt with no questions automatically with []', () => {
     renderLogin({ state: 'auth' })
-    frame({ type: 'prompt', prompts: [] })
-    expect(sockets[0].sent).toEqual([{ type: 'answers', answers: [] }])
+    frame({ type: 'prompt', id: 'k2', prompts: [] })
+    expect(sockets[0].sent).toEqual([{ type: 'answers', id: 'k2', answers: [] }])
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('hidden (echo: false) prompts use a password field; Enter sends all answers in order', () => {
     renderLogin({ state: 'auth' })
-    frame({ type: 'prompt', prompts: [{ text: 'Extra question:', echo: true }, { text: 'Favorite color:', echo: false }] })
+    frame({ type: 'prompt', id: 'k3', prompts: [{ text: 'Extra question:', echo: true }, { text: 'Favorite color:', echo: false }] })
     const dialog = screen.getByRole('dialog', { name: 'Login prompt' }) // no title: default label
     expect(dialog).toHaveTextContent('Login')
     const color = screen.getByLabelText('Favorite color:')
@@ -237,25 +237,25 @@ describe('HpcLogin: login events socket', () => {
     fireEvent.change(screen.getByLabelText('Extra question:'), { target: { value: 'blue' } })
     fireEvent.change(color, { target: { value: 'green' } })
     fireEvent.keyDown(color, { key: 'Enter' })
-    expect(sockets[0].sent).toEqual([{ type: 'answers', answers: ['blue', 'green'] }])
+    expect(sockets[0].sent).toEqual([{ type: 'answers', id: 'k3', answers: ['blue', 'green'] }])
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('shows the instructions text and submits on Enter in a visible field', () => {
     renderLogin({ state: 'auth' })
-    frame({ type: 'prompt', title: 'Unknown host', instructions: 'Check the fingerprint', prompts: [{ text: 'Accept:', echo: true }] })
+    frame({ type: 'prompt', id: 'k4', title: 'Unknown host', instructions: 'Check the fingerprint', prompts: [{ text: 'Accept:', echo: true }] })
     expect(screen.getByRole('dialog', { name: 'Unknown host' })).toHaveTextContent('Check the fingerprint')
     const input = screen.getByLabelText('Accept:')
     fireEvent.change(input, { target: { value: 'yes' } })
     fireEvent.keyDown(input, { key: 'Enter' })
-    expect(sockets[0].sent).toEqual([{ type: 'answers', answers: ['yes'] }])
+    expect(sockets[0].sent).toEqual([{ type: 'answers', id: 'k4', answers: ['yes'] }])
   })
 
   it('the X cancels the login ({type: "cancel"}) and closes the prompt', () => {
     renderLogin({ state: 'auth' })
-    frame({ type: 'prompt', title: 'Host key', prompts: [{ text: 'Accept?', echo: true }] })
+    frame({ type: 'prompt', id: 'k5', title: 'Host key', prompts: [{ text: 'Accept?', echo: true }] })
     fireEvent.click(screen.getByRole('button', { name: 'Cancel the login' }))
-    expect(sockets[0].sent).toEqual([{ type: 'cancel' }])
+    expect(sockets[0].sent).toEqual([{ type: 'cancel', id: 'k5' }])
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -270,7 +270,7 @@ describe('HpcLogin: login events socket', () => {
 
   it('does not send answers while the socket is not open (the prompt still closes)', () => {
     renderLogin({ state: 'auth' })
-    frame({ type: 'prompt', prompts: [{ text: 'Extra question:', echo: true }] })
+    frame({ type: 'prompt', id: 'k3', prompts: [{ text: 'Extra question:', echo: true }] })
     sockets[0].readyState = 3 // CLOSED
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     expect(sockets[0].sent).toEqual([])

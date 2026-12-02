@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 from backend.services import app_paths
 
@@ -141,7 +142,35 @@ def _cluster(h: dict, source) -> dict:
             'default_partition': default,
             'default_setup': _lines(h.get('default_setup')), 'palace': _palace(h.get('palace')),
             'resources': _resources(h.get('resources')),
-            'jobs': jobs, 'probe_roots': _probe_roots(h.get('probe_roots')), 'source': source}
+            'jobs': jobs, 'probe_roots': _probe_roots(h.get('probe_roots')), 'source': source,
+            'host_keys': _host_keys(h.get('host_keys'))}
+
+
+def _host_keys(given) -> list[str]:
+    """Return the host key fingerprints the site's admins published for a cluster, as ``SHA256:...`` strings.
+
+    One string or a list; anything else (an MD5 fingerprint, a blank) is left out, so a typo cannot pass for a key.
+    """
+    items = [given] if isinstance(given, str) else given if isinstance(given, list) else []
+    return [str(item).strip() for item in items if _FINGERPRINT.fullmatch(str(item).strip())]
+
+
+_FINGERPRINT = re.compile(r'SHA256:[A-Za-z0-9+/]{43}=?')
+
+
+def host_fingerprints(host: str, port: int) -> list[str]:
+    """Return the published host key fingerprints of the site's cluster on exactly `host` and `port`.
+
+    Unlike :func:`hpc` this never falls back to the first cluster: a fingerprint vouches only for its own host.
+    """
+    base = load().get('hpc') or {}
+    raw = [base] + [c for c in base.get('clusters') or [] if isinstance(c, dict) and c.get('host')]
+    wanted = (host or '').strip().lower()
+    out: list[str] = []
+    for c in raw:
+        if str(c.get('host') or '').strip().lower() == wanted and int(c.get('port') or 22) == int(port or 22):
+            out += _host_keys(c.get('host_keys'))
+    return out
 
 
 def _probe_roots(given) -> dict:
