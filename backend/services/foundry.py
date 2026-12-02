@@ -43,7 +43,7 @@ _ID = re.compile(r'[a-z][a-z0-9_]{0,31}')
 _BUMP_RULE_KEYS = ('min_gap_um', 'corner_zone_um')
 _UM_PER_MM = 1000.0
 
-# The profiles read from the folder, keyed by the folder's (path, mtime) list so a changed file is read again.
+# The profiles read from the folder, keyed by the folder's (path, mtime, size) list so a changed file is read again.
 _cache: dict = {'key': None, 'profiles': {}, 'errors': []}
 
 
@@ -143,7 +143,8 @@ def _load() -> dict:
     folder = app_paths.foundries_dir()
     shipped = sorted(BUILTIN_DIR.glob('*.json')) if BUILTIN_DIR.is_dir() else []
     files = sorted(folder.glob('*.json')) if folder.is_dir() else []
-    key = tuple((str(path), path.stat().st_mtime_ns) for path in (*shipped, *files))
+    # The size too: a file saved again within the clock tick of the file system keeps its modification time.
+    key = tuple((str(path), (st := path.stat()).st_mtime_ns, st.st_size) for path in (*shipped, *files))
     if key == _cache['key']:
         return _cache
     found, problems = {}, []
