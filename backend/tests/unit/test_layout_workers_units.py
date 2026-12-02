@@ -245,3 +245,11 @@ def test_the_import_worker_says_so_when_a_script_leaves_no_design(tmp_path):
                    capture_output=True, text=True, timeout=120, cwd=str(ROOT))
     assert json.loads(out.read_text(encoding='utf-8')) == {
         'ok': False, 'error': 'The script finished but no gdswell / gdsfactory cell was found.'}
+
+
+def test_a_gdswell_layer_kept_as_its_repr_becomes_the_layer_and_datatype_numbers():
+    assert siw._layer_args({'layer': 'L(1,0)', 'width': 5}) == {'layer': 1, 'datatype': 0, 'width': 5}
+    assert siw._layer_args({'layer': 'L(10, 2)'}) == {'layer': 10, 'datatype': 2}
+    assert siw._layer_args({'layer': 'L(3,4)', 'datatype': 7}) == {'layer': 3, 'datatype': 7}  # kept
+    assert siw._layer_args({'layer': 5}) == {'layer': 5} and siw._layer_args({'layer': 'metal'}) == {'layer': 'metal'}
+    assert siw._layer_args({}) == {}
