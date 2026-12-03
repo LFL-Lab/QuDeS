@@ -14,6 +14,12 @@ The web app is built into the payload's frontend/dist (``npm ci``, then ``vite b
 Node.js and npm, and an installed app does not: it serves that build with backend/web_server.py. Of the web app's
 source only the Knowledge docs are staged, which the assistant searches (backend/services/assistant/knowledge.py).
 
+The tutorials' pictures and clips and the tutorial search model are not in the payload: they go into the tutorial pack,
+dist/QuDeS-tutorials-<version>.zip, an optional download the app installs into tools/tutorials
+(backend/services/tutorial_pack.py). The payload keeps the getting-started tutorial's media (KEEP_MEDIA) and
+frontend/dist/tutorials/pack.json, which names the pack and its SHA-256. The pack is stored, not compressed (the media
+are compressed already), with fixed dates and a sorted order, so every platform's build makes the same file.
+
 A release build (``--release``, or QUDES_RELEASE=1 for the platform builders) also refuses to build when a shipped
 tracked file has uncommitted changes, stamps the version with the commit's time instead of the clock (so the same
 commit gives the same payload), and requires the DRC code to be signed by the release key for this version
@@ -30,6 +36,7 @@ import subprocess
 import sys
 import time
 import tomllib
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,6 +83,11 @@ DRC_SCRIPTS = {
 DRC_SCRIPTS['linux'] += ['packaging/linux/install.sh', 'packaging/linux/uninstall.sh', 'packaging/linux/qudes.desktop']
 # Where the web app's build goes in the payload (build_web_app).
 WEB_BUILD = 'frontend/dist'
+# The tutorial pack (make_tutorial_pack): these folders of the build's tutorials/ go into it, and of the media only the
+# getting-started tutorials' stay in the payload.
+PACK_PARTS = ('media', 'search-model')
+KEEP_MEDIA = ('app-tour',)
+PACK_DATE = (2020, 1, 1, 0, 0, 0)
 # Missing is fine for these: the Design tab's templates exist once one is saved, and the signature files once a
 # release is signed.
 OPTIONAL = {'design_templates', *_SIGNATURE}
@@ -113,9 +125,19 @@ def _skipped(rel: str) -> bool:
     return Path(rel).suffix in SKIP_SUFFIXES
 
 
+# Each wheel in packaging/wheels installs on one platform (pyproject's [tool.uv.sources]), and `uv sync --frozen` reads
+# only the wheel it installs: a payload carries only its own target's.
+WHEEL_TAGS = {'windows': ('-win_',), 'linux': ('-manylinux', '-linux_'), 'macos': ('-macosx_',)}
+
+
+def _other_platform_wheel(rel: str, target: str) -> bool:
+    return (rel.startswith('packaging/wheels/') and rel.endswith('.whl')
+            and not any(tag in rel.rsplit('/', 1)[-1] for tag in WHEEL_TAGS[target]))
+
+
 def select(target: str, tracked: set[str]) -> list[str]:
     """The reviewed file list: every tracked file named by TOP_FILES, INCLUDE and the target's DRC_SCRIPTS (a folder
-    stands for the tracked files under it), minus what _skipped leaves out."""
+    stands for the tracked files under it), minus what _skipped leaves out and the wheels of other platforms."""
     if target not in DRC_SCRIPTS:
         raise ValueError(f'unknown target {target!r}: windows, macos or linux')
     chosen: set[str] = set()
@@ -124,7 +146,7 @@ def select(target: str, tracked: set[str]) -> list[str]:
         if name in tracked:
             chosen.add(name)
         elif under:
-            chosen.update(p for p in under if not _skipped(p))
+            chosen.update(p for p in under if not _skipped(p) and not _other_platform_wheel(p, target))
         elif name not in OPTIONAL:
             raise BuildError(f'{name} is not tracked by git: commit it, or take it off the list in build_payload.py')
     return sorted(chosen)
@@ -214,13 +236,68 @@ def build_web_app(dest: Path) -> None:
         raise BuildError(f'the web app build wrote no index.html into {dest}')
 
 
+def tutorial_pack_name(ver: str) -> str:
+    return f'QuDeS-tutorials-{ver}.zip'
+
+
+def make_tutorial_pack(tutorials: Path, out: Path, ver: str, repository: str | None = None) -> dict:
+    """Move the tutorial media and the search model of a web app build (`tutorials`, its tutorials/ folder) into the
+    tutorial pack `out`, keep the KEEP_MEDIA media with a manifest of only them, and write tutorials/pack.json.
+
+    `ver` is the app version the pack belongs to (the release tag is v<ver>), and `repository` ('owner/name') the
+    GitHub repository whose release carries the pack, for the app's Download button; without it the app installs the
+    pack from a file only.
+
+    Returns
+    -------
+    dict
+        What pack.json says: file, version, bytes, sha256, files, url.
+
+    Raises
+    ------
+    BuildError
+        When the build has no tutorial media (a checkout without its Git LFS files, say).
+    """
+    files = sorted((p for part in PACK_PARTS if (tutorials / part).is_dir() for p in (tutorials / part).rglob('*')
+                    if p.is_file()), key=lambda p: p.relative_to(tutorials).as_posix())
+    media = tutorials / 'media' / 'manifest.json'
+    if not media.is_file():
+        raise BuildError(f'{media} is missing: the web app build has no tutorial media')
+    lfs = b'version https://git-lfs.github.com/spec/v1'
+    if any(p.suffix in ('.webp', '.webm') and p.read_bytes()[:len(lfs)] == lfs for p in files):
+        raise BuildError('the tutorial media are Git LFS pointers, not the files: run `git lfs pull` first')
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_STORED) as z:
+        for p in files:
+            info = zipfile.ZipInfo(p.relative_to(tutorials).as_posix(), date_time=PACK_DATE)
+            info.external_attr = 0o644 << 16
+            info.create_system = 3  # the same header on every OS
+            z.writestr(info, p.read_bytes())
+    manifest = json.loads(media.read_text(encoding='utf-8'))
+    kept = {key: value for key, value in manifest.items() if key.split('/')[0] in KEEP_MEDIA}
+    for part in PACK_PARTS:
+        for p in sorted((tutorials / part).iterdir()) if (tutorials / part).is_dir() else []:
+            if not (part == 'media' and p.name in KEEP_MEDIA):
+                shutil.rmtree(p) if p.is_dir() else p.unlink()
+    media.write_text(json.dumps(kept, sort_keys=True, separators=(',', ':')), encoding='utf-8')
+    if (tutorials / 'search-model').is_dir() and not any((tutorials / 'search-model').iterdir()):
+        (tutorials / 'search-model').rmdir()
+    digest = hashlib.sha256(out.read_bytes()).hexdigest()
+    url = f'https://github.com/{repository}/releases/download/v{ver}/{out.name}' if repository else None
+    info = {'file': out.name, 'version': ver, 'bytes': out.stat().st_size, 'sha256': digest, 'files': len(files),
+            'url': url}
+    (tutorials / 'pack.json').write_text(json.dumps(info, indent=1) + '\n', encoding='utf-8')
+    return info
+
+
 def host_target() -> str:
     return {'win32': 'windows', 'darwin': 'macos'}.get(sys.platform, 'linux')
 
 
 def build(target: str | None = None, release: bool | None = None) -> tuple[Path, str]:
-    """The payload for `target` ('windows', 'macos', 'linux'; default: this computer's OS). Every prebuilt wheel goes
-    along (uv.lock names them all). `release` defaults to QUDES_RELEASE=1 in the environment."""
+    """The payload for `target` ('windows', 'macos', 'linux'; default: this computer's OS), with the target's own
+    prebuilt wheels, and the tutorial pack next to it in dist/. `release` defaults to QUDES_RELEASE=1 in the
+    environment."""
     target = target or host_target()
     if release is None:
         release = os.environ.get('QUDES_RELEASE') == '1'
@@ -240,6 +317,11 @@ def build(target: str | None = None, release: bool | None = None) -> tuple[Path,
     if not (PAYLOAD / 'launcher' / 'icons' / 'qudes.ico').is_file():
         raise BuildError('launcher/icons is missing - run launcher/make_icons.py first.')
     build_web_app(PAYLOAD / WEB_BUILD)
+    base = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))['project']['version']
+    pack = make_tutorial_pack(PAYLOAD / WEB_BUILD / 'tutorials', DIST / tutorial_pack_name(base), base,
+                              os.environ.get('GITHUB_REPOSITORY'))
+    # The release attaches one platform's pack; this line lets it check that every payload wants that same file.
+    (DIST / f'tutorial-pack-{target}.sha256').write_text(f"{pack['sha256']}  {pack['file']}\n", encoding='utf-8')
     ver = version(release)
     (PAYLOAD / 'VERSION').write_text(ver + '\n', encoding='utf-8')
     if release:

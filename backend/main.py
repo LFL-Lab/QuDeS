@@ -44,7 +44,7 @@ from backend.services import workspace as workspace_service
 from backend.services.layout import manager as layout_manager
 from backend.api import (
     assistant, design, drc, foundry, gds_source, gdsfab, gdsimport, hpc, jobs, layout, lom, meander_design, mesh, modules,
-    palace, qcap, reports, results, schematic, sim, sketch, squadds, system, tracker,
+    palace, qcap, reports, results, schematic, sim, sketch, squadds, system, tracker, tutorials,
 )
 
 app = FastAPI(title='QuDeS', version=system.app_version().split('+')[0])
@@ -142,6 +142,7 @@ app.include_router(squadds.router)
 app.include_router(qcap.router)
 app.include_router(gds_source.router)
 app.include_router(tracker.router)
+app.include_router(tutorials.router)
 app.include_router(jobs.router)  # /api/jobs/busy: the launcher waits on it before it restarts this backend
 app.include_router(assistant.bridge_router)
 app.include_router(assistant.mcp_router)  # /mcp: the app's tools for Claude Code

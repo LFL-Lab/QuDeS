@@ -1,5 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom'
 import TutorialBrowser from './TutorialBrowser.jsx'
+import TutorialPackBanner from './TutorialPackBanner.jsx'
 import './panel.css'
 
 /**
@@ -12,6 +13,7 @@ export default function TutorialsPage() {
   return (
     <div className="tutorials-page">
       <h1>Tutorials</h1>
+      <TutorialPackBanner />
       <TutorialBrowser selectedId={id} onSelect={(next) => navigate(`/tutorials/${next}`)} onBack={() => navigate('/tutorials')} />
     </div>
   )

@@ -543,3 +543,57 @@
   font-size: var(--text-sm);
   line-height: 1.4;
 }
+
+/* ---- the optional tutorial pack (TutorialPackBanner) */
+
+.tut-pack {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.tut-pack p {
+  margin: 0 0 8px;
+}
+
+.tut-pack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tut-pack-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tut-pack-btn:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.tut-pack-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.tut-pack .tut-pack-note {
+  margin: 8px 0 0;
+  color: var(--color-text-muted);
+}
+
+.tut-pack .tut-pack-error {
+  margin: 8px 0 0;
+  color: var(--color-danger);
+}

@@ -24,7 +24,7 @@ computer needs Node.js 20.19+ or 22.12+ and npm. Of the web app's source only th
 **Windows.** `QuDeS-Setup-<version>.exe` is a normal setup wizard (Inno Setup, `packaging/windows/QuDeS.iss`): welcome,
 license, install folder (default `%LOCALAPPDATA%\Programs\QuDeS`; no admin rights are needed), optional desktop shortcut,
 progress, finish. After copying the files it opens a console window that sets up the environments (`setup-env.ps1`:
-`uv sync --frozen` on Python 3.13, the design tools and the Mesh subtab's Meshwell / Gmsh environment, and Claude Code
+`uv sync --frozen --no-default-groups` on Python 3.13, the design tools and the Mesh subtab's Meshwell / Gmsh environment, and Claude Code
 when Node.js is there; the first time several minutes, internet needed) and offers to install
 uv, git or Node.js if they are missing. If that step fails the files stay installed and **QuDeS - finish setup** in
 the Start menu runs it again. Start menu and Apps & features (Uninstall) entries are added; uninstalling removes the whole
@@ -128,8 +128,27 @@ time, right-click it and choose Open. Apple silicon only.
 checks uv and git, looks for Node.js, copies `app/` to `~/.local/share/QuDeS`, runs `uv sync` and
 `launcher/layout_setup.py` and, with Node.js 22 or newer, installs Claude Code, with every cache inside the app folder,
 and adds a menu entry and a `qudes` command. Run from a source checkout it also installs the web app's packages
-(`npm ci`), because the launcher runs the Vite dev server there, and then Node.js 20.19+ or 22.12+ is required. `uninstall.sh` removes it,
-moving `user_data` and `custom_components` next to the app folder first unless `--purge` is given.
+(`npm ci`), because the launcher runs the Vite dev server there, and then Node.js 20.19+ or 22.12+ is required.
+`uninstall.sh` removes it, moving `user_data` and `custom_components` next to the app folder first unless `--purge` is
+given.
+
+**What the environment leaves out.** An installed app syncs without the default dependency groups of
+`pyproject.toml` (`dev`: pytest, pre-commit; `ensight-viz`: the trame viewer stack), which the app does not use. The
+Windows and Linux setups and the macOS launcher pass `--no-default-groups`; a source checkout keeps the groups for
+development. Each payload carries only its own platform's numpy wheel from `packaging/wheels` (none for macOS yet),
+because `uv sync --frozen` reads only the wheel it installs.
+
+**The tutorial pack.** The tutorials' pictures and clips and the tutorial search model are not in the installers. The
+build moves them into `dist/QuDeS-tutorials-<version>.zip` (`make_tutorial_pack` in `build_payload.py`) and keeps the
+getting-started tutorial's media and `frontend/dist/tutorials/pack.json`, which names the pack and its SHA-256. The
+release attaches the pack, and the Tutorials page offers it: Download fetches it from the release, and Install from file
+takes a copy downloaded by hand, for a computer that is offline or a release that is not public. Either way the app
+installs it into `tools/tutorials` only when its SHA-256 is the one `pack.json` names
+(`backend/services/tutorial_pack.py`), and `backend/web_server.py` serves the media and the model from there. Upgrades
+keep `tools/tutorials`; a new version asks for its own pack. Until the pack is installed the tutorials show their text
+and search matches words. The zip is stored, not compressed, with fixed dates and a sorted order, so every platform's
+build makes the same file; the release workflow checks that the three builds want the same pack and attaches the Linux
+build's. A source checkout needs no pack, since Vite serves `frontend/public/tutorials`.
 
 **uv.** When uv is missing, the setups download the release pinned in `packaging/uv-pin.txt` (the version CI uses)
 from GitHub and install it only if its SHA-256 matches the one recorded there: `setup-env.ps1` on Windows,

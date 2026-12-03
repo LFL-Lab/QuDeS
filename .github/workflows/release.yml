@@ -98,6 +98,8 @@ jobs:
           path: |
             dist/QuDeS-linux-*.tar.gz
             dist/payload-linux-files.sha256
+            dist/QuDeS-tutorials-*.zip
+            dist/tutorial-pack-linux.sha256
           if-no-files-found: error
 
   macos:
@@ -166,6 +168,7 @@ jobs:
             dist/QuDeS-macOS-*.zip
             dist/QuDeS-*.dmg
             dist/payload-macos-files.sha256
+            dist/tutorial-pack-macos.sha256
           if-no-files-found: error
 
   windows:
@@ -231,6 +234,7 @@ jobs:
           path: |
             dist/QuDeS-Setup-*.exe
             dist/payload-windows-files.sha256
+            dist/tutorial-pack-windows.sha256
           if-no-files-found: error
 
   # Windows: install without the environments (as when that step fails), finish the setup by hand like the Start menu's
@@ -392,6 +396,15 @@ jobs:
         with:
           path: out
           merge-multiple: true
+      - name: Every installer wants the tutorial pack attached
+        # Each build makes the pack the same way (stored, fixed dates, sorted), so the three SHA-256s must match the
+        # Linux build's pack, the one attached here.
+        run: |
+          cd out
+          for os in linux macos windows; do
+            sha256sum --check "tutorial-pack-$os.sha256" || { echo "::error::The $os build wants another tutorial pack."; exit 1; }
+          done
+          rm tutorial-pack-*.sha256
       - name: Software bill of materials
         run: |
           mkdir -p out/sbom
@@ -443,5 +456,7 @@ jobs:
             echo
             echo "QuDeS-sbom.tar.gz holds the software bill of materials (CycloneDX) of every locked dependency;"
             echo "payload-<os>-files.sha256 lists every file each installer ships."
+            echo "QuDeS-tutorials-$VERSION.zip is the optional tutorial pack (pictures, clips and the search model);"
+            echo "the app downloads it from here, or installs this file with Install from file on the Tutorials page."
           } > notes.md
           gh release create "$TAG" --repo "$REPO" --draft --verify-tag --title "QuDeS $VERSION" --notes-file notes.md out/*
