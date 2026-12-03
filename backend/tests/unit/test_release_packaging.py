@@ -222,6 +222,37 @@ def test_a_clean_payload_passes(tmp_path):
     assert scan.scan(root) == [] and scan.main([str(root)]) == 0
 
 
+def test_the_history_scan_reads_every_ref_and_the_commit_messages(tmp_path):
+    """--git: a file deleted later, a file only on another branch and a commit message are all public once the
+    repository is; LFS pointers are normal in history. --words reports names from a private list."""
+    repo = tmp_path / 'repo'
+    repo.mkdir()
+
+    def git(*args):
+        subprocess.run(['git', '-C', str(repo), '-c', 'user.name=t', '-c', 'user.email=t@example.org',
+                        '-c', 'commit.gpgsign=false', *args], check=True, capture_output=True)
+    git('init', '-q', '-b', 'main')
+    (repo / 'notes.txt').write_text('token ghp_' + 'b' * 36 + '\n')
+    (repo / 'media.webm').write_bytes(b'version https://git-lfs.github.com/spec/v1\noid sha256:00\n')
+    git('add', '.')
+    git('commit', '-q', '-m', 'first')
+    (repo / 'notes.txt').unlink()
+    git('commit', '-qam', 'run on node7.private-cluster.example')
+    git('checkout', '-q', '-b', 'side')
+    (repo / '.env').write_text('A=1\n')
+    git('add', '.env')
+    git('commit', '-q', '-m', 'side')
+    git('checkout', '-q', 'main')
+    words = tmp_path / 'words.txt'
+    words.write_text('private-cluster\n')
+    found = scan.scan(repo, ['private-cluster'], history=True)
+    assert 'notes.txt:1: text shaped like a credential' in found
+    assert '.env: an environment file' in found
+    assert any(f.startswith('<commit messages>:') and 'private-cluster' in f for f in found)
+    assert not any('media.webm' in f for f in found)
+    assert scan.main(['--git', '--words', str(words), str(repo)]) == 1
+
+
 # --- the uv bootstrap (POSIX) ------------------------------------------------------------------------------------
 
 posix = pytest.mark.skipif(sys.platform == 'win32', reason='POSIX shell scripts')

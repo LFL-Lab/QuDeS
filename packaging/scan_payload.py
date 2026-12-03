@@ -1,6 +1,8 @@
 """Scans what an installer actually ships for files and text that must never be in it.
 
     uv run python packaging/scan_payload.py <folder | .zip | .tar.gz> [...]   -> exit 0 clean, 1 findings, 2 usage
+    uv run python packaging/scan_payload.py --git <clone>                     -> the same for a repository's history
+    add --words <file> to also report each word or phrase listed in <file> (one per line, any case)
 
 It reads a staged payload folder, an installed app folder, or a built archive member by member, and reports:
 
@@ -10,10 +12,16 @@ It reads a staged payload folder, an installed app folder, or a built archive me
 - Git LFS pointer files where the file itself belongs (the tutorial media need a checkout with LFS).
 
 The release workflow runs it on every payload and archive before anything is uploaded.
+
+With --git it reads every file version reachable from any ref of a clone, and every commit message and author: what a
+repository shows once it is public. Fetch the remote's branches, tags and pull/*/head refs into the clone first. LFS
+pointers are expected in history and not reported. --words takes a file of names that must not be published, such as
+cluster accounts, host names or private paths. Keep that file outside the repository, since the list is private too.
 """
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 import tarfile
 import zipfile
@@ -59,16 +67,36 @@ def _members(path: Path) -> Iterator[tuple[str, callable]]:
         raise ValueError(f'{path}: not a folder, .zip or .tar.gz')
 
 
-def scan(path: Path) -> list[str]:
-    """The findings in one folder or archive, as ``<name>: <why>`` lines."""
+def _git_members(repo: Path) -> Iterator[tuple[str, callable]]:
+    """(path, read()) for every blob reachable from any ref, once each, then the commit messages and authors."""
+    def git(*args: str, stdin: bytes | None = None) -> bytes:
+        return subprocess.run(['git', '-C', str(repo), *args], input=stdin, capture_output=True, check=True).stdout
+    names = {}
+    for line in git('rev-list', '--objects', '--all').decode('utf-8', 'replace').splitlines():
+        sha, _, name = line.partition(' ')
+        if name:
+            names.setdefault(sha, name)
+    kinds = git('cat-file', '--batch-check=%(objectname) %(objecttype)', stdin='\n'.join(names).encode())
+    for row in kinds.decode().splitlines():
+        sha, _, kind = row.partition(' ')
+        if kind == 'blob':
+            yield names[sha], (lambda sha=sha: git('cat-file', 'blob', sha))
+    yield '<commit messages>', lambda: git('log', '--all', '--format=%an <%ae> %cn <%ce>%n%B')
+
+
+def scan(path: Path, words: list[str] = (), history: bool = False) -> list[str]:
+    """The findings in one folder or archive (or a clone's history), as ``<name>: <why>`` lines."""
     found = []
-    for name, read in _members(Path(path)):
+    listed = re.compile('|'.join(re.escape(w) for w in words), re.I) if words else None
+    for name, read in (_git_members(Path(path)) if history else _members(Path(path))):
         for pattern, why in FORBIDDEN:
             if pattern.search(name):
                 found.append(f'{name}: {why}')
                 break
         data = read()
         if data.startswith(_LFS_POINTER):
+            if history:
+                continue
             found.append(f'{name}: a Git LFS pointer, not the file (check the repository out with LFS)')
             continue
         if len(data) > MAX_TEXT_BYTES or b'\0' in data[:8192]:
@@ -83,16 +111,27 @@ def scan(path: Path) -> list[str]:
                 line = text.count('\n', 0, m.start()) + 1
                 found.append(f'{name}:{line}: text shaped like a credential')
                 break
+        for m in listed.finditer(text) if listed else ():
+            found.append(f'{name}:{text.count(chr(10), 0, m.start()) + 1}: a listed word ({m.group(0)})')
     return found
 
 
 def main(argv: list[str]) -> int:
-    if not argv:
+    history, words, paths = False, [], []
+    args = iter(argv)
+    for arg in args:
+        if arg == '--git':
+            history = True
+        elif arg == '--words':
+            words = [w.strip() for w in Path(next(args, '')).read_text(encoding='utf-8').splitlines() if w.strip()]
+        else:
+            paths.append(arg)
+    if not paths:
         print(__doc__, file=sys.stderr)
         return 2
     bad = 0
-    for arg in argv:
-        findings = scan(Path(arg))
+    for arg in paths:
+        findings = scan(Path(arg), words, history)
         for f in findings:
             print(f'{arg}: {f}')
         bad += len(findings)
