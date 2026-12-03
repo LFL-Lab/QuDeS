@@ -13,7 +13,7 @@ package in its lock (``uv lock --upgrade-package NAME``, ``--project tools/...``
 requirements files again (packaging/export_requirements.py) and run the tests.
 
 Git dependencies (Quantum Metal, pyEPR, SQuADDS) and the local numpy wheels have no PyPI version to look up and are
-left out; so are Julia packages and the libraries inside wheels.
+left out; so are Julia packages and the libraries inside wheels, which packaging/audit_bundled.py checks.
 """
 from __future__ import annotations
 
