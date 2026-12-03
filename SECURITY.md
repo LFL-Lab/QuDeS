@@ -6,6 +6,9 @@ Please do not open a public Issue for a security problem. Report it privately th
 repository's **Security** tab and choose **Report a vulnerability**. Only the maintainers see the report, and we
 reply there.
 
+If you cannot use GitHub's private reporting, email the maintainers at lflab@usc.edu with "QuDeS security" in the
+subject. Do not attach exploit code or large files to the first email; we will reply and agree on a way to share them.
+
 Say which version or commit you used, how to reproduce the problem, and what an attacker could do with it. Leave out
 real credentials, private designs and other people's data; a minimal example is enough.
 

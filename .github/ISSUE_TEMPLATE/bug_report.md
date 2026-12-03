@@ -7,7 +7,7 @@ labels: bug
 <!--
 Issues are public. Do not paste tokens, passwords, keys, cluster host names or account names, unpublished designs,
 or files you may not share. Logs and screenshots can contain them too: look before you attach. Report security
-problems privately (Security tab, "Report a vulnerability"), not here.
+problems privately (Security tab, "Report a vulnerability", or email lflab@usc.edu), not here.
 -->
 
 **What happened**
