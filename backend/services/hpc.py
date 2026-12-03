@@ -58,6 +58,8 @@ EXEC_CHANNELS = 3  # the app's own commands in flight at once on one login (Sess
 MAX_SHELLS = 2  # terminal tabs (shells) on one login besides its own: sshd allows ~10 channels per login, the rest are for
                # commands and transfers (EXEC_CHANNELS, SFTP)
 CHANNEL_RETRY_S = (0.5, 1.0, 2.0)  # waits before asking again for a channel the cluster refused (Session._channel)
+RUN_OUTPUT_MAX = 32 * 2**20  # bytes of standard output one of the app's commands may return (Session.run)
+RUN_ERROR_MAX = 2**20  # bytes of its standard error that are kept; the rest is read and dropped
 POLL_S = 60
 FINAL_STATES = {'COMPLETED', 'FAILED', 'CANCELLED', 'TIMEOUT', 'OUT_OF_MEMORY', 'NODE_FAIL', 'PREEMPTED',
                 'BOOT_FAIL', 'DEADLINE', 'SUBMIT_FAILED'}
@@ -839,10 +841,7 @@ class Session:
             chan.settimeout(timeout)
             try:
                 chan.exec_command(cmd)
-                err_f = chan.makefile_stderr('rb')
-                out = chan.makefile('rb').read()
-                err = err_f.read()
-                rc = chan.recv_exit_status()
+                rc, out, err = _drain(chan, time.monotonic() + timeout, cmd)
             except (socket.timeout, TimeoutError) as exc:  # a busy controller: squeue / sinfo / du past the timeout
                 raise HpcError(f'{self.host} did not answer within {timeout:.0f} s ({cmd.split()[0] if cmd.split() else cmd}). '
                                'The cluster may be busy: try again in a moment.') from exc
@@ -857,6 +856,46 @@ class Session:
 
         transport = self._require()
         return self._channel(lambda: paramiko.SFTPClient.from_transport(transport))
+
+
+def _drain(chan, deadline: float, cmd: str) -> tuple[int, bytes, bytes]:
+    """Read a command's standard output and error together until it exits: (exit code, output, error).
+
+    Both streams are read as they arrive, so a command that writes much to one of them never stalls on the other, and
+    the whole read ends at `deadline` (time.monotonic), however slowly the output trickles in. Standard error keeps its
+    first RUN_ERROR_MAX bytes and the rest is read and dropped.
+
+    Raises
+    ------
+    TimeoutError
+        When the command has not ended by `deadline`.
+    HpcError
+        When its standard output is longer than RUN_OUTPUT_MAX bytes.
+    """
+    out, err = bytearray(), bytearray()
+    pause = 0.001
+    while True:
+        got = False
+        while chan.recv_ready():
+            out += chan.recv(65536)
+            got = True
+            if len(out) > RUN_OUTPUT_MAX:
+                name = cmd.split()[0] if cmd.split() else cmd
+                raise HpcError(f'{name} printed more than {RUN_OUTPUT_MAX // 2**20} MB; the app stopped reading it.')
+        while chan.recv_stderr_ready():
+            data = chan.recv_stderr(65536)
+            err += data[:max(0, RUN_ERROR_MAX - len(err))]
+            got = True
+        if chan.exit_status_ready() and (chan.eof_received or chan.closed) and not (chan.recv_ready()
+                                                                                    or chan.recv_stderr_ready()):
+            return chan.recv_exit_status(), bytes(out), bytes(err)
+        if got:
+            pause = 0.001
+            continue
+        if time.monotonic() > deadline:
+            raise TimeoutError
+        time.sleep(pause)
+        pause = min(pause * 2, 0.05)
 
 
 def _is_password(text: str, echo: bool) -> bool:

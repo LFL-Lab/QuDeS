@@ -851,10 +851,15 @@ def test_pump_of_an_old_shell_does_not_disconnect_the_new_one(s):
 # ---------------------------------------------------------------- exec helpers
 
 class FakeExecChan:
+    """An exec channel whose command has already ended: its output waits in the buffers."""
+
     def __init__(self, rc=0, out=b'', err=b'', exc=None):
-        self.rc, self.out, self.err, self.exc = rc, out, err, exc
+        self.rc, self.exc = rc, exc
+        self.out, self.err = io.BytesIO(out), io.BytesIO(err)
+        self.out_left, self.err_left = len(out), len(err)
         self.cmd = self.timeout = None
         self.closed = False
+        self.eof_received = True
 
     def settimeout(self, t):
         self.timeout = t
@@ -864,11 +869,20 @@ class FakeExecChan:
         if self.exc:
             raise self.exc
 
-    def makefile_stderr(self, mode):
-        return io.BytesIO(self.err)
+    def recv_ready(self):
+        return self.out.tell() < self.out_left
 
-    def makefile(self, mode):
-        return io.BytesIO(self.out)
+    def recv(self, n):
+        return self.out.read(n)
+
+    def recv_stderr_ready(self):
+        return self.err.tell() < self.err_left
+
+    def recv_stderr(self, n):
+        return self.err.read(n)
+
+    def exit_status_ready(self):
+        return True
 
     def recv_exit_status(self):
         return self.rc

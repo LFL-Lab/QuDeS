@@ -239,9 +239,13 @@ class _Full(_Transport):
             self.refusals -= 1
             raise paramiko.ChannelException(2, 'Connect failed')
         chan = super().open_session()
+        out = [b'ok']
         chan.exec_command = lambda cmd: chan.q.put(b'')
-        chan.makefile = lambda mode: __import__('io').BytesIO(b'ok')
-        chan.makefile_stderr = lambda mode: __import__('io').BytesIO(b'')
+        chan.recv_ready = lambda: bool(out)
+        chan.recv = lambda n: out.pop()
+        chan.recv_stderr_ready = lambda: False
+        chan.exit_status_ready = lambda: True
+        chan.eof_received = True
         chan.recv_exit_status = lambda: 0
         chan.settimeout = lambda t: None
         return chan
