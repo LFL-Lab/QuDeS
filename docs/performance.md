@@ -24,7 +24,8 @@ every process it started, at that moment and after 20 seconds, and stops them. T
 smoke jobs run it three times on the freshly installed app (the first run is the cold start), together with the time
 the install took and the size of the installed folder. Run it yourself from an app folder with the app's Python:
 `.venv\Scripts\python.exe packaging\measure_startup.py` on Windows, `.venv/bin/python packaging/measure_startup.py`
-elsewhere.
+elsewhere. In a source folder the launcher runs the Vite dev server; `--built-ui` makes it serve the built web app
+instead, as an installed app does (run `npm run build` in `frontend` first).
 
 ## Baseline, 2 December 2026
 
@@ -56,6 +57,25 @@ catalog is 352 kB gzipped and loads when the tutorials panel, the tutorials page
 the assistant first needs it. The chunk with three.js is 138 kB and loads with the first 3D view, and the xterm.js
 chunk is 80 kB and loads with the first assistant chat or the HPC page. All JavaScript and CSS together are 1,409 kB
 gzipped in 110 files, 38 kB more than the 1,371 kB in 35 files before the split.
+
+## After serving the built web app
+
+An installed app no longer runs the Vite dev server. The web app is built when the release is made and served by
+`backend/web_server.py`, a small Python server that also keeps the open link check and passes the API, HPC and assistant
+requests and WebSockets on to their servers. The installers therefore no longer run `npm ci` for the web app, and
+Node.js is needed only for the Claude Code assistant.
+
+A Windows payload built this way is 129.8 MB in 2,966 files, down from 140.0 MB when it carried the web app's whole
+source folder. The tutorial media (82.2 MB), the numpy wheels (26.7 MB) and the search model (7.9 MB) are unchanged;
+the rest of the web app is 6.9 MB.
+
+At commit `7267676` on the same machine, the same source checkout started three times with the Vite dev server and
+three times with `--built-ui`, with the developer's Python environment and warm bytecode caches. With Vite every server
+answered after 25.1 to 25.3 seconds; with the built web app after 19.7 seconds in all three runs, about 5.5 seconds
+sooner. Twenty seconds after that point, when the background warmups have run, the processes held 1.34 to 1.36 GB with
+Vite and 1.21 GB with the built web app, about 130 MB less. At the moment of ready the built run held only 0.70 GB
+against 1.38 to 1.42 GB, but most of that gap is timing: the built run reaches ready before the warmups have loaded
+their modules. The built run counted 18 processes against 17 with Vite.
 
 ## Targets
 
