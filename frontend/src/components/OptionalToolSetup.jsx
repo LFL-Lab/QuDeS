@@ -5,6 +5,9 @@ import './OptionalToolSetup.css'
 
 const POLL_MS = 1500
 
+// The backend's answer, or null when it is not one (an older backend, or a page test's catch-all reply)
+const valid = (answer) => (Array.isArray(answer?.tools) && answer.job ? answer : null)
+
 /**
  * Offers to set up one of the app's optional tools where it is first needed (backend/services/optional_tools.py):
  * 'layout-env', 'mesh-env', 'devicelayout', 'josephson' or 'claude-code'. Renders nothing once the tool is set up, or
@@ -20,7 +23,8 @@ export default function OptionalToolSetup({ tool, onReady }) {
     () =>
       api.optionalTools
         .status()
-        .then((next) => {
+        .then((answer) => {
+          const next = valid(answer)
           setStatus(next)
           return next
         })
@@ -53,7 +57,7 @@ export default function OptionalToolSetup({ tool, onReady }) {
     setError('')
     api.optionalTools
       .setup(tool)
-      .then(setStatus)
+      .then((answer) => setStatus(valid(answer)))
       .catch((exc) => setError(exc.message))
   }
   const other = running && !mine ? status.tools.find((t) => t.id === job.tool) : null

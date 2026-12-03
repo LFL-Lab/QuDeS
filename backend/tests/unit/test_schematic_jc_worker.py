@@ -139,7 +139,7 @@ def test_julia_or_the_package_missing_is_explained(setup, monkeypatch):
     with pytest.raises(SchematicError, match='JosephsonCircuits.jl is not installed in'):
         w.request({'op': 1})
     monkeypatch.setattr(worker, '_julia', lambda: None)
-    with pytest.raises(SchematicError, match='Julia not found. Run `python launcher/layout_setup.py`'):
+    with pytest.raises(SchematicError, match=r'Julia not found. Set it up with Set up in the harmonic balance panel, or run `python launcher/layout_setup.py --tool josephson`'):
         w.request({'op': 1})
 
 

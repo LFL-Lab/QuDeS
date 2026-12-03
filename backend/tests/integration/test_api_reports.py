@@ -52,8 +52,9 @@ def test_validation_errors_are_400(client, tmp_path, monkeypatch):
 
 
 def wait_for_review(client, rid):
+    # Also until no background sync holds the reports (a delete meanwhile is refused with "try again in a moment")
     for _ in range(250):
-        if client.get(f'/api/reports/{rid}/preview').json()['status'] != 'preparing':
+        if client.get(f'/api/reports/{rid}/preview').json()['status'] != 'preparing' and not reports._sync_lock.locked():
             return
         time.sleep(0.02)
     raise AssertionError('still preparing')
