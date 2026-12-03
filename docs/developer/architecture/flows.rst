@@ -131,7 +131,8 @@ codes, severities and regions (``drc.public``), never with a value.
 
 **Signed code.** The service only runs code that a release signed. Each release signs a manifest of the service's
 files and administrator scripts with an Ed25519 key. The service pins the public key at its first setup and checks
-every later copy against it. On a development copy with changed DRC code, the setup asks you to type ``UNSIGNED``.
+every later copy against it. On a development copy with changed DRC code, the setup asks you to type ``UNSIGNED``;
+a released copy (one with ``packaging/release.json``) refuses unsigned code without asking.
 ``docs/drc-signing.md`` has the details.
 
 **A check.** ``POST /api/drc/check/design`` (``api/drc.py``) goes to ``drc_client.py``, which sends the layout to the

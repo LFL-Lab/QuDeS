@@ -8,8 +8,9 @@ computer, and what does not work on macOS.
 
 On both systems the app needs three programs that it does not install by itself.
 
-- uv, the Python package manager. The Linux installer offers to install it for you, and the macOS app asks the first
-  time it starts. You can also install it yourself from https://docs.astral.sh/uv/.
+- uv, the Python package manager. The Linux installer offers to install it for you, and the macOS app installs it the
+  first time it starts. Both download the uv release pinned in `packaging/uv-pin.txt` from GitHub and install it in
+  `~/.local/bin` only if its SHA-256 matches. You can also install it yourself from https://docs.astral.sh/uv/.
 - git, which fetches Qiskit Metal, pyEPR and SQuADDS. On Linux install it with your package manager (for example
   `sudo apt install git`). On macOS the Command Line Tools provide it (`xcode-select --install`).
 - Node.js 20.19+ or 22.12+ (21 and 22.0 to 22.11 are too old), which runs the web app. Install the current LTS from https://nodejs.org,
@@ -47,8 +48,9 @@ without the small launcher window, which is handy over SSH. The app opens in you
 Running `install.sh` again repairs or upgrades an installation. Your designs and settings in `user_data`, your own
 components, the Python environment and the web app packages are kept.
 
-To remove the app, run `~/.local/share/QuDeS/packaging/linux/uninstall.sh`. Add `--keep-data` to move your `user_data`
-folder next to the app folder instead of deleting it.
+To remove the app, run `~/.local/share/QuDeS/packaging/linux/uninstall.sh`. It moves your `user_data` and
+`custom_components` folders next to the app folder (`QuDeS-user_data` and `QuDeS-custom_components`; a name already
+taken gets the date) before it deletes the app. Add `--purge` to delete them too.
 
 You can also run the app from a source checkout. In that case run `packaging/linux/install.sh` inside the checkout,
 which sets up the environments in place, and start it with `python3 launcher/launcher.py --setup`.
