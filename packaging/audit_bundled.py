@@ -83,7 +83,8 @@ def tracked(pattern: str) -> list[Path]:
 def julia_queries(manifest: Path) -> list[tuple[str, dict]]:
     """(label, OSV query) for every versioned package in a Julia manifest and for the Julia release it names.
 
-    Standard libraries have no version in a manifest (they come with Julia) and are covered by the Julia query.
+    The binary standard libraries (LibCURL_jll, MbedTLS_jll, ...) carry the version Julia ships and are checked like
+    any package; the other standard libraries have no version in a manifest and only the Julia query covers them.
     """
     data = tomllib.loads(manifest.read_text(encoding='utf-8'))
     deps = data.get('deps', {})  # manifest_format 2.0
