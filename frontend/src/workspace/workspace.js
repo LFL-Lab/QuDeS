@@ -161,8 +161,9 @@ const listeners = new Set()
 let page = typeof location !== 'undefined' ? location.pathname : '/'
 
 const notify = () => listeners.forEach((listener) => listener())
-// The title this tab sends with its hello.
-const pageTitle = () => document?.title ?? ''
+// The title this tab sends with its hello. The heartbeat can outlive the page's document (a test's browser
+// environment is torn down while the timer still runs), so a missing document is no error.
+const pageTitle = () => globalThis.document?.title ?? ''
 function post(message) {
   try {
     channel?.postMessage({ ...message, tab: tabId, ws: workspaceId })
