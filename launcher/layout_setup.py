@@ -1,15 +1,28 @@
-"""Sets up the optional tools on a machine: the environment for gdswell / gdsfactory (tools/layout_env), the mesh
-environment for the Simulate page's Mesh subtab (tools/mesh_env: Meshwell, Gmsh) and Julia + DeviceLayout.jl
-(tools/julia, tools/layout_env/julia), plus the JosephsonCircuits.jl project for the Schematic tab
-(tools/schematic_env/julia). All Python 3.13, like the app.
+"""Sets up the optional tools on a machine (TOOLS):
 
-    python launcher/layout_setup.py [--root <app folder>] [--uv <path to uv>]
+    layout-env    the environment for gdswell / gdsfactory (tools/layout_env), for the Design tab
+    mesh-env      the mesh environment for the Simulate page's Mesh subtab (tools/mesh_env: Meshwell, Gmsh)
+    devicelayout  Julia + DeviceLayout.jl (tools/julia, tools/layout_env/julia), for the Design tab
+    josephson     Julia + JosephsonCircuits.jl (tools/schematic_env/julia), for the Schematic tab
+    claude-code   Claude Code for the Assistant panel (tools/claude_code, npm ci; needs Node.js 22 or newer)
+
+None of them is set up by a fresh install: the app offers each where it is first needed
+(backend/services/optional_tools.py runs the same steps), and this script sets them up ahead of time, for a computer
+that will be offline later:
+
+    python launcher/layout_setup.py [--root <app folder>] [--uv <uv>] [--npm <npm>]   every tool
+    python launcher/layout_setup.py --tool mesh-env [--tool ...]                      only these
+    python launcher/layout_setup.py --update     only the tools already set up, brought to this version's pins
+    python launcher/layout_setup.py --status     what is set up
+
+The installers and the launcher run --update, so an upgrade keeps the tools that were there current.
 
 Stdlib only, so the installers can run it with the app's Python 3.13 before the app's own environment exists. Every step is
-skipped when it is already done (stamps next to what it made), failures are reported but never fatal - Qiskit
-Metal designs, the Metal tool in the Design tab and the Ansys builds work without any of this - and the exit code
-is 0 when everything is set up and 1 when anything could not be set up (so an installer can say so). Without uv the
-same pinned versions are installed with pip.
+skipped when it is already done (stamps next to what it made), and an interrupted step starts again where it can (the
+Julia download continues where it stopped). Failures are reported but never fatal - Qiskit Metal designs, the Metal
+tool in the Design tab and the Ansys builds work without any of this - and the exit code is 0 when everything asked
+for is set up and 1 when anything could not be set up (so an installer can say so). Without uv the same pinned versions
+are installed with pip.
 
 Julia is downloaded from julialang.org, pinned to one release and verified against its published SHA-256 before
 anything is unpacked. DeviceLayout and FileIO come from the committed tools/layout_env/julia/Manifest.toml, so every
@@ -26,6 +39,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -80,19 +94,47 @@ def file_hash(path: Path) -> str:
         return ''
 
 
+def _hash_into(digest, path: Path) -> None:
+    with open(path, 'rb') as f:
+        while block := f.read(1 << 20):
+            digest.update(block)
+
+
 def download(url: str, dest: Path, sha256: str, log: Log) -> None:
-    """Streams `url` to `dest` and checks the SHA-256; a mismatch deletes the file and raises."""
+    """Streams `url` to `dest` and checks the SHA-256; a mismatch deletes the file and raises.
+
+    A `dest` left by an interrupted download is continued with an HTTP range request; a server that sends the whole
+    file instead starts it again.
+    """
     digest = hashlib.sha256()
-    with urllib.request.urlopen(url, timeout=60) as resp, open(dest, 'wb') as out:
-        total = int(resp.headers.get('Content-Length') or 0)
-        got, next_report = 0, 10
-        while chunk := resp.read(1 << 20):
-            out.write(chunk)
-            digest.update(chunk)
-            got += len(chunk)
-            if total and got * 100 // total >= next_report:
-                log(f'  {got * 100 // total}% of {total >> 20} MB')
-                next_report += 10
+    have = dest.stat().st_size if dest.is_file() else 0
+    request = urllib.request.Request(url, headers={'Range': f'bytes={have}-'} if have else {})
+    try:
+        resp = urllib.request.urlopen(request, timeout=60)
+    except urllib.error.HTTPError as exc:
+        if exc.code != 416 or not have:  # 416: nothing after `have`, the file is whole already
+            raise
+        resp = None
+    if resp is None:
+        _hash_into(digest, dest)
+    else:
+        with resp:
+            resume = have > 0 and getattr(resp, 'status', 200) == 206
+            if resume:
+                _hash_into(digest, dest)
+                log(f'  continuing the download after {have >> 20} MB')
+            else:
+                have = 0
+            total = have + int(resp.headers.get('Content-Length') or 0)
+            got, next_report = have, 10
+            with open(dest, 'ab' if resume else 'wb') as out:
+                while chunk := resp.read(1 << 20):
+                    out.write(chunk)
+                    digest.update(chunk)
+                    got += len(chunk)
+                    while total and got * 100 // total >= next_report:
+                        log(f'  {next_report}% of {total >> 20} MB')
+                        next_report += 10
     if digest.hexdigest() != sha256:
         dest.unlink(missing_ok=True)
         raise SetupError(f'The download of {url} is corrupt (SHA-256 {digest.hexdigest()[:12]}..., expected {sha256[:12]}...).')
@@ -129,8 +171,8 @@ def install_julia(root: Path, log: Log) -> bool:
     dest.parent.mkdir(parents=True, exist_ok=True)
     log(f'Downloading Julia {JULIA_VERSION} (about 180 MB) ...')
     archive = dest.parent / f'julia-{JULIA_VERSION}.download'
+    download(url, archive, sha256, log)  # an interrupted download stays, and the next call continues it
     try:
-        download(url, archive, sha256, log)
         log('Unpacking Julia ...')
         extract(archive, kind, dest)
     finally:
@@ -140,9 +182,30 @@ def install_julia(root: Path, log: Log) -> bool:
     return True
 
 
+# Variables ensure() adds for the commands it runs (app_env).
+_EXTRA_ENV: dict[str, str] = {}
+
+
+def app_env(root: Path) -> dict[str, str]:
+    """Where an installed app (a VERSION file) keeps what the tools download, for each variable not set already.
+
+    The installers set the same (packaging/windows/setup-env.ps1, packaging/linux/install.sh): everything stays in the
+    app folder, not in the user profile, which is often on a small drive. uv's and npm's download caches go to
+    <app>/.setup and are deleted afterwards; the Python of the environments is <app>/python; Julia's packages go to
+    <app>/tools/julia-depot, where the launcher points the app's Julia workers. A source folder keeps the defaults.
+    """
+    if not (root / 'VERSION').is_file():
+        return {}
+    want = {'UV_CACHE_DIR': root / '.setup' / 'uv-cache', 'npm_config_cache': root / '.setup' / 'npm-cache',
+            'JULIA_DEPOT_PATH': root / 'tools' / 'julia-depot'}
+    if (root / 'python').is_dir():
+        want.update(UV_PYTHON_INSTALL_DIR=root / 'python', UV_PYTHON_PREFERENCE='only-managed')
+    return {key: str(value) for key, value in want.items() if not os.environ.get(key)}
+
+
 def run(cmd: list[str], cwd: Path, log: Log, what: str) -> None:
     log(f'{what} ...')
-    env = dict(os.environ, VIRTUAL_ENV='')
+    env = dict(os.environ, VIRTUAL_ENV='', **_EXTRA_ENV)
     proc = subprocess.run([str(c) for c in cmd], cwd=str(cwd), env=env, stdin=subprocess.DEVNULL,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
     if proc.returncode != 0:
@@ -230,6 +293,164 @@ def setup_josephson_project(root: Path, log: Log) -> bool:
     return _instantiate(root, root / 'tools' / 'schematic_env' / 'julia', 'JosephsonCircuits.jl', log)
 
 
+NODE_MAJOR = 22  # Claude Code's engines field (tools/claude_code/package-lock.json)
+
+
+def _node_major(node: str) -> int | None:
+    try:
+        out = subprocess.run([node, '--version'], capture_output=True, text=True, timeout=30, check=False).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    head = out.strip().lstrip('v').split('.')[0]
+    return int(head) if head.isdigit() else None
+
+
+def setup_claude_code(root: Path, log: Log, npm: str | None = None) -> bool:
+    """npm ci of tools/claude_code (Claude Code, unmodified, pinned by its package-lock.json), once per lock file.
+
+    Raises
+    ------
+    SetupError
+        Without npm, or with a Node.js older than NODE_MAJOR.
+    """
+    folder = root / 'tools' / 'claude_code'
+    lock = folder / 'package-lock.json'
+    if not lock.is_file():
+        return False
+    stamp = folder / 'node_modules' / '.lock-hash'
+    want = file_hash(lock)
+    if stamp.is_file() and stamp.read_text().strip() == want:
+        return False
+    npm = npm or shutil.which('npm')
+    if not npm:
+        raise SetupError(f'Claude Code needs Node.js {NODE_MAJOR} or newer, with npm: install the LTS from '
+                         'https://nodejs.org and try again.')
+    node = shutil.which('node', path=str(Path(npm).parent)) or shutil.which('node')
+    major = _node_major(node) if node else None
+    if major is not None and major < NODE_MAJOR:
+        raise SetupError(f'Claude Code needs Node.js {NODE_MAJOR} or newer; this computer has Node.js {major}.')
+    run([npm, 'ci', '--no-audit', '--no-fund'], folder, log, 'Installing Claude Code for the Assistant (npm ci, about 300 MB)')
+    stamp.write_text(want)
+    return True
+
+
+# What each optional tool is for, in words for the app's pages and this script's --status. `size` is the disk use
+# measured on a Windows install (2026-12); Julia's packages come on top of it.
+TOOLS = {
+    'layout-env': {'label': 'gdswell / gdsfactory environment', 'for': "the Design tab's gdswell and gdsfactory tools",
+                   'size': 'about 0.5 GB'},
+    'mesh-env': {'label': 'mesh environment (Meshwell, Gmsh)', 'for': "the Simulate page's Mesh subtab",
+                 'size': 'about 1.3 GB'},
+    'devicelayout': {'label': 'DeviceLayout.jl', 'for': "the Design tab's DeviceLayout.jl tool",
+                     'size': 'the gdswell / gdsfactory environment, Julia (about 0.7 GB, shared) and its packages'},
+    'josephson': {'label': 'JosephsonCircuits.jl', 'for': "the Schematic tab's harmonic balance",
+                  'size': 'Julia (about 0.7 GB, shared) and its packages'},
+    'claude-code': {'label': 'Claude Code', 'for': 'the Assistant panel (needs Node.js 22 or newer)',
+                    'size': 'about 0.3 GB'},
+}
+_PY_ENVS = {'layout-env': ('layout_env', 'layout.txt'), 'mesh-env': ('mesh_env', 'mesh.txt')}
+_JULIA_PROJECTS = {'devicelayout': ('layout_env', 'DeviceLayout.jl'), 'josephson': ('schematic_env', 'JosephsonCircuits.jl')}
+
+
+def _matches(stamp: Path, source: Path) -> bool:
+    try:
+        return source.is_file() and stamp.read_text().strip() == file_hash(source)
+    except OSError:
+        return False
+
+
+def state(root: Path, tool: str) -> str:
+    """'ready' (set up for this version), 'outdated' (set up for another version) or 'missing'; on disk only."""
+    if tool in _PY_ENVS:
+        name, requirements = _PY_ENVS[tool]
+        venv = root / 'tools' / name / '.venv'
+        if (_matches(venv / '.lock-hash', root / 'tools' / name / 'uv.lock')
+                or _matches(venv / '.requirements-hash', root / 'requirements' / requirements)):
+            return 'ready'
+        return 'outdated' if venv.is_dir() else 'missing'
+    if tool in _JULIA_PROJECTS:
+        project = root / 'tools' / _JULIA_PROJECTS[tool][0] / 'julia'
+        if not (project / '.manifest-hash').is_file():
+            return 'missing'
+        ready = julia_exe(root).is_file() and _matches(project / '.manifest-hash', project / 'Manifest.toml')
+        # DeviceLayout.jl's driver runs in the layout environment (backend/services/layout/manager.py ENGINE_HOST).
+        if ready and (tool != 'devicelayout' or state(root, 'layout-env') == 'ready'):
+            return 'ready'
+        return 'outdated'
+    if tool == 'claude-code':
+        folder = root / 'tools' / 'claude_code'
+        if _matches(folder / 'node_modules' / '.lock-hash', folder / 'package-lock.json'):
+            return 'ready'
+        return 'outdated' if (folder / 'node_modules').is_dir() else 'missing'
+    raise ValueError(f'unknown tool {tool!r}')
+
+
+def _steps(root: Path, tool: str, uv: str | None, log: Log, npm: str | None) -> list[tuple[str, Callable[[], object]]]:
+    """The named steps that set up `tool`; Julia is a step of both Julia projects."""
+    if tool in _PY_ENVS:
+        name, requirements = _PY_ENVS[tool]
+        label = TOOLS[tool]['label']
+        if uv:
+            setup = setup_python_env if tool == 'layout-env' else setup_mesh_env
+            return [(label, lambda: setup(root, uv, log))]
+        # No uv (a conda or pip install): the same pinned versions with pip, in a venv of the Python running this.
+        python = os.environ.get('QUDES_APP_PYTHON') or sys.executable
+        return [(label, lambda: pip_env(root, root / 'tools' / name, requirements, python, f'Setting up the {label}', log))]
+    if tool in _JULIA_PROJECTS:
+        setup = setup_julia_project if tool == 'devicelayout' else setup_josephson_project
+        julia = [('Julia', lambda: install_julia(root, log)), (_JULIA_PROJECTS[tool][1], lambda: setup(root, log))]
+        # DeviceLayout.jl's driver runs in the layout environment (backend/services/layout/manager.py ENGINE_HOST).
+        return (_steps(root, 'layout-env', uv, log, npm) if tool == 'devicelayout' else []) + julia
+    if tool == 'claude-code':
+        return [('Claude Code', lambda: setup_claude_code(root, log, npm))]
+    raise ValueError(f'unknown tool {tool!r}')
+
+
+def ensure(root: Path = ROOT, tools: list[str] | None = None, uv: str | None = None, log: Log = print,
+           only_present: bool = False, npm: str | None = None) -> list[str]:
+    """Runs every step of `tools` (default: all of TOOLS) that is not already done; returns what went wrong.
+
+    With `only_present`, only the tools already set up (state not 'missing') are brought to this version: what an
+    upgrade runs. A failed Julia skips the Julia projects; nothing raises.
+    """
+    tools = list(TOOLS) if tools is None else list(tools)
+    for tool in tools:
+        if tool not in TOOLS:
+            raise ValueError(f'unknown tool {tool!r}')
+    if only_present:
+        tools = [tool for tool in tools if state(root, tool) != 'missing']
+    uv = uv or find_uv()
+    problems: list[str] = []
+    done: set[str] = set()
+    julia_ok = True
+    extra = app_env(root) if tools else {}
+    _EXTRA_ENV.clear()
+    _EXTRA_ENV.update(extra)
+    try:
+        for tool in tools:
+            for name, step in _steps(root, tool, uv, log, npm):
+                if name in done or (name in ('DeviceLayout.jl', 'JosephsonCircuits.jl') and not julia_ok):
+                    continue
+                done.add(name)
+                try:
+                    step()
+                except (SetupError, OSError) as exc:
+                    problems.append(f'{name}: {exc}')
+                    log(f'Could not set up {name}: {exc}')
+                    if name == 'Julia':
+                        julia_ok = False
+    finally:
+        _EXTRA_ENV.clear()
+        for key in ('UV_CACHE_DIR', 'npm_config_cache'):  # the download caches this call chose; kept ones are the caller's
+            if key in extra:
+                shutil.rmtree(extra[key], ignore_errors=True)
+        try:
+            (root / '.setup').rmdir()  # only when nothing else is in it
+        except OSError:
+            pass
+    return problems
+
+
 def find_uv() -> str | None:
     on_path = shutil.which('uv')
     if on_path:
@@ -244,50 +465,31 @@ def find_uv() -> str | None:
 
 
 def ensure_all(root: Path = ROOT, uv: str | None = None, log: Log = print) -> list[str]:
-    """Runs every step that is not already done; returns what went wrong (empty = all fine)."""
-    problems: list[str] = []
-    uv = uv or find_uv()
-    steps: list[tuple[str, Callable[[], object]]] = []
-    if uv:
-        steps.append(('gdswell / gdsfactory environment', lambda: setup_python_env(root, uv, log)))
-        steps.append(('mesh environment', lambda: setup_mesh_env(root, uv, log)))
-    else:
-        # No uv (a conda or pip install): the same pinned versions with pip, in a venv of the Python running this.
-        python = os.environ.get('QUDES_APP_PYTHON') or sys.executable
-        steps.append(('gdswell / gdsfactory environment',
-                      lambda: pip_env(root, root / 'tools' / 'layout_env', 'layout.txt', python,
-                                      'Setting up the gdswell / gdsfactory environment', log)))
-        steps.append(('mesh environment',
-                      lambda: pip_env(root, root / 'tools' / 'mesh_env', 'mesh.txt', python,
-                                      'Setting up the mesh environment (Meshwell / Gmsh)', log)))
-    steps.append(('Julia', lambda: install_julia(root, log)))
-    steps.append(('DeviceLayout.jl', lambda: setup_julia_project(root, log)))
-    steps.append(('JosephsonCircuits.jl', lambda: setup_josephson_project(root, log)))
-    julia_ok = True
-    for name, step in steps:
-        if name in ('DeviceLayout.jl', 'JosephsonCircuits.jl') and not julia_ok:
-            continue
-        try:
-            step()
-        except (SetupError, OSError) as exc:
-            problems.append(f'{name}: {exc}')
-            log(f'Could not set up {name}: {exc}')
-            if name == 'Julia':
-                julia_ok = False
-    return problems
+    """The design, mesh and schematic tools (every tool but Claude Code); returns what went wrong (empty = all fine)."""
+    return ensure(root, ['layout-env', 'mesh-env', 'devicelayout', 'josephson'], uv, log)
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description='Set up the optional design, mesh and schematic tools (Python environments and Julia) for QuDeS.')
+    ap = argparse.ArgumentParser(description='Set up the optional tools of QuDeS: the design, mesh and schematic tools '
+                                             '(Python environments and Julia) and Claude Code for the Assistant.')
     ap.add_argument('--root', type=Path, default=ROOT)
     ap.add_argument('--uv', default=None)
+    ap.add_argument('--npm', default=None, help='npm for Claude Code (default: the one on the PATH)')
+    ap.add_argument('--tool', action='append', choices=list(TOOLS), help='only this tool (repeat for more; default: all)')
+    ap.add_argument('--update', action='store_true', help='only the tools already set up, brought to this version')
+    ap.add_argument('--status', action='store_true', help='show what is set up and stop')
     args = ap.parse_args(argv)
-    problems = ensure_all(args.root.resolve(), args.uv)
+    root = args.root.resolve()
+    if args.status:
+        for tool, info in TOOLS.items():
+            print(f"{tool:13} {state(root, tool):9} {info['label']}, for {info['for']}")
+        return 0
+    problems = ensure(root, args.tool, args.uv, print, only_present=args.update, npm=args.npm)
     for p in problems:
         print(f'WARNING: {p}', file=sys.stderr)
     if problems:
-        print('The Design tab\'s gdswell / gdsfactory / DeviceLayout.jl tools, the Mesh subtab or the Schematic tab\'s '
-              'JosephsonCircuits engine may be unavailable; Qiskit Metal and the Ansys builds are unaffected. Run this again later to retry.', file=sys.stderr)
+        print('The tools above are unavailable until they are set up; the rest of the app is unaffected. Run this '
+              'again later, or set them up in the app where they are needed.', file=sys.stderr)
     return 1 if problems else 0
 
 

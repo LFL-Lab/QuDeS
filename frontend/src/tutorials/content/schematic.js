@@ -180,7 +180,7 @@ export default {
       troubleshooting: [
         {
           problem: 'The yellow banner says Julia not found or JosephsonCircuits.jl is not installed',
-          fix: 'Run `python launcher/layout_setup.py` once (it installs Julia and the packages), or point `QUDES_JULIA` at a Julia 1.10+ executable. scikit-rf works without Julia.',
+          fix: 'Click **Set up the JosephsonCircuits.jl** below the note (it installs Julia and the packages, a few minutes), or run `python launcher/layout_setup.py --tool josephson`, or point `QUDES_JULIA` at a Julia 1.10+ executable. scikit-rf works without Julia.',
         },
         {
           problem: 'I cannot open my saved schematic: it says "This is a ... schematic; open it in the ... engine"',

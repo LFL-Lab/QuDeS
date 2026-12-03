@@ -159,7 +159,7 @@ function NotReady({ ag, onSetup }) {
   if (!ag) return null
   const why = !ag.installed
     ? ag.id === 'claude'
-      ? 'Claude Code is not installed in this copy of the app. It comes with the app setup: run QuDeS - finish setup (or npm ci in tools/claude_code).'
+      ? 'Claude Code is not set up in this copy of the app yet. Set up Claude below installs it (about 0.3 GB; it needs Node.js 22 or newer).'
       : `${ag.cli} is not installed yet.`
     : ag.needs_node
       ? `${ag.cli} needs Node.js on this computer.`
@@ -524,7 +524,7 @@ function AgentRow({ ag, expanded, onToggle, chosen, onChoose, onChanged }) {
       </div>
       {expanded && (
         <div className="asst-agent-body">
-          {!ag.installed && ag.id !== 'claude' && (
+          {!ag.installed && (
             <p>
               <button type="button" className="btn" onClick={install} disabled={!!busy}>
                 {busy === 'install' ? <Loader size={13} className="asst-spin" aria-hidden="true" /> : <Download size={13} aria-hidden="true" />} Install{' '}

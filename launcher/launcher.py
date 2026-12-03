@@ -302,10 +302,11 @@ class Launcher:
         tmp = Path(os.environ.get('QUDES_DATA_DIR') or ROOT / 'user_data') / 'tmp'
         tmp.mkdir(parents=True, exist_ok=True)
         env['TMP'] = env['TEMP'] = env['TMPDIR'] = str(tmp)
-        # The installer keeps Julia's packages in the install folder (not the user profile, which may be on a full
-        # drive); the backend's Julia workers (DeviceLayout.jl, JosephsonCircuits.jl) must find them there.
+        # An installed app keeps Julia's packages in its folder (not the user profile, which may be on a full drive),
+        # also when the app sets Julia up later (launcher/layout_setup.py app_env); the backend's Julia workers
+        # (DeviceLayout.jl, JosephsonCircuits.jl) must find them there.
         depot = ROOT / 'tools' / 'julia-depot'
-        if depot.is_dir() and 'JULIA_DEPOT_PATH' not in env:
+        if (depot.is_dir() or (ROOT / 'VERSION').is_file()) and 'JULIA_DEPOT_PATH' not in env:
             env['JULIA_DEPOT_PATH'] = str(depot)
         return env
 
@@ -391,43 +392,24 @@ class Launcher:
                       'setup.log')
         stamp.write_text(want)
 
-    def ensure_claude_code(self) -> None:
-        """Claude Code for the Assistant panel (tools/claude_code, pinned by its package-lock.json). Optional: a failure
-        is logged, never stops the app - the panel then says how to retry."""
-        folder = ROOT / 'tools' / 'claude_code'
-        lock = folder / 'package-lock.json'
-        if not lock.is_file():
-            return
-        stamp = folder / 'node_modules' / '.lock-hash'
-        want = _hash(lock)
-        if stamp.is_file() and stamp.read_text().strip() == want:
-            return
-        npm = find('npm')
-        if not npm:
-            return
-        try:
-            self.run_step('Installing Claude Code for the Assistant (npm ci)', [npm, 'ci', '--no-audit', '--no-fund'], folder, 'setup.log')
-            stamp.write_text(want)
-        except Exception as exc:  # noqa: BLE001 - the app runs without it
-            self.status(f'Claude Code could not be installed ({exc}); the Assistant panel stays off.')
-
-    def ensure_layout_tools(self) -> None:
-        """gdswell / gdsfactory / DeviceLayout.jl for the Design tab (launcher/layout_setup.py). Optional: a failure
-        is logged and shown, never stops the app."""
+    def ensure_optional_tools(self) -> None:
+        """Bring the optional tools already set up here (the layout and mesh environments, the Julia packages, Claude
+        Code) to this version's pins, with --setup only (launcher/layout_setup.py). A tool that is not set up is left
+        to the app, which offers it where it is first needed. A failure is logged and shown, never stops the app."""
         if not self.setup:
             return
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         try:
             import layout_setup
 
-            self.status('Setting up the design, mesh and schematic tools ...')
             lines: list[str] = []
-            problems = layout_setup.ensure_all(ROOT, find('uv'), lines.append)
-            (self.logs / 'layout_setup.log').write_text('\n'.join(lines + problems), encoding='utf-8')
+            problems = layout_setup.ensure(ROOT, None, find('uv'), lines.append, only_present=True, npm=find('npm'))
+            if lines or problems:
+                (self.logs / 'optional_tools.log').write_text('\n'.join(lines + problems), encoding='utf-8')
             if problems:
-                self.status('Some design tools could not be set up (the app still works): ' + problems[0], 'info')
+                self.status('Some optional tools could not be updated (the app still works): ' + problems[0], 'info')
         except Exception as exc:  # noqa: BLE001 - optional step
-            self.status(f'Design tools setup skipped: {exc}', 'info')
+            self.status(f'Optional tools update skipped: {exc}', 'info')
 
     # -- run ---------------------------------------------------------------
     def running_text(self) -> str:
@@ -454,8 +436,7 @@ class Launcher:
             self.ensure_built_ui()
         else:
             self.ensure_node_modules()
-        self.ensure_claude_code()
-        self.ensure_layout_tools()
+        self.ensure_optional_tools()
         node = None if self.built_ui else find('node')
         if not self.built_ui and not node:
             raise RuntimeError('Node.js is not installed. Install the LTS from https://nodejs.org and start again.')

@@ -13,6 +13,7 @@ import { FieldRow } from '../components/SimSettings.jsx'
 import { MESH_TAB } from '../sim/simSchema.js'
 import { designContext, loadSettings, normalizeSettings, saveSettings, validateTab } from '../sim/simSettings.js'
 import SaveSimulationButton from '../components/SaveSimulation.jsx'
+import OptionalToolSetup from '../components/OptionalToolSetup.jsx'
 import './MeshViewer.css'
 import { formatBytes } from '../utils/formatBytes.js'
 
@@ -313,6 +314,7 @@ export default function MeshViewer() {
           The mesh environment is not set up, so meshes cannot be made here. {open.setup_hint}
         </p>
       )}
+      {open && !open.environment && <OptionalToolSetup tool="mesh-env" onReady={reload} />}
       {open?.exists && open.stale && !running && (
         <p className="mesh-banner warn" role="status">
           This mesh is from before the design or the mesh settings changed. Generate it again; a Palace bundle will not send it to the cluster until you do.

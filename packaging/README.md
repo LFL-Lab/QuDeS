@@ -23,16 +23,16 @@ computer needs Node.js 20.19+ or 22.12+ and npm. Of the web app's source only th
 
 **Windows.** `QuDeS-Setup-<version>.exe` is a normal setup wizard (Inno Setup, `packaging/windows/QuDeS.iss`): welcome,
 license, install folder (default `%LOCALAPPDATA%\Programs\QuDeS`; no admin rights are needed), optional desktop shortcut,
-progress, finish. After copying the files it opens a console window that sets up the environments (`setup-env.ps1`:
-`uv sync --frozen --no-default-groups` on Python 3.13, the design tools and the Mesh subtab's Meshwell / Gmsh environment, and Claude Code
-when Node.js is there; the first time several minutes, internet needed) and offers to install
-uv, git or Node.js if they are missing. If that step fails the files stay installed and **QuDeS - finish setup** in
+progress, finish. After copying the files it opens a console window that sets up the environment (`setup-env.ps1`:
+`uv sync --frozen --no-default-groups` on Python 3.13; the first time several minutes, internet needed) and offers to
+install uv, git or Node.js if they are missing. The optional tools are left to first use (see below); **QuDeS - set up
+all optional tools** in the Start menu sets them all up at once. If that step fails the files stay installed and **QuDeS - finish setup** in
 the Start menu runs it again. Start menu and Apps & features (Uninstall) entries are added; uninstalling removes the whole
 folder including the environments and the logs.
 
 Running a newer setup upgrades in place: the code folders are replaced (no stale files), the environments and
-`config\site.json` are kept, there is still one Apps & features entry, and Claude Code is installed again only when its
-lock file changed. The whole `frontend` folder is replaced, which also removes the web app's packages that versions
+`config\site.json` are kept, there is still one Apps & features entry, and the optional tools already set up are
+brought to this version (each only when its lock file changed). The whole `frontend` folder is replaced, which also removes the web app's packages that versions
 before the built web app installed. An upgrade that changes the Python version rebuilds the Python environment (uv does it by
 itself: the old one no longer fits the project) and adds the mesh environment, so it needs about 4 GB free.
 Installing an older version over a newer one asks first. Quit the app before upgrading (the setup
@@ -125,9 +125,8 @@ environments, with progress in its window. The app is unsigned: the first
 time, right-click it and choose Open. Apple silicon only.
 
 **Linux.** Unpack the tarball and run `./install.sh` (`packaging/linux/install.sh`, the port of `setup-env.ps1`): it
-checks uv and git, looks for Node.js, copies `app/` to `~/.local/share/QuDeS`, runs `uv sync` and
-`launcher/layout_setup.py` and, with Node.js 22 or newer, installs Claude Code, with every cache inside the app folder,
-and adds a menu entry and a `qudes` command. Run from a source checkout it also installs the web app's packages
+checks uv and git, looks for Node.js, copies `app/` to `~/.local/share/QuDeS`, runs `uv sync` with every cache inside
+the app folder, and adds a menu entry and a `qudes` command. `--with-optional-tools` also sets up every optional tool. Run from a source checkout it also installs the web app's packages
 (`npm ci`), because the launcher runs the Vite dev server there, and then Node.js 20.19+ or 22.12+ is required.
 `uninstall.sh` removes it, moving `user_data` and `custom_components` next to the app folder first unless `--purge` is
 given.
@@ -137,6 +136,20 @@ given.
 Windows and Linux setups and the macOS launcher pass `--no-default-groups`; a source checkout keeps the groups for
 development. Each payload carries only its own platform's numpy wheel from `packaging/wheels` (none for macOS yet),
 because `uv sync --frozen` reads only the wheel it installs.
+
+**The optional tools.** The gdswell / gdsfactory environment (`tools/layout_env`), the mesh environment
+(`tools/mesh_env`), Julia with DeviceLayout.jl and JosephsonCircuits.jl, and Claude Code (`tools/claude_code`) take
+about 3 GB together, so a fresh install sets none of them up. The page that needs one offers it: the Design tab for
+gdswell, gdsfactory and DeviceLayout.jl, the Mesh subtab, the Schematic tab's harmonic balance, and the Assistant panel
+for Claude Code. The setup runs in the backend (`backend/services/optional_tools.py`), one tool at a time, while the
+rest of the app stays usable. All of it runs the steps of `launcher/layout_setup.py`, which also sets the tools up
+ahead of time, for a computer that will be offline later (`--tool <name>` for one, `--status` to see what is there):
+`setup-env.ps1 -WithOptionalTools` on Windows (the Start menu entry above), `install.sh --with-optional-tools` on Linux,
+or `python launcher/layout_setup.py` in the app folder. Every step is stamped when it is done, so a setup that was cut
+short goes on where it stopped (the Julia download continues with a range request), and none of it can stop the app
+from starting. The setups and the launcher (with `--setup`) run `layout_setup.py --update`, which brings only the tools
+already set up to the new version's pins. In an installed app the downloads stay in the app folder: uv's and npm's
+caches go to `.setup` and are deleted afterwards, and Julia's packages go to `tools/julia-depot`.
 
 **The tutorial pack.** The tutorials' pictures and clips and the tutorial search model are not in the installers. The
 build moves them into `dist/QuDeS-tutorials-<version>.zip` (`make_tutorial_pack` in `build_payload.py`) and keeps the

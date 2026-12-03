@@ -1,0 +1,60 @@
+/* OptionalToolSetup: the offer to set up an optional tool where it is first needed. */
+
+.optional-tool {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.optional-tool p {
+  margin: 0 0 8px;
+}
+
+.optional-tool .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.optional-tool-progress {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.optional-tool-spin {
+  animation: optional-tool-spin 1s linear infinite;
+}
+
+@keyframes optional-tool-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.optional-tool-log,
+.optional-tool-error {
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  max-height: 9em;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.optional-tool-error {
+  color: var(--color-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .optional-tool-spin {
+    animation: none;
+  }
+}

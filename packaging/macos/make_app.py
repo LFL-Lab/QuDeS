@@ -7,9 +7,9 @@ so it can be built on any OS. On a Mac, build_dmg.sh turns it into a .dmg.
 The app bundles the source (Resources/app) with the macOS DRC service
 scripts (packaging/macos/drc-*.sh). On start it copies that to
 ~/Library/Application Support/QuDeS/app (it needs a writable folder for
-its Python environment), sets it up the first time (uv sync, and Claude
-Code with npm ci when Node.js is there - progress in the launcher's window)
-and runs the launcher, which serves the built web app (frontend/dist).
+its Python environment), sets it up the first time (uv sync - progress in
+the launcher's window; the optional tools, Claude Code among them, are set
+up by the app where each is first needed) and runs the launcher, which serves the built web app (frontend/dist).
 A new version replaces only the code folders there; .venv, tools, Julia,
 user_data, config/site.json and your own components stay.
 

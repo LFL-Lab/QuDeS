@@ -131,7 +131,7 @@ describe('the panel', () => {
   it('says how to install Claude Code when the app has none', async () => {
     backend({ installed: false })
     await openPanel()
-    expect(await screen.findByText(/Claude Code is not installed/)).toBeInTheDocument()
+    expect(await screen.findByText(/Claude Code is not set up in this copy of the app yet/)).toBeInTheDocument()
   })
 
   it('keeps the chats the backend still runs after a reload, and drops the ones it does not', async () => {

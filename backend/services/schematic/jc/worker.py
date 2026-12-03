@@ -28,8 +28,9 @@ WORKER = Path(__file__).with_name('jc_worker.jl')
 MARK = '@@QUDES@@ '
 STARTUP_TIMEOUT_S = float(os.environ.get('QUDES_JC_STARTUP_TIMEOUT_S', '900'))
 SOLVE_TIMEOUT_S = float(os.environ.get('QUDES_JC_TIMEOUT_S', '900'))
-SETUP_HINT = ('Run `python launcher/layout_setup.py` once (it installs Julia and the packages), or set QUDES_JULIA to a '
-              f'Julia 1.10+ executable and add JosephsonCircuits and JSON3 to the project in {PROJECT_DIR}.')
+SETUP_HINT = ('Set it up with Set up in the harmonic balance panel, or run `python launcher/layout_setup.py --tool '
+              'josephson` (it installs Julia and the packages), or set QUDES_JULIA to a Julia 1.10+ executable and add '
+              f'JosephsonCircuits and JSON3 to the project in {PROJECT_DIR}.')
 
 
 STDERR_LINES_KEPT = 40  # last lines of the process's stderr kept for error messages

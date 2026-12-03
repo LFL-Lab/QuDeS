@@ -118,3 +118,12 @@ pre-commit) and `ensight-viz` (the trame viewer stack), which the app does not u
 The tutorials' pictures and clips and the tutorial search model are now an optional download, the tutorial pack of each
 release (packaging/README.md says how it is made and installed). The installers keep only the getting-started
 tutorial's media. Until the pack is installed the tutorials show their text and search uses its keyword layers.
+
+## Optional tools on first use
+
+A fresh install used to set up every optional tool: the gdswell / gdsfactory environment, the mesh environment, Julia
+with DeviceLayout.jl and JosephsonCircuits.jl, and Claude Code. On a Windows install these took 541 MB, 1,329 MB, 702
+MB (Julia itself, without its packages) and 284 MB, about 2.9 GB in all, and most of the first setup's time. Now the
+installers set up none of them. Each is offered where it is first needed and set up in the background, and
+`layout_setup.py` (or the installers' `-WithOptionalTools` and `--with-optional-tools`) still sets them all up at once
+for a computer that will be offline. An upgrade brings only the tools already set up to the new version.

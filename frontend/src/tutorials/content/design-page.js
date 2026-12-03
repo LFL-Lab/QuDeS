@@ -302,7 +302,7 @@ export default {
         {
           id: 'read-banner',
           title: 'Read the banner',
-          text: 'It names the engine and the reason, for example "DeviceLayout.jl is not available on this machine. Julia not found. Run `python launcher/layout_setup.py` once ...". The note after it is the fix.',
+          text: 'It names the engine and the reason, for example "DeviceLayout.jl is not available on this machine. Julia not found. Set it up with Set up on the Design tab ...". The note after it is the fix, and below it a **Set up** button installs what the engine needs.',
           target: ALERT,
           placement: 'bottom',
           done: { next: true },
@@ -328,15 +328,15 @@ export default {
       troubleshooting: [
         {
           problem: 'It says "DeviceLayout.jl is not available on this machine. Julia not found."',
-          fix: 'Run `python launcher/layout_setup.py` once (it downloads Julia and installs DeviceLayout.jl; the installer does this too), or set `QUDES_JULIA` to a Julia 1.10+ program and add DeviceLayout and FileIO to the project folder named in the banner. Then restart the app.',
+          fix: 'Click **Set up the DeviceLayout.jl** below the banner (it downloads Julia and installs DeviceLayout.jl, a few minutes), or run `python launcher/layout_setup.py --tool devicelayout`, or set `QUDES_JULIA` to a Julia 1.10+ program and add DeviceLayout and FileIO to the project folder named in the banner.',
         },
         {
           problem: 'It says "DeviceLayout.jl needs Julia 1.10+" or "DeviceLayout is not installed in ..."',
-          fix: 'Install a newer Julia or run `python launcher/layout_setup.py` once, as the banner says, and restart the app.',
+          fix: 'Install a newer Julia, or click **Set up** below the banner to use the Julia the app installs.',
         },
         {
           problem: 'gdsfactory or gdswell says "not importable" or asks for a layout environment',
-          fix: 'The separate Python 3.13 layout environment is missing. Run the command in the banner (`uv sync --project` on the layout environment folder, or point `QUDES_LAYOUT_PYTHON` at a Python 3.13 that has gdsfactory / gdswell) and restart the app.',
+          fix: 'The separate Python 3.13 layout environment is missing. Click **Set up the gdswell / gdsfactory environment** below the banner, or run `python launcher/layout_setup.py --tool layout-env`, or point `QUDES_LAYOUT_PYTHON` at a Python 3.13 that has gdsfactory / gdswell.',
         },
         {
           problem: 'I installed Julia (or the layout environment) but the engine still says not available',

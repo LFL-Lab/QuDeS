@@ -70,4 +70,4 @@ def test_missing_layout_env_gives_setup_hint(monkeypatch, tmp_path):
     monkeypatch.setattr(script_kind, 'LAYOUT_ENV_DIR', tmp_path)
     monkeypatch.delenv('QUDES_LAYOUT_PYTHON', raising=False)
     py, problem = script_kind.interpreter_for('layout')
-    assert py is None and 'uv sync' in problem
+    assert py is None and 'layout_setup.py --tool layout-env' in problem

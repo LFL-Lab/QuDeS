@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Installs QuDeS on Linux (the twin of packaging/windows/setup-env.ps1 plus the Windows setup's copy step): checks
-# that uv and git are there (offering to install uv) and looks for Node.js, copies the app into its folder, then sets
-# up the environments - `uv sync` (Python), the design tools (gdswell, gdsfactory, Meshwell / Gmsh, Julia +
-# DeviceLayout.jl) and, with Node.js, Claude Code for the Assistant - and adds a menu entry and a `qudes` command.
-# A release brings the built web app and needs Node.js only for the Assistant (Node.js 22 or newer). A source
-# checkout runs the Vite dev server, so there Node.js 20.19+ or 22.12+ is required and `npm ci` installs the web app.
+# that uv and git are there (offering to install uv) and looks for Node.js, copies the app into its folder, sets up
+# the Python environment (`uv sync`) and adds a menu entry and a `qudes` command. The optional tools (the design, mesh
+# and schematic tools, Claude Code for the Assistant) are set up by the app where each is first needed; this script
+# brings those already there to this version, or sets them all up now with --with-optional-tools (for a computer that
+# will be offline later). A release brings the built web app and needs Node.js only for the Assistant (22 or newer).
+# A source checkout runs the Vite dev server, so there Node.js 20.19+ or 22.12+ is required.
 #
-#   ./install.sh [--prefix DIR] [--yes] [--no-desktop] [--check-only]
+#   ./install.sh [--prefix DIR] [--yes] [--no-desktop] [--check-only] [--with-optional-tools]
 #
 # Run it from the unpacked release (QuDeS-linux-<version>/, next to its app/ folder) or from a source checkout
 # (packaging/linux/install.sh: the checkout itself is the app). Default folder: ~/.local/share/QuDeS. Running it again
@@ -21,6 +22,7 @@ PREFIX="${QUDES_PREFIX:-}"
 YES=0
 DESKTOP=1
 CHECK_ONLY=0
+OPTIONAL=0
 MIN_FREE_GB=10
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -28,7 +30,8 @@ while [ $# -gt 0 ]; do
     --yes|-y) YES=1; shift ;;
     --no-desktop) DESKTOP=0; shift ;;
     --check-only) CHECK_ONLY=1; shift ;;
-    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+    --with-optional-tools) OPTIONAL=1; shift ;;
+    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -104,7 +107,7 @@ if [ $BUILT -eq 0 ]; then
     fail "Node.js 20.19+ or 22.12+ (21 and 22.0 to 22.11 are too old) is required to run the web app from a source checkout (found: $found). Install the LTS (https://nodejs.org, or your distribution's nodejs package if it is new enough, or nvm) and run this again."
   fi
 elif [ -z "$NODE" ] || ! node_ok "$NODE"; then
-  warn "Node.js 22 or newer was not found (found: $found). The app works without it; only the Assistant panel (Claude Code) needs it. Install the LTS (https://nodejs.org, or nvm) and run this again to add the Assistant."
+  warn "Node.js 22 or newer was not found (found: $found). The app works without it; only the Assistant panel (Claude Code) needs it. Install the LTS (https://nodejs.org, or nvm) to use the Assistant: the app sets Claude Code up when you first open it."
   NODE=''
 fi
 NPM=''
@@ -180,9 +183,17 @@ GROUPS=''; [ $BUILT -eq 1 ] && GROUPS='--no-default-groups'
 "$UV" sync --frozen $GROUPS || fail 'uv sync failed - see the messages above.'
 short_hash uv.lock | tr -d '\n' > .venv/.lock-hash
 
-say 'Setting up the design and mesh tools (gdswell, gdsfactory, Meshwell / Gmsh, Julia + DeviceLayout.jl) - several minutes, ~3 GB ...'
-if ! .venv/bin/python launcher/layout_setup.py --root "$PREFIX" --uv "$UV"; then
-  warn 'Some design tools could not be set up (see above). The app still works; run launcher/layout_setup.py later to retry.'
+# Optional tools (launcher/layout_setup.py): none on a fresh install (the app offers each where it is first needed),
+# those already there brought to this version, or all of them with --with-optional-tools. Never fatal.
+TOOL_ARGS=(--root "$PREFIX" --uv "$UV")
+[ -n "$NPM" ] && TOOL_ARGS+=(--npm "$NPM")
+if [ $OPTIONAL -eq 1 ]; then
+  say 'Setting up the optional tools (design, mesh and schematic tools, Claude Code) - several minutes, ~3 GB ...'
+else
+  TOOL_ARGS+=(--update)
+fi
+if ! .venv/bin/python launcher/layout_setup.py "${TOOL_ARGS[@]}"; then
+  warn 'Some optional tools could not be set up (see above). The app still works; set them up in the app, or run this again.'
 fi
 
 if [ $BUILT -eq 1 ]; then
@@ -197,17 +208,6 @@ else
     say 'Installing the web app (npm ci) ...'
     "$NPM" ci --no-audit --no-fund || fail 'npm ci failed - see the messages above.'
     printf '%s' "$H" > node_modules/.lock-hash
-  fi
-fi
-if [ -n "$NPM" ] && [ -f "$PREFIX/tools/claude_code/package-lock.json" ]; then
-  cd "$PREFIX/tools/claude_code" || true
-  H="$(short_hash package-lock.json)"
-  if [ -f node_modules/.lock-hash ] && [ "$(cat node_modules/.lock-hash)" = "$H" ]; then
-    say 'Claude Code (the Assistant panel) is unchanged - keeping it.'
-  else
-    say 'Installing Claude Code for the Assistant panel (npm ci, ~300 MB) ...'
-    if "$NPM" ci --no-audit --no-fund; then printf '%s' "$H" > node_modules/.lock-hash
-    else warn 'Claude Code could not be installed. The app works without the Assistant; run this again to retry.'; fi
   fi
 fi
 cleanup

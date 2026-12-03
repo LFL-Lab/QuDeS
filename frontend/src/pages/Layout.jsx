@@ -86,6 +86,10 @@ import '../components/SimSettings.css'
 import './Design.css'
 import './Layout.css'
 import { onStored, wsStorage } from '../workspace/workspace.js'
+import OptionalToolSetup from '../components/OptionalToolSetup.jsx'
+
+// The optional tool each layout tool needs, set up where it is first needed (backend/services/optional_tools.py).
+const SETUP_TOOL = { gdswell: 'layout-env', gdsfactory: 'layout-env', devicelayout: 'devicelayout' }
 
 // The 3D view of a chip stack (three.js) loads when it is first opened.
 const StackView3D = lazy(() => import('../components/StackView3D.jsx'))
@@ -914,7 +918,10 @@ Only this change is taken back; the changes made after it stay.`)) return
   const result = hasInstances ? lastResult : null
   const buildError = hasInstances ? lastError : null
 
-  // Which layout tools can run on this machine.
+  // Which layout tools can run on this machine; asked again once a tool has been set up here.
+  const refreshTools = useCallback(() => {
+    api.layout.tools(true).then(setTools).catch((e) => setLibraryError(errorText(e)))
+  }, [])
   useEffect(() => {
     let live = true
     api.layout.tools().then((t) => live && setTools(t)).catch((e) => live && setLibraryError(errorText(e)))
@@ -3308,6 +3315,9 @@ Only this change is taken back; the changes made after it stay.`)) return
         <p className="layout-banner" role="alert">
           <AlertTriangle size={15} aria-hidden="true" /> {toolInfo.label} is not available on this machine. {toolInfo.note}
         </p>
+      )}
+      {toolInfo && !toolInfo.available && SETUP_TOOL[tool] && (
+        <OptionalToolSetup tool={SETUP_TOOL[tool]} onReady={refreshTools} />
       )}
       {libraryError && (
         <p className="layout-banner" role="alert">
