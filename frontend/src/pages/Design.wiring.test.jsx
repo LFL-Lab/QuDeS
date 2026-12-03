@@ -134,6 +134,9 @@ describe('with no design loaded', () => {
     expect(status).toHaveTextContent('Running practice_chip.py…')
     expect(status).toHaveTextContent('0 s')
     expect(api.design.load).toHaveBeenCalledWith('C:\\app\\samples\\practice_chip.py')
+    // The effect that starts the counter has run (on a slow machine it can come after the text). No waitFor here: it
+    // polls with setInterval, which this test fakes.
+    await act(async () => {})
     now += 3000
     act(() => vi.advanceTimersByTime(250))
     expect(status).toHaveTextContent('3 s')
