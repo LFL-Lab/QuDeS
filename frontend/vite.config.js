@@ -122,7 +122,12 @@ export default defineConfig(({ mode }) => ({
   customLogger: logger,
   plugins: [react(), qudesGate(TOKEN, WEB_PORT), licenseFiles()].filter(Boolean),
   define: { 'import.meta.env.VITE_QUDES_DEMO': JSON.stringify(mode === 'demo' ? '1' : '') },
-  build: { outDir: mode === 'demo' ? 'dist-demo' : 'dist', license: { fileName: 'THIRD_PARTY_LICENSES.md' } },
+  // The manifest (.vite/manifest.json) lists each chunk's imports: scripts/bundle-report.mjs reads it.
+  build: {
+    outDir: mode === 'demo' ? 'dist-demo' : 'dist',
+    license: { fileName: 'THIRD_PARTY_LICENSES.md' },
+    manifest: true,
+  },
   server: {
     // Only this computer by default: the app runs design scripts and opens cluster and Claude Code shells, so it must not be
     // reachable from the network unless asked. QUDES_LAN=1 listens on every interface (another device on the LAN at

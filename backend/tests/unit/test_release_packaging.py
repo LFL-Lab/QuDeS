@@ -339,3 +339,43 @@ def test_the_linux_uninstall_purges_only_when_asked(tmp_path):
     app = _installed(tmp_path)
     assert _uninstall(tmp_path, app, '--purge').returncode == 0
     assert not app.exists() and not list(tmp_path.glob('QuDeS-*'))
+
+
+# --- size and startup reports ------------------------------------------------------------------------------------
+
+sizes = _load('size_report')
+
+
+def test_the_size_report_splits_a_package_by_part(tmp_path):
+    t = tmp_path / 'QuDeS-linux-1.0.0.tar.gz'
+    with tarfile.open(t, 'w:gz') as tf:
+        for name, n in (('frontend/public/tutorials/media/a/b.webp', 300), ('frontend/src/App.jsx', 20),
+                        ('packaging/wheels/numpy.whl', 100), ('backend/main.py', 10), ('install.sh', 5)):
+            data = b'x' * n
+            info = tarfile.TarInfo(f'QuDeS-linux-1.0.0/{"" if name == "install.sh" else "app/"}{name}')
+            info.size = len(data)
+            tf.addfile(info, io.BytesIO(data))
+    r = sizes.measure(t)
+    assert r['bytes'] == t.stat().st_size and r['unpacked_bytes'] == 435 and r['files'] == 5
+    assert r['parts']['tutorial media']['bytes'] == 300 and r['parts']['numpy wheels']['bytes'] == 100
+    assert r['parts']['web app (rest)']['bytes'] == 20 and r['parts']['everything else']['bytes'] == 5
+    exe = tmp_path / 'QuDeS-Setup-1.0.0.exe'
+    exe.write_bytes(b'MZ' * 10)
+    assert sizes.measure(exe) == {'path': str(exe), 'bytes': 20}
+    assert '| tutorial media | 1 |' in sizes.markdown([r]) and sizes.main([str(t), '--json', str(tmp_path / 'o.json')]) == 0
+
+
+def test_the_startup_measurement_refuses_ports_in_use():
+    pytest.importorskip('psutil')
+    startup = _load('measure_startup')
+    import socket
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        s.listen()
+        port = s.getsockname()[1]
+        if not startup.on_ports({port}):
+            pytest.skip('listening sockets of this process are not visible here')
+        with pytest.raises(RuntimeError, match='already listens'):
+            startup.one_run(ROOT, sys.executable, port, port + 10, idle=0, timeout=1)
+    assert '| first (cold) | 4.2 |' in startup.markdown([{'seconds_to_ready': 4.2, 'rss_mb_at_ready': 500,
+                                                           'rss_mb_after_idle': 900, 'processes': 6}], 20)
