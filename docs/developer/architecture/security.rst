@@ -55,6 +55,40 @@ any variable whose name says it holds a token, a secret, a password, an API or a
 gets back only its own session's variables and the account the user chose for it. The HPC login keeps the SSH agent,
 because it runs in the app's own process.
 
+Saved credentials
+-----------------
+
+The app saves two kinds of credentials: the API keys and tokens typed into the assistant panel for an agent's
+account, and the GitHub token for bug reports. Both are in ``user_data/agents/secrets.json``
+(``services/assistant/secrets_store.py``). On Windows each value is encrypted with DPAPI for the signed-in Windows
+user, so a copy of the file is of no use on another account or computer. On Linux and macOS the file is created
+readable by its owner only. The panel is told only whether a value is set. An agent's values go only to that agent's
+process; the reports' token goes only to GitHub.
+
+To remove them, clear the field in the assistant panel, run ``python -m backend.services.reports forget-token``, or
+delete the file. The HPC login does not save the password or anything typed in answer to a prompt.
+
+Bug reports
+-----------
+
+``services/reports.py`` keeps every report in ``user_data/settings/reports/<id>/``: ``report.json`` (the fields, the
+original paths and the sending state), ``report.md`` (the text) and ``files/`` (copies of the attached files and
+folders). The copy never follows a symbolic link or junction out of a chosen folder, and a picked link is refused.
+``services/redact.py`` replaces credentials in the description and in the copied text files with ``[REDACTED]``:
+well-known token shapes, ``Authorization`` header values, private key blocks, values of settings whose names say they
+are secret, and the exact values of the credentials above and of secret-named environment variables. It is a safety
+net, not a guarantee, so the review shows what is left.
+
+Nothing is sent until the user presses **Send to GitHub** in the report's review. The review shows the Issue's exact
+title and text, the repository, whether it is private, and the files of the upload (the first 2000 by name, and how
+many more). Sending binds a fingerprint of all of that, every file included. If any of it changes before the report goes out (the settings, the repository's privacy, a copied file),
+nothing is sent and the report goes back to review. The files and the full ``report.md`` are uploaded only to a
+private repository: the Issues' repository, or ``reports.attachments_repo`` in site.json. Otherwise the Issue holds
+the text alone and says the files stayed on the reporter's computer. ``report.json`` is never uploaded.
+
+**Delete report** in the review removes the report's folder. An Issue or upload already on GitHub stays there; a
+maintainer of that repository removes it.
+
 What is not protected
 ---------------------
 
