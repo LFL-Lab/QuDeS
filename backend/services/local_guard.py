@@ -64,6 +64,22 @@ def token() -> str | None:
     return os.environ.get('QUDES_TOKEN') or None
 
 
+NO_TOKEN_WARNING = ('QuDeS is running without QUDES_TOKEN (developer mode): any program or account on this computer '
+                    'that can reach its ports can use every route, which can run scripts and open cluster shells. '
+                    'Start the app from its launcher for normal use.')
+_warned = False
+
+
+def warn_without_token() -> bool:
+    """Say once per process, on stderr, that the servers ask for no token. Returns whether it warned."""
+    global _warned
+    if token() or _warned:
+        return False
+    _warned = True
+    print(f'WARNING: {NO_TOKEN_WARNING}', file=sys.stderr, flush=True)
+    return True
+
+
 def token_ok(given: str | None) -> bool:
     """Return True when no secret is set, or when `given` equals it."""
     want = token()
@@ -310,6 +326,8 @@ class LocalGuard:
     def __init__(self, inner, use_token: bool = True):
         self.inner = inner
         self.use_token = use_token
+        if use_token:
+            warn_without_token()
 
     async def __call__(self, scope, receive, send):
         if scope['type'] not in ('http', 'websocket'):
