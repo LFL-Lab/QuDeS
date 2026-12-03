@@ -117,13 +117,14 @@ def pick(tab_id: str | None, workspace: str) -> Tab:
     return max(same_workspace, key=lambda t: t.seen)
 
 
-async def call(name: str, args: dict, tab_id: str | None, workspace: str) -> tuple[Any, bool]:
+async def call(name: str, args: dict, tab_id: str | None, workspace: str,
+               timeout: float = CALL_TIMEOUT_S) -> tuple[Any, bool]:
     """Run a client tool in a browser tab.
 
     Returns
     -------
     tuple
-        ``(content, is_error)``. A tab that does not answer within ``CALL_TIMEOUT_S`` gives an error result.
+        ``(content, is_error)``. A tab that does not answer within ``timeout`` seconds gives an error result.
 
     Raises
     ------
@@ -136,9 +137,9 @@ async def call(name: str, args: dict, tab_id: str | None, workspace: str) -> tup
     tab.pending[call_id] = fut
     try:
         await tab.send({'type': 'call', 'id': call_id, 'name': name, 'input': args})
-        return await asyncio.wait_for(fut, CALL_TIMEOUT_S)
+        return await asyncio.wait_for(fut, timeout)
     except asyncio.TimeoutError:
-        return f'The browser tab did not answer within {CALL_TIMEOUT_S} s.', True
+        return f'The browser tab did not answer within {timeout:g} s.', True
     finally:
         tab.pending.pop(call_id, None)
 

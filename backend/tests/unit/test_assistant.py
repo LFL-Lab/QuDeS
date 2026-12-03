@@ -224,7 +224,9 @@ def test_a_session_starts_claude_code_with_the_apps_settings(tmp_path, monkeypat
     settings = json.loads(open(argv[argv.index('--settings') + 1], encoding='utf-8').read())
     mcp_cfg = json.loads(open(argv[argv.index('--mcp-config') + 1], encoding='utf-8').read())
     assert settings['theme'] == 'light'
-    assert 'mcp__qudes__hpc_submit' in settings['permissions']['ask'] and 'mcp__qudes__results_setup' in settings['permissions']['allow']
+    # the app asks before hpc_submit itself (mcp.py), so Claude Code does not ask a second time
+    assert {'mcp__qudes__hpc_submit', 'mcp__qudes__results_setup'} <= set(settings['permissions']['allow'])
+    assert not settings['permissions']['ask']
     assert set(settings['hooks']) >= {'UserPromptSubmit', 'Notification', 'Stop'}
     assert settings['hooks']['Stop'][0]['hooks'][0]['url'].endswith('/api/assistant/hook?term=cc1')
     assert 'statusline.py' in settings['statusLine']['command']

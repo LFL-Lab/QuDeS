@@ -7,12 +7,45 @@
 //   Sec-Fetch-Site: same-site;
 // - a web site is cross-site: the SameSite=Strict cookie is not sent, and its Origin is foreign.
 //
-// The browser gets the cookie from /__qudes/open with the secret: the launcher opens that address (or a local file that
-// posts the secret to it, where command lines are visible to other accounts). The cookie is HttpOnly, so page scripts
-// never see the secret either.
-import { timingSafeEqual } from 'node:crypto'
+// The browser gets the cookie from /__qudes/open with a one-time code (launcher.py open_code): the launcher opens that
+// address (or a local file that posts the code to it, where command lines are visible to other accounts). The code is
+// signed with the secret, expires within minutes and opens the app once, so a link left in the browser's history or a
+// copied link opens nothing later. The cookie holds a key derived from the secret (browserKey), never the secret, and
+// is HttpOnly, so page scripts see neither.
+import { createHmac, timingSafeEqual } from 'node:crypto'
 
 export const OPEN_PATH = '/__qudes/open'
+// Longest life of an open code (seconds); the launcher gives 120 s, or 600 s for Copy link.
+export const MAX_CODE_TTL_S = 900
+
+const hmacHex = (token, text) => createHmac('sha256', String(token)).update(text).digest('hex')
+
+// What the browser's cookie holds: tied to this secret, but not the secret itself.
+export function browserKey(token) {
+  return hmacHex(token, 'qudes-browser')
+}
+
+// A code as launcher.py open_code makes it (for tests and tools): <expiry>.<nonce>.<HMAC of both>.
+export function makeCode(token, ttlS = 120, nonce = Math.random().toString(36).slice(2, 14), now = Date.now() / 1000) {
+  const expires = Math.floor(now + ttlS)
+  return `${expires}.${nonce}.${hmacHex(token, `qudes-open:${expires}.${nonce}`)}`
+}
+
+const CODE = /^(\d{1,12})\.([A-Za-z0-9_-]{8,64})\.([0-9a-f]{64})$/
+
+// Whether `code` opens the app now: well formed, signed with this secret, not expired, not too far ahead, and not
+// used before. A good code's nonce is remembered in `used` (nonce -> expiry) until it expires.
+export function checkCode(code, token, used, now = Date.now() / 1000) {
+  const m = CODE.exec(String(code || ''))
+  if (!m || !token) return false
+  const expires = Number(m[1])
+  if (expires < now || expires > now + MAX_CODE_TTL_S) return false
+  if (!sameSecret(m[3], hmacHex(token, `qudes-open:${m[1]}.${m[2]}`))) return false
+  for (const [nonce, until] of used) if (until < now) used.delete(nonce)
+  if (used.has(m[2])) return false
+  used.set(m[2], expires)
+  return true
+}
 
 export function cookieName(webPort) {
   return `qudes_${webPort}`
@@ -42,7 +75,7 @@ export function sameOrigin(headers) {
 }
 
 export function allowed(req, token, webPort) {
-  return sameOrigin(req.headers) && sameSecret(readCookie(req.headers.cookie, cookieName(webPort)), token)
+  return sameOrigin(req.headers) && sameSecret(readCookie(req.headers.cookie, cookieName(webPort)), browserKey(token))
 }
 
 const page = (title, body) =>
@@ -53,7 +86,7 @@ const page = (title, body) =>
 
 export const REFUSED_PAGE = page(
   'Open QuDeS from its launcher',
-  '<p>This browser has not been given the app’s key for this start, so the app would not answer it.</p>' +
+  '<p>This browser has not been let in for this start of the app, or its link was used already or has expired.</p>' +
     '<p>Use <b>Open in browser</b> in the QuDeS launcher window. On another device (with QUDES_LAN=1), open the link ' +
     'that the launcher’s <b>Copy link</b> button gives.</p>',
 )
@@ -94,14 +127,16 @@ const isPageLoad = (req) =>
 export function qudesGate(token, webPort) {
   if (!token) return null
   const name = cookieName(webPort)
-  const setCookie = `${name}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000`
+  const key = browserKey(token)
+  const setCookie = `${name}=${key}; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000`
+  const used = new Map() // the nonces of the codes that opened the app, until they expire
 
   async function middleware(req, res, next) {
     const url = new URL(req.url || '/', 'http://x')
     if (url.pathname === OPEN_PATH) {
-      let given = url.searchParams.get('t') || ''
-      if (req.method === 'POST') given = new URLSearchParams(await readBody(req)).get('t') || ''
-      if (!sameSecret(given, token)) return send(res, 403, REFUSED_PAGE)
+      let given = url.searchParams.get('c') || ''
+      if (req.method === 'POST') given = new URLSearchParams(await readBody(req)).get('c') || ''
+      if (!checkCode(given, token, used)) return send(res, 403, REFUSED_PAGE)
       if (req.method === 'POST') return send(res, 200, ENTER_PAGE, { 'Set-Cookie': setCookie })
       return send(res, 302, '', { 'Set-Cookie': setCookie, Location: '/' })
     }
@@ -112,7 +147,7 @@ export function qudesGate(token, webPort) {
         detail: 'this request does not come from the app (it carries no app key): open the app from its launcher',
       }))
     }
-    if (isPageLoad(req) && !sameSecret(readCookie(req.headers.cookie, name), token)) return send(res, 403, REFUSED_PAGE)
+    if (isPageLoad(req) && !sameSecret(readCookie(req.headers.cookie, name), key)) return send(res, 403, REFUSED_PAGE)
     return next()
   }
 

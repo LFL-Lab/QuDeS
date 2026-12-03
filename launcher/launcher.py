@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import hmac
 import json
 import os
 import queue
@@ -136,6 +137,22 @@ def venv_python(console: bool = True) -> Path:
 TOKEN = os.environ.get('QUDES_TOKEN') or secrets.token_urlsafe(32)
 TOKEN_HEADER = 'X-QuDeS-Token'
 OPEN_PATH = '/__qudes/open'  # gives the browser the cookie (frontend/qudesGate.js)
+# How long the code in an open link lasts (seconds): the launcher's own Open in browser, and Copy link for another
+# device, which has to be pasted there first. qudesGate.js takes at most 900 s.
+OPEN_CODE_TTL_S = 120
+LINK_CODE_TTL_S = 600
+
+
+def open_code(ttl_s: float = OPEN_CODE_TTL_S, now: float | None = None) -> str:
+    """A code that lets one browser in once: ``<expiry>.<nonce>.<HMAC-SHA256 of both, keyed with TOKEN>``.
+
+    The link and the browser's history hold this, never the token: it opens the app once (qudesGate.js remembers its
+    nonce) and only until it expires.
+    """
+    expires = int((time.time() if now is None else now) + ttl_s)
+    nonce = secrets.token_urlsafe(12)
+    mac = hmac.new(TOKEN.encode(), f'qudes-open:{expires}.{nonce}'.encode(), hashlib.sha256).hexdigest()
+    return f'{expires}.{nonce}.{mac}'
 
 
 def local_request(url: str, method: str = 'GET') -> urllib.request.Request:
@@ -718,14 +735,14 @@ class Launcher:
         if self.open_browser:
             self.open_app()
 
-    def open_link(self, host: str = 'localhost') -> str:
-        """The address that gives a browser the app's key (the cookie) and then opens the app."""
-        return f'http://{host}:{self.web_port}{OPEN_PATH}?' + urllib.parse.urlencode({'t': TOKEN})
+    def open_link(self, host: str = 'localhost', ttl_s: float = OPEN_CODE_TTL_S) -> str:
+        """The address that lets a browser in once (a fresh ``open_code``): it gets its cookie and opens the app."""
+        return f'http://{host}:{self.web_port}{OPEN_PATH}?' + urllib.parse.urlencode({'c': open_code(ttl_s)})
 
     def open_app(self) -> None:
-        """Open the app in the browser with its key. On Windows the link itself (another account cannot read this
-        account's process command lines); elsewhere command lines are visible to every account, so the browser opens a
-        local file only this account can read, which posts the key to the app."""
+        """Open the app in the browser with a one-time code. On Windows the link itself (another account cannot read
+        this account's process command lines); elsewhere command lines are visible to every account, so the browser
+        opens a local file only this account can read, which posts the code to the app."""
         if WINDOWS:
             webbrowser.open(self.open_link())
             return
@@ -733,7 +750,7 @@ class Launcher:
         action = f'http://localhost:{self.web_port}{OPEN_PATH}'
         with os.fdopen(fd, 'w', encoding='utf-8') as f:
             f.write('<!doctype html><meta charset="utf-8"><title>Opening QuDeS</title>'
-                    f'<form method="post" action="{action}"><input type="hidden" name="t" value="{TOKEN}"></form>'
+                    f'<form method="post" action="{action}"><input type="hidden" name="c" value="{open_code()}"></form>'
                     '<script>document.forms[0].submit()</script>')
         webbrowser.open(Path(path).as_uri())
         timer = threading.Timer(120, lambda: Path(path).unlink(missing_ok=True))
@@ -862,10 +879,10 @@ def run_window(args) -> int:
     if os.environ.get('QUDES_LAN') == '1':  # the app is open to the network: another device needs the key too
         def copy_link():
             root.clipboard_clear()
-            root.clipboard_append(launcher.open_link(lan_address()))
+            root.clipboard_append(launcher.open_link(lan_address(), LINK_CODE_TTL_S))
 
         ttk.Button(frame, text='Copy link', command=copy_link).grid(column=0, row=7, sticky='w', pady=(8, 0))
-        ttk.Label(frame, text='Opens the app on another device on the network (with its key).',
+        ttk.Label(frame, text='Opens the app once on another device on the network, within 10 minutes.',
                   foreground='#6b7280', wraplength=280, justify='left').grid(
             column=1, row=7, columnspan=3, sticky='w', pady=(8, 0))
     if icon_error:  # never silent: the window works without its icon, but say so

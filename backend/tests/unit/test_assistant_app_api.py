@@ -85,10 +85,15 @@ def test_an_error_status_is_a_tool_error(monkeypatch):
 
 def test_a_call_sends_its_body_and_hpc_goes_to_the_hpc_server(sent, monkeypatch):
     monkeypatch.setenv('ANSYS_SIM_HPC_PORT', '8768')
-    tools.run('app_api_call', {'method': 'POST', 'path': '/api/hpc/mkdir', 'body': {'parent': '~', 'name': 'runs'}, 'summary': 'x'})
-    assert sent[-1].full_url == 'http://127.0.0.1:8768/api/hpc/mkdir' and json.loads(sent[-1].data) == {'parent': '~', 'name': 'runs'}
-    tools.run('app_api_call', {'method': 'POST', 'path': '/api/palace/submit-bundle', 'body': {}, 'summary': 'x'})
-    assert sent[-1].full_url.startswith('http://127.0.0.1:8768/')
+    tools.run('app_api_get', {'path': '/api/hpc/jobs'})
+    assert sent[-1].full_url == 'http://127.0.0.1:8768/api/hpc/jobs'
+    assert app_api.base_for('/api/palace/submit-bundle') == 'http://127.0.0.1:8768'
+    # changes on a cluster have their own tools (hpc_*, palace_submit): never sent from here
+    for path in ('/api/hpc/mkdir', '/api/palace/submit-bundle'):
+        out = tools.run('app_api_call', {'method': 'POST', 'path': path, 'body': {}, 'summary': 'x'})
+        assert out['ok'] is False and sent[-1].full_url.endswith('/api/hpc/jobs')
+    tools.run('app_api_call', {'method': 'POST', 'path': '/api/schematic/run', 'body': {'a': 1}, 'summary': 'x'})
+    assert json.loads(sent[-1].data) == {'a': 1}
     tools.run('app_api_call', {'method': 'DELETE', 'path': '/api/tracker/runs/r1', 'summary': 'forget a run'})
     assert sent[-1].full_url.startswith('http://127.0.0.1:8767/') and sent[-1].get_method() == 'DELETE'
     assert 'POST /api/x: do it' == tools.get('app_api_call').approval({'method': 'POST', 'path': '/api/x', 'summary': 'do it'})

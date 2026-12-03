@@ -293,8 +293,8 @@ def test_the_worker_runs_in_the_tools_interpreter_from_the_scripts_folder(tmp_pa
     script.write_text('', encoding='utf-8')
     seen = {}
 
-    def run(cmd, capture_output, text, timeout, cwd):
-        seen.update(cmd=cmd, cwd=cwd, timeout=timeout)
+    def run(cmd, capture_output, text, timeout, cwd, env):
+        seen.update(cmd=cmd, cwd=cwd, timeout=timeout, env=env)
         Path(cmd[4]).write_text(json.dumps({'ok': True, 'components': []}), encoding='utf-8')
         return subprocess.CompletedProcess(cmd, 0, '', '')
 
@@ -303,6 +303,7 @@ def test_the_worker_runs_in_the_tools_interpreter_from_the_scripts_folder(tmp_pa
     assert si._run_worker('gdswell', script) == {'ok': True, 'components': []}
     assert seen['cmd'][:4] == ['/layout/python', str(si.WORKER), 'gdswell', str(script)]
     assert seen['cwd'] == str(tmp_path) and seen['timeout'] == si.TIMEOUT_S
+    assert 'QUDES_TOKEN' not in seen['env']
 
 
 def test_worker_failures_are_import_errors_with_the_reason(tmp_path, monkeypatch):

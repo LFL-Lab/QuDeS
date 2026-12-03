@@ -351,7 +351,7 @@ async function editDesign(input, ctx) {
  * @throws {Error} For an unknown tool, or an input the tool cannot use.
  */
 export async function runClientTool(name, input, ctx) {
-  // the app asks before a costly tool of an agent whose own permission rules do not (backend mcp.py)
+  // the app asks before every costly tool, whoever calls it; the text ends with the exact arguments (backend mcp.py)
   if (name === 'approve_tool') {
     return { approved: window.confirm(`${input.agent_label || input.agent || 'The assistant'} wants to:\n\n${input.text}\n\nAllow it?`) }
   }

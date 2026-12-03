@@ -26,7 +26,7 @@ import threading
 import time
 from pathlib import Path
 
-from backend.services import proc_util, sim_jobs
+from backend.services import child_env, proc_util, sim_jobs
 from backend.services.mesh import spec as ms
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -301,7 +301,7 @@ def cancel() -> dict:
 def _run(cmd: list[str], cwd: Path) -> int:
     """Run one step of the job, feeding its output to the log, and return its exit code."""
     global _proc
-    env = dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONUNBUFFERED='1')
+    env = child_env.clean_env(PYTHONIOENCODING='utf-8', PYTHONUNBUFFERED='1')
     proc = proc_util.popen_group(cmd, cwd=str(cwd), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                  encoding='utf-8', errors='replace', env=env)
     _proc = proc

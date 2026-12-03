@@ -8,9 +8,9 @@ model, says where it runs, whether it needs the user's approval, and what it cha
   document, the Simulate settings and the HPC logins. The HPC logins may sit in their own process (``hpc_server.py``),
   reached through the browser's proxy. ``bridge.py`` relays the call to the tab and its result back. Each takes an
   extra ``app_tab`` argument to run in another open tab (``mcp.py``).
-- ``approval`` is a function of the input that gives one line about what the call will do. Claude Code asks the user
-  before each such call, because its permission settings put these tools under "ask" (``claude_code.py``). For the
-  panel's other agents the app asks itself, in the tab (``mcp.py``).
+- ``approval`` is a function of the input that gives one line about what the call will do. The app asks the user in
+  the tab before each such call, whoever calls it, and shows the call's exact arguments (``mcp.py``). Claude Code's
+  settings therefore allow these tools, so it does not ask a second time (``claude_code.py``).
 - ``changes`` lists the topics ('design', 'sim-job') an open page refreshes after the tool succeeded.
 
 The descriptions and field descriptions here are read by the model, so they are written for it.
@@ -366,7 +366,8 @@ TOOLS: list[Tool] = [
          "The design loaded on the Simulate page. detail 'summary': script, errors, chips, layers, region, ports, open ends, junctions, fine-mesh rules, undo state; "
          "'components': each component with its options and pins (middle, normal, width, gap - design units); 'shapes': shape ids, layers, names, bounds."),
     Tool('load_design_in_simulate', PathIn, "Load a design script (.py, e.g. a saved Design-tab design's script from list_saved_designs) into the Simulate page. Runs the script (seconds to minutes) and replaces the design loaded there.",
-         approval=lambda a: f'Load {a["path"]} into Simulate. This runs the script and replaces the design loaded there.', changes=('design',)),
+         approval=lambda a: (f'Load {a["path"]} into Simulate. This runs that Python script as you, with your access to files and the '
+                             'network, and replaces the design loaded there. Allow it only for a script you trust.'), changes=('design',)),
     Tool('add_port', AddPortIn,
          "Add a driven port to the Simulate design. how 'lumped_at_pin': a lumped port from a component pin's end to the ground plane (component, pin); "
          "'wave_at_pin': a wave port on the chip / region boundary nearest that pin, centered on its line; 'lumped_line': a lumped port along the line a -> b "

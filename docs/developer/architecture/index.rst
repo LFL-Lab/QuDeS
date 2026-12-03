@@ -14,3 +14,4 @@ The frontend is a React app in ``frontend/src`` that talks to the backend only t
    services
    frontend
    flows
+   security

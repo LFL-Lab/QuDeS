@@ -22,7 +22,7 @@ import threading
 import time
 from pathlib import Path
 
-from backend.services import proc_util, site_config
+from backend.services import child_env, proc_util, site_config
 from backend.services.mesh import local as mesh_local
 from backend.services.palace import jobs, slurm
 from backend.services.palace import local as palace_local
@@ -71,7 +71,7 @@ def environment(np_: int | None = None, threads: int | None = None) -> dict:
     cfg = site_config.palace_local()
     ranks = int(np_ or cfg['np'])
     mesh_threads = int(threads or min(MAX_MESH_THREADS, os.cpu_count() or 1))
-    return dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONUNBUFFERED='1', QUDES_PALACE_CMD=palace_command(),
+    return child_env.clean_env(PYTHONIOENCODING='utf-8', PYTHONUNBUFFERED='1', QUDES_PALACE_CMD=palace_command(),
                 QUDES_PALACE_DEVICE='CPU', SLURM_NTASKS=str(ranks), SLURM_CPUS_PER_TASK=str(mesh_threads))
 
 

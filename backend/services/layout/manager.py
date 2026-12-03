@@ -25,7 +25,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from backend.services import app_paths, gds_grid, script_kind
+from backend.services import app_paths, child_env, gds_grid, script_kind
 from backend.services.layout import document as docmod
 from backend.services.layout import facing, flux_holes, gds_layers, ground_fillets, ground_patches, opposite_cutouts, stack, terminations
 
@@ -73,8 +73,8 @@ class _Host:
         # gdswell writes a cache folder into its working directory: keep that out of the project.
         workdir = app_paths.state_dir() / 'qudes_layout_host'
         workdir.mkdir(parents=True, exist_ok=True)
-        env = dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONUNBUFFERED='1', QISKIT_METAL_HEADLESS='1',
-                   MPLBACKEND='Agg')
+        env = child_env.clean_env(PYTHONIOENCODING='utf-8', PYTHONUNBUFFERED='1', QISKIT_METAL_HEADLESS='1',
+                                  MPLBACKEND='Agg')
         self._proc = subprocess.Popen(
             [self._python(), str(HOST_PATH)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             text=True, encoding='utf-8', errors='replace', env=env, cwd=str(workdir))

@@ -37,7 +37,7 @@ and the 'mcp' token covers the app's MCP server (``/mcp``). No WebSocket accepts
 
 Whatever the token, a request marked ``X-QuDeS-Actor: assistant`` (the assistant's tools) never reaches the routes in
 ``ASSISTANT_REFUSED``. Those are the DRC service and its rule edits, the saving of DRC results, the assistant's own
-routes and the cluster login.
+routes, the cluster login, and loading or importing a design script (which runs it).
 """
 from __future__ import annotations
 
@@ -62,6 +62,22 @@ _WS_REASON_MAX = 120
 def token() -> str | None:
     """Return the app's per-start secret, when the launcher set one."""
     return os.environ.get('QUDES_TOKEN') or None
+
+
+NO_TOKEN_WARNING = ('QuDeS is running without QUDES_TOKEN (developer mode): any program or account on this computer '
+                    'that can reach its ports can use every route, which can run scripts and open cluster shells. '
+                    'Start the app from its launcher for normal use.')
+_warned = False
+
+
+def warn_without_token() -> bool:
+    """Say once per process, on stderr, that the servers ask for no token. Returns whether it warned."""
+    global _warned
+    if token() or _warned:
+        return False
+    _warned = True
+    print(f'WARNING: {NO_TOKEN_WARNING}', file=sys.stderr, flush=True)
+    return True
 
 
 def token_ok(given: str | None) -> bool:
@@ -121,7 +137,8 @@ def scoped_ok(scope, given: str | None) -> bool:
 ASSISTANT_REFUSED = re.compile(
     r'/api/drc/service(/.*)?|/api/drc/save'
     r'|/api/assistant(/.*)?|/api/assistant-server(/.*)?|/mcp(/.*)?'
-    r'|/api/hpc/(connect|disconnect|terminal)(/.*)?', re.I)
+    r'|/api/hpc/(connect|disconnect|terminal)(/.*)?'
+    r'|/api/design/load|/api/layout/import-script', re.I)
 
 
 def _norm_path(path: str) -> str:
@@ -309,6 +326,8 @@ class LocalGuard:
     def __init__(self, inner, use_token: bool = True):
         self.inner = inner
         self.use_token = use_token
+        if use_token:
+            warn_without_token()
 
     async def __call__(self, scope, receive, send):
         if scope['type'] not in ('http', 'websocket'):

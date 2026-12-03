@@ -199,8 +199,10 @@ line and the topics it changes.
 * A ``client`` tool runs in an open browser tab, where the state lives: the page, the Design tab's document, the
   Simulate settings and the HPC login. ``bridge.py`` sends the call over the tab's WebSocket, and
   ``assistant/clientTools.js`` runs it and answers.
-* A tool with an approval line makes Claude Code ask the user before each call. The other agents have no such
-  prompt, so ``mcp.py`` asks the user in the chat's tab before it runs one of these tools for them.
+* Before a tool with an approval line runs, ``mcp.py`` asks the user in the chat's tab, whoever calls it (any
+  panel agent, a shell command that reaches ``/mcp``, an MCP client of the user's own). The question shows the
+  tool's line and its exact arguments in full; an unanswered question is a no after five minutes. Claude Code's
+  settings allow these tools, so it does not ask a second time.
 * After a tool succeeds, open pages refresh the topics it changed (``design``, ``sim-job``).
 
 ``services/assistant/mcp.py`` serves the registry over MCP's Streamable HTTP transport at ``/mcp`` on the backend,

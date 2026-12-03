@@ -1,17 +1,22 @@
 // frontend/qudesGate.js: the dev server's /api proxy adds the app's token, so it forwards only requests from the browser
 // the launcher opened. Rules:
-// - /__qudes/open with the token (GET from the launcher's link, POST from its private file) gives an HttpOnly,
-//   SameSite=Strict cookie named after the port; a wrong token gets the "open from the launcher" page;
+// - /__qudes/open with a one-time code signed with the token (GET from the launcher's link, POST from its private file)
+//   gives an HttpOnly, SameSite=Strict cookie named after the port, holding a key derived from the token (never the
+//   token); a used, expired, forged or missing code, or the token itself, gets the "open from the launcher" page;
 // - /api (HTTP and WebSocket) needs that cookie AND this origin: no foreign Origin, no Sec-Fetch-Site other than
 //   same-origin / none (a page on another local port sends the cookie, since cookies ignore the port);
 // - a page load without the cookie gets the "open from the launcher" page; scripts and assets are served as usual;
 // - without a token (tests, previews, a frontend started by hand) there is no gate at all.
 import { EventEmitter } from 'node:events'
 import { describe, expect, it } from 'vitest'
-import { allowed, cookieName, qudesGate, readCookie, sameOrigin, sameSecret } from '../qudesGate.js'
+import {
+  allowed, browserKey, checkCode, cookieName, makeCode, MAX_CODE_TTL_S, qudesGate, readCookie, sameOrigin, sameSecret,
+} from '../qudesGate.js'
 
 const TOKEN = 'k3y-for-this-start'
-const COOKIE = `${cookieName(5174)}=${TOKEN}`
+const COOKIE = `${cookieName(5174)}=${browserKey(TOKEN)}`
+// HMAC-SHA256 of 'qudes-open:1800000120.py-nonce-1' keyed with TOKEN, computed with Python's hmac (launcher.py open_code)
+const PYTHON_MAC = '5993f5c8892b34a517e6963f53f80df7716dc88f797e1d71168fd40128b09f3c'
 
 function request({ url = '/', method = 'GET', headers = {}, body = '' } = {}) {
   const req = new EventEmitter()
@@ -78,7 +83,41 @@ describe('the pieces', () => {
     expect(allowed({ headers: { host: '127.0.0.1:5174' } }, TOKEN, 5174)).toBe(false) // another account's curl
     expect(allowed({ headers: { host: '127.0.0.1:5174', cookie: COOKIE, origin: 'http://localhost:3000' } }, TOKEN, 5174))
       .toBe(false)
-    expect(allowed({ headers: { host: '127.0.0.1:5174', cookie: `${cookieName(5175)}=${TOKEN}` } }, TOKEN, 5174)).toBe(false)
+    expect(allowed({ headers: { host: '127.0.0.1:5174', cookie: `${cookieName(5175)}=${browserKey(TOKEN)}` } }, TOKEN, 5174)).toBe(false)
+    // the token itself is not the cookie's value
+    expect(allowed({ headers: { host: '127.0.0.1:5174', cookie: `${cookieName(5174)}=${TOKEN}` } }, TOKEN, 5174)).toBe(false)
+  })
+
+  it('the cookie key is tied to the token but is not it', () => {
+    expect(browserKey(TOKEN)).toMatch(/^[0-9a-f]{64}$/)
+    expect(browserKey(TOKEN)).not.toContain(TOKEN)
+    expect(browserKey(TOKEN + 'x')).not.toBe(browserKey(TOKEN))
+  })
+
+  it('a code opens the app once, while it lasts, and only when signed with this token', () => {
+    const now = 1_800_000_000
+    const used = new Map()
+    const code = makeCode(TOKEN, 120, 'nonce-123', now)
+    expect(checkCode(code, TOKEN, used, now)).toBe(true)
+    expect(checkCode(code, TOKEN, used, now + 1)).toBe(false) // used
+    expect(checkCode(makeCode(TOKEN, 120, 'nonce-456', now), TOKEN, used, now + 121)).toBe(false) // expired
+    expect(checkCode(makeCode('other', 120, 'nonce-789', now), TOKEN, used, now)).toBe(false) // another start's
+    expect(checkCode(makeCode(TOKEN, MAX_CODE_TTL_S + 60, 'nonce-far', now), TOKEN, used, now)).toBe(false) // too long
+    const [exp, nonce, mac] = makeCode(TOKEN, 120, 'nonce-abc', now).split('.')
+    expect(checkCode(`${Number(exp) - 1}.${nonce}.${mac}`, TOKEN, used, now)).toBe(false) // a changed expiry
+    for (const bad of ['', TOKEN, 'a.b.c', `${exp}.${nonce}`]) expect(checkCode(bad, TOKEN, used, now)).toBe(false)
+    expect(checkCode(makeCode(TOKEN, 120, 'nonce-abc', now), TOKEN, used, now)).toBe(true)
+    // a used nonce is forgotten once its code has expired
+    expect(used.has('nonce-123')).toBe(true)
+    checkCode(makeCode(TOKEN, 120, 'nonce-late', now + 200), TOKEN, used, now + 200)
+    expect(used.has('nonce-123')).toBe(false)
+  })
+
+  it('a code made by the launcher in Python opens the app', () => {
+    // the same expiry and nonce as launcher.py open_code would sign (test_launcher_processes.py checks that side)
+    const code = makeCode(TOKEN, 120, 'py-nonce-1', 1_800_000_000)
+    expect(code.startsWith('1800000120.py-nonce-1.')).toBe(true)
+    expect(code.split('.')[2]).toBe(PYTHON_MAC)
   })
 
   it('without a token there is no gate', () => {
@@ -87,23 +126,32 @@ describe('the pieces', () => {
 })
 
 describe('the middleware', () => {
-  it("the launcher's link sets the cookie and opens the app", async () => {
-    const { res, passed } = await gate().run({ url: `/__qudes/open?t=${TOKEN}` })
+  it("the launcher's link sets the cookie and opens the app, once", async () => {
+    const g = gate()
+    const code = makeCode(TOKEN)
+    const { res, passed } = await g.run({ url: `/__qudes/open?c=${code}` })
     expect(passed).toBe(false)
     expect(res.status).toBe(302)
     expect(res.headers.Location).toBe('/')
     expect(res.headers['Set-Cookie']).toBe(`${COOKIE}; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000`)
+    expect(res.headers['Set-Cookie']).not.toContain(TOKEN)
+    const again = await g.run({ url: `/__qudes/open?c=${code}` }) // the same link from the browser's history
+    expect(again.res.status).toBe(403)
+    expect(again.res.headers['Set-Cookie']).toBeUndefined()
   })
 
-  it("the launcher's private file posts the key: cookie, then a page of this origin moves on to the app", async () => {
-    const { res } = await gate().run({ url: '/__qudes/open', method: 'POST', body: `t=${encodeURIComponent(TOKEN)}` })
+  it("the launcher's private file posts a code: cookie, then a page of this origin moves on to the app", async () => {
+    const { res } = await gate().run({ url: '/__qudes/open', method: 'POST', body: `c=${makeCode(TOKEN)}` })
     expect(res.status).toBe(200)
     expect(res.headers['Set-Cookie']).toContain(COOKIE)
     expect(res.body).toContain('location.replace("/")')
   })
 
-  it('a wrong key gets no cookie', async () => {
-    for (const opts of [{ url: '/__qudes/open?t=guess' }, { url: '/__qudes/open', method: 'POST', body: 't=guess' }]) {
+  it('a wrong or expired code, or the token itself, gets no cookie', async () => {
+    const expired = makeCode(TOKEN, 120, 'old-nonce-1', Date.now() / 1000 - 600)
+    for (const opts of [{ url: '/__qudes/open?c=guess' }, { url: '/__qudes/open', method: 'POST', body: 'c=guess' },
+      { url: `/__qudes/open?c=${expired}` }, { url: `/__qudes/open?t=${TOKEN}` }, { url: `/__qudes/open?c=${TOKEN}` },
+      { url: '/__qudes/open', method: 'POST', body: `t=${TOKEN}` }]) {
       const { res } = await gate().run(opts)
       expect(res.status).toBe(403)
       expect(res.headers['Set-Cookie']).toBeUndefined()

@@ -221,9 +221,9 @@ def test_hook_events_become_the_panels_states(harness, event, data, want):
 def _call(name, args, agent, monkeypatch, answer):
     asked = []
 
-    async def fake(n, a, tab, ws):
+    async def fake(n, a, tab, ws, timeout=None):
         if n == 'approve_tool':
-            asked.append(a)
+            asked.append({**a, 'timeout': timeout})
             return answer, False
         return {'ok': True}, False
 
@@ -232,17 +232,40 @@ def _call(name, args, agent, monkeypatch, answer):
     return asyncio.run(mcp.call_tool(name, args, 'tabA', 'main', agent)), asked
 
 
-def test_the_app_asks_before_a_costly_tool_of_an_agent_that_does_not(monkeypatch):
+def test_the_app_asks_before_a_costly_tool_whoever_calls_it(monkeypatch):
     out, asked = _call('hpc_cancel', {'job_id': '12'}, 'grok', monkeypatch, {'approved': False})
     assert out['isError'] and 'declined' in out['content'][0]['text'] and asked[0]['agent_label'] == 'Grok'
+    assert asked[0]['timeout'] == mcp.APPROVAL_TIMEOUT_S
     out, asked = _call('hpc_cancel', {'job_id': '12'}, 'grok', monkeypatch, {'approved': True})
     assert not out['isError'] and asked
-    _, asked = _call('hpc_cancel', {'job_id': '12'}, 'claude', monkeypatch, {'approved': False})  # Claude Code asks itself
-    assert not asked
-    _, asked = _call('hpc_cancel', {'job_id': '12'}, None, monkeypatch, {'approved': False})  # a client of the user's own
-    assert not asked
+    # Claude Code too, a client that names no agent (or a shell command that leaves the header out), and a made-up
+    # agent name: the header is the caller's to set, so it never decides whether the user is asked.
+    for agent in ('claude', None, 'definitely-not-an-agent'):
+        out, asked = _call('hpc_cancel', {'job_id': '12'}, agent, monkeypatch, {'approved': False})
+        assert out['isError'] and asked, agent
+    assert asked[0]['agent_label'] == 'An assistant or MCP client'
     _, asked = _call('get_app_state', {}, 'gemini', monkeypatch, {'approved': False})  # read-only: never asked
     assert not asked
+
+
+def test_the_approval_shows_the_exact_arguments_in_full(monkeypatch):
+    command = 'echo start; ' + 'x' * 400 + '; rm -rf ~/precious'
+    _, asked = _call('hpc_run', {'command': command}, 'grok', monkeypatch, {'approved': False})
+    assert command in json.loads(asked[0]['text'].split('Exactly this call: hpc_run\n', 1)[1])['command']
+    out, asked = _call('hpc_run', {'command': 'x' * (mcp.APPROVAL_MAX_CHARS + 10)}, 'grok', monkeypatch,
+                       {'approved': True})
+    assert out['isError'] and not asked and 'too long' in out['content'][0]['text']
+
+
+def test_every_tool_that_acts_needs_approval():
+    """Tools that start, stop, submit, export or send something, or run code, are asked for; reading never is."""
+    needs = {'load_design_in_simulate', 'palace_local_cancel', 'cancel_simulation_job', 'export_results',
+             'app_api_call', 'start_simulation', 'palace_run_local', 'hpc_submit', 'palace_submit', 'hpc_run',
+             'hpc_put', 'hpc_get', 'hpc_cancel', 'hpc_fetch', 'hpc_rerun'}
+    asked = {t.name for t in tools.TOOLS if t.approval}
+    assert asked >= needs, sorted(needs - asked)
+    for name in asked:
+        assert not name.startswith(('get_', 'list_', 'search_', 'read_', 'find_')), name
 
 
 def test_the_mcp_route_passes_the_agent_header(monkeypatch):

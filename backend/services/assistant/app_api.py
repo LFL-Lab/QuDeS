@@ -3,7 +3,7 @@
 These tools reach every feature that has an endpoint (Schematic, GDS 4 Fab, Modules, the Simulation Tracker, settings,
 Palace, the HPC server) without a dedicated tool for each, the way an agent working in the repository could reach them
 with curl. Every panel agent gets them through the app's MCP server (``mcp.py``), so a change (``app_api_call``) is
-asked for first: by Claude Code's own permission prompt, or by the app's approval for the other agents.
+asked for first, in the app, whichever agent or client sends it.
 
 Requests go over HTTP to the app's own servers on this computer. That is the main backend, or the HPC server for
 ``/api/hpc`` and the Palace submit when the HPC server runs in its own process. Each request carries the app's
@@ -20,8 +20,13 @@ These paths are refused whatever the method, except the one marked as PUT only:
 - The native file dialogs. A 'pick' route opens a window on the user's screen, so the assistant passes paths instead.
 - Cluster commands and file transfers (``/api/hpc/run``, ``/api/hpc/files``). The tools hpc_run, hpc_put and hpc_get
   say what they do before the user approves them.
+- Loading or importing a design script (``/api/design/load``, ``/api/layout/import-script``), which runs it with the
+  user's permissions. load_design_in_simulate does that after an approval that says so.
 - Bug reports (``/api/reports``), and, for PUT only, a custom component's code (``/api/sketch/<name>/code``), which
   the app loads and runs. Reading it is allowed.
+- For every method but GET, the rest of ``/api/hpc`` (jobs, folders, shells), the local Palace run
+  (``/api/palace/local``) and the Palace cluster submit (``/api/palace/submit...``). Their own tools (hpc_submit,
+  hpc_cancel, palace_submit, palace_run_local, ...) show the user exactly what they will do.
 - A path with '%' escapes, backslashes, '#', control characters, or '.' and '..' segments, because the server decodes
   before it routes.
 
@@ -57,10 +62,17 @@ _REFUSED = [
     # These have a dedicated tool that says exactly what it does before the user approves it, or are for the user alone.
     (re.compile(r'^/api/hpc/(run|files)(/|$)', re.I), 'Commands and file transfers on a cluster go through hpc_run, hpc_put and hpc_get.'),
     (re.compile(r'^/api/reports(/|$)', re.I), 'Bug reports and feature requests (sent to GitHub with their files) are for the user to send from the sidebar.'),
+    (re.compile(r'^/api/(design/load|layout/import-script)/?$', re.I), "Loading or importing a design script runs it as the user: use load_design_in_simulate, whose approval says so, or ask the user to open it on the Design tab."),
 ]
 # Refused for one method only: (method, pattern, why).
 _REFUSED_METHOD = [
     ('PUT', re.compile(r'^/api/sketch/[^/]+/code$', re.I), "A custom component's code (the app loads and runs it) is changed by the user in the Component builder or by editing its file."),
+]
+# Refused for every method but GET: changes that have their own tool, whose approval says exactly what it does.
+_REFUSED_WRITE = [
+    (re.compile(r'^/api/hpc(/|$)', re.I), 'Changes on a cluster (jobs, folders, shells) go through the hpc_* tools and palace_submit.'),
+    (re.compile(r'^/api/palace/local(/|$)', re.I), 'A local Palace run is started and stopped with palace_run_local and palace_local_cancel.'),
+    (re.compile(r'^/api/palace/submit', re.I), 'A Palace job goes to a cluster with palace_submit.'),
 ]
 
 
@@ -95,6 +107,10 @@ def refused(path: str, method: str = 'GET') -> str | None:
     for refused_method, pattern, why in _REFUSED_METHOD:
         if method.upper() == refused_method and pattern.search(clean):
             return why
+    if method.upper() != 'GET':
+        for pattern, why in _REFUSED_WRITE:
+            if pattern.search(clean):
+                return why
     return None
 
 
@@ -147,6 +163,31 @@ def _send(req: urllib.request.Request) -> tuple[int, bytes, str]:
         return exc.code, exc.read(), content_type
 
 
+def check(method: str, path: str, query: dict | None = None, body: Any = None) -> str | None:
+    """Return why a request is not made for the assistant, or None when it would be.
+
+    ``mcp.py`` calls this before it asks the user to approve an app_api_call, so the user is never asked about a
+    request that would be refused, and request() calls it again before sending.
+    """
+    route, _, query_string = path.partition('?')
+    route, why = normalize(route)
+    if why:
+        return why
+    if not route.startswith(('/api/', '/openapi.json')):
+        return 'Only the app\'s /api/... routes are reachable (app_api_routes lists them).'
+    why = refused(route, method)
+    if why:
+        return why
+    # mcp.py checks every tool's arguments for private paths as well.
+    # A query string written inside `path` reaches the app like the `query` argument, so its keys and values are
+    # checked too (decoded, as the server would read them).
+    written = [part for pair in urllib.parse.parse_qsl(query_string, keep_blank_values=True) for part in pair]
+    hit = claude_code.private_path(body) or claude_code.private_path(query) or claude_code.private_path(written)
+    if hit:
+        return f'{hit} is in a folder kept from the assistant.'
+    return None
+
+
 def request(method: str, path: str, query: dict | None = None, body: Any = None, workspace: str | None = None,
             hpc_host: str | None = None) -> dict:
     """Make one request to the app on the assistant's behalf.
@@ -173,25 +214,13 @@ def request(method: str, path: str, query: dict | None = None, body: Any = None,
         for a refused path or a server that did not answer. An HTTP error status also sets ``'ok': False`` so that
         ``mcp.py`` reports it to the model as a tool error.
     """
-    route, _, query_string = path.partition('?')
-    route, why = normalize(route)
+    why = check(method, path, query, body)
     if why:
         return {'ok': False, 'error': why}
-    path = route
+    route, _, query_string = path.partition('?')
+    path, _ = normalize(route)
     if query_string:
         path += f'?{query_string}'
-    if not path.startswith(('/api/', '/openapi.json')):
-        return {'ok': False, 'error': 'Only the app\'s /api/... routes are reachable (app_api_routes lists them).'}
-    why = refused(route, method)
-    if why:
-        return {'ok': False, 'error': why}
-    # mcp.py checks every tool's arguments for private paths as well.
-    # A query string written inside `path` reaches the app like the `query` argument, so its keys and values are
-    # checked too (decoded, as the server would read them).
-    written = [part for pair in urllib.parse.parse_qsl(query_string, keep_blank_values=True) for part in pair]
-    hit = claude_code.private_path(body) or claude_code.private_path(query) or claude_code.private_path(written)
-    if hit:
-        return {'ok': False, 'error': f'{hit} is in a folder kept from the assistant.'}
 
     url = base_for(path) + path
     if query:

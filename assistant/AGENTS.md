@@ -64,7 +64,7 @@ Always give the user the routes listed above, whatever path a reference document
   settings: read the state again right before each change, and never undo what you did not change yourself.
 - Tools that are costly or hard to undo (loading a design into Simulate, builds, Palace runs, results exports, cluster
   jobs, commands and file transfers, changes through the app's API) need
-  the user's approval first: your agent or the app asks them. Before calling one, say in a sentence what it will do and why. If the user declines,
+  the user's approval first: the app asks them. Before calling one, say in a sentence what it will do and why. If the user declines,
   accept it and do not call it again unless they ask.
 - Several browser tabs can be open (a tab kept separate has its own Simulate design): `list_app_tabs` lists them and
   every browser-side tool takes `app_tab` to act on another one.

@@ -129,8 +129,11 @@ The per-launch token
 
 The launcher makes a new random secret at each start and passes it to every process as ``QUDES_TOKEN``. The backends
 then refuse any request without it. Vite's proxy adds the header, but only for the browser the launcher opened. That
-browser gets a ``SameSite=Strict`` cookie from ``/__qudes/open``, and ``frontend/qudesGate.js`` checks the cookie and
-the origin before forwarding. Another account on the computer, or a page served from another local port, therefore
+browser gets a ``SameSite=Strict``, ``HttpOnly`` cookie from ``/__qudes/open``, and ``frontend/qudesGate.js`` checks
+the cookie and the origin before forwarding. The launcher's link carries a one-time code, not the token: the code is
+signed with the token (HMAC-SHA256), lasts two minutes (ten for the launcher's Copy link), and opens the app once, so
+a link in the browser's history or a copied link is useless afterwards. The cookie holds a key derived from the token,
+never the token itself. Another account on the computer, or a page served from another local port, therefore
 cannot use the servers. Without ``QUDES_TOKEN``, as in the tests or with ``uv run python backend/run.py``, no token is
 asked for.
 

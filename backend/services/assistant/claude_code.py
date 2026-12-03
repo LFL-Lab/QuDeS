@@ -31,7 +31,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from backend.services import app_paths
+from backend.services import app_paths, child_env
 from backend.services.assistant import tools
 
 SERVER_NAME = 'qudes'
@@ -257,11 +257,12 @@ def private_path(value, containing: bool = False) -> str | None:
 def settings_for(term_id: str, theme: str) -> dict:
     """Return the ``--settings`` of one sidebar session.
 
-    The app's tools without an approval line are allowed and the others are asked for. The hooks report to the
-    sessions' server and the status line runs ``statusline.py``, both with the narrow 'hook' token.
+    The app's tools are all allowed here: the app itself asks the user, in the tab, before each tool with an approval
+    line, and shows its exact arguments (``mcp.py``), so Claude Code does not ask a second time. The hooks report to
+    the sessions' server and the status line runs ``statusline.py``, both with the narrow 'hook' token.
     """
-    allow = [f'mcp__{SERVER_NAME}__{t.name}' for t in tools.TOOLS if not t.approval]
-    ask = [f'mcp__{SERVER_NAME}__{t.name}' for t in tools.TOOLS if t.approval]
+    allow = [f'mcp__{SERVER_NAME}__{t.name}' for t in tools.TOOLS]
+    ask: list[str] = []
     hook = {'type': 'http', 'url': f'{sessions_base()}/api/assistant/hook?term={term_id}', 'timeout': _HOOK_TIMEOUT_S,
             **_token_headers('hook')}
     script = (Path(__file__).with_name('statusline.py')).as_posix()
@@ -430,10 +431,10 @@ def _child_env(tab_id: str) -> dict:
     account, session, OAuth token), so every CLAUDE* and ANTHROPIC* variable goes. None of the app's secrets
     (``CHILD_DROP``) are passed either, because what Claude Code runs (an approved Bash command) could use the app's
     token on every route, or its own session id to reach its terminal. The status line gets the narrow 'hook' token
-    (``services/local_guard.py``), which opens nothing else.
+    (``services/local_guard.py``), which opens nothing else. Other providers' keys, the SSH agent and anything named
+    like a secret stay out too (``child_env``).
     """
-    env = {k: v for k, v in os.environ.items()
-           if not k.upper().startswith(('CLAUDE', 'ANTHROPIC')) and k.upper() not in CHILD_DROP}
+    env = child_env.clean_env()  # also drops every CLAUDE* / ANTHROPIC* variable and CHILD_DROP
     env.update(QUIET)
     env.update(LIMITS)
     env.update({'CLAUDE_CONFIG_DIR': str(config_dir()), 'TERM': 'xterm-256color', 'COLORTERM': 'truecolor',

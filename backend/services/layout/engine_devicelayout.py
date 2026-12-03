@@ -27,6 +27,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from backend.services import child_env
 from backend.services.layout import document as docmod
 from backend.services.layout.common import UM_PER_MM, chip_lines
 
@@ -103,7 +104,7 @@ def _run_julia(args: list[str], timeout: float) -> subprocess.CompletedProcess:
     if not julia:
         raise RuntimeError(f'Julia not found. {SETUP_HINT}')
     return subprocess.run([julia, *args], capture_output=True, text=True, encoding='utf-8', errors='replace',
-                          timeout=timeout, stdin=subprocess.DEVNULL)
+                          timeout=timeout, stdin=subprocess.DEVNULL, env=child_env.clean_env())
 
 
 def status() -> dict:

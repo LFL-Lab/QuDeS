@@ -7,7 +7,6 @@ poll. Besides builds, the same machinery runs a results export (results_export.p
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -17,7 +16,7 @@ import time
 import uuid
 from pathlib import Path
 
-from backend.services import platform_caps, proc_util, sim_compare
+from backend.services import child_env, platform_caps, proc_util, sim_compare
 
 WORKER_PATH = Path(__file__).resolve().with_name('sim_worker.py')
 DONE_MARKER = '__SIM_WORKER_DONE__'  # see sim_worker.py
@@ -374,7 +373,7 @@ def _launch(action: str, label: str, paths: dict, payload: dict, is_current: boo
         out_file = Path(tmp.name) / 'result.json'
         job_file.write_text(json.dumps(payload), encoding='utf-8')
 
-        env = dict(os.environ)
+        env = child_env.clean_env()
         env.update({'PYTHONIOENCODING': 'utf-8', 'PYTHONUNBUFFERED': '1', 'PYEPR_USE_PYAEDT': '1', 'MPLBACKEND': 'Agg'})
         proc = subprocess.Popen(
             [sys.executable, str(WORKER_PATH), str(job_file), str(out_file)],

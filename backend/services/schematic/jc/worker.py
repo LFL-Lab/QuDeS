@@ -19,6 +19,7 @@ import time
 from collections import deque
 from pathlib import Path
 
+from backend.services import child_env
 from backend.services.layout.engine_devicelayout import _julia
 from backend.services.schematic.common import SchematicError
 
@@ -119,7 +120,7 @@ class _Worker:
         self.proc = subprocess.Popen(
             [julia, f'--project={project}', '--threads=auto', '--startup-file=no', str(WORKER)],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding='utf-8',
-            errors='replace', bufsize=1)
+            errors='replace', bufsize=1, env=child_env.clean_env())
         threading.Thread(target=self._pump, args=(self.proc.stdout, self.lines), daemon=True).start()
         threading.Thread(target=self._pump, args=(self.proc.stderr, None), daemon=True).start()
         ready = self._read(STARTUP_TIMEOUT_S, 'start JosephsonCircuits.jl')

@@ -22,7 +22,7 @@ Codex CLI runs it as a model provider, like any other such endpoint.
 Every agent gets the following, where the agent allows it:
 
 - the app's MCP server, with headers naming its browser tab, workspace and agent. ``mcp.py`` asks the user in the app
-  before a costly tool when the agent is not Claude Code; Claude Code's own permission settings ask instead;
+  before every costly tool, whichever agent or client calls it;
 - the app's instructions (``assistant/AGENTS.md``);
 - no telemetry and no self-update;
 - hooks that tell the panel when it works and when it is done (``agent_hook.py``).
@@ -39,7 +39,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from backend.services import app_paths
+from backend.services import app_paths, child_env
 from backend.services.assistant import claude_code, secrets_store, tools
 
 SERVER = claude_code.SERVER_NAME
@@ -253,7 +253,7 @@ def install(agent: Agent) -> str:
         raise RuntimeError('npm is not on this computer (it comes with Node.js).')
     result = subprocess.run([npm, 'ci', '--no-audit', '--no-fund', '--ignore-scripts'], cwd=folder,
                             capture_output=True, check=False, text=True, timeout=_NPM_TIMEOUT_S,
-                            env={**os.environ, 'npm_config_update_notifier': 'false'})
+                            env=child_env.clean_env(npm_config_update_notifier='false'))
     if result.returncode != 0:
         output = (result.stderr or result.stdout).strip()[-_NPM_OUTPUT_CHARS:]
         raise RuntimeError(output or f'npm ci failed ({result.returncode})')
@@ -385,10 +385,10 @@ def _base_env(agent: Agent, term_id: str, tab_id: str, workspace: str) -> dict[s
     because what the agent runs (an approved shell command) could use them on every route. The agent gets the narrow
     tokens instead (``scoped_token`` in ``services/local_guard.py``): ``QUDES_MCP_TOKEN`` opens the app's MCP server
     only, and ``QUDES_HOOK_TOKEN`` the hook route only. The hooks need ``QUDES_TERM`` to name the session, so it stays;
-    without the app's token it opens no terminal.
+    without the app's token it opens no terminal. The SSH agent and anything named like a secret stay out too
+    (``child_env``; its provider prefixes include ``VENDOR_PREFIXES``).
     """
-    env = {key: value for key, value in os.environ.items()
-           if not key.upper().startswith(VENDOR_PREFIXES) and key.upper() not in claude_code.CHILD_DROP}
+    env = child_env.clean_env()
     env.update({'TERM': 'xterm-256color', 'COLORTERM': 'truecolor', 'QUDES_TERM': term_id, 'QUDES_TAB': tab_id,
                 'QUDES_WORKSPACE': workspace, 'QUDES_AGENT': agent.id, 'QUDES_API': claude_code.sessions_base(),
                 'QUDES_MCP_TOKEN': claude_code.scoped_token('mcp') or '',

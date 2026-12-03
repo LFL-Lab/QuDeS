@@ -206,3 +206,22 @@ def test_in_codespace_needs_both_the_flag_and_a_codespace_name(monkeypatch):
     monkeypatch.setenv('CODESPACE_NAME', CODESPACE)
     monkeypatch.delenv('QUDES_CODESPACES')
     assert not local_guard.in_codespace()
+
+
+def test_without_a_token_the_servers_warn_once(monkeypatch, capsys):
+    monkeypatch.setattr(local_guard, '_warned', False)
+    monkeypatch.setenv('QUDES_TOKEN', 'secret')
+    assert local_guard.warn_without_token() is False
+    monkeypatch.delenv('QUDES_TOKEN')
+    assert local_guard.warn_without_token() is True
+    assert local_guard.warn_without_token() is False  # once per process
+    assert 'without QUDES_TOKEN' in capsys.readouterr().err
+
+
+def test_the_guard_warns_when_it_asks_for_no_token(monkeypatch, capsys):
+    monkeypatch.setattr(local_guard, '_warned', False)
+    monkeypatch.delenv('QUDES_TOKEN', raising=False)
+    local_guard.LocalGuard(None, use_token=False)  # the DRC service never asks for one: no warning
+    assert capsys.readouterr().err == ''
+    local_guard.LocalGuard(None)
+    assert 'developer mode' in capsys.readouterr().err
