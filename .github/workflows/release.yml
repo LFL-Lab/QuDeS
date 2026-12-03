@@ -85,6 +85,8 @@ jobs:
         run: uv run --no-project --with "cryptography==$CRYPTOGRAPHY" python packaging/linux/make_tarball.py --release
       - name: Scan the payload and the tarball
         run: uv run --no-project python packaging/scan_payload.py dist/payload/app dist/QuDeS-linux-*.tar.gz
+      - name: Package size (job summary)
+        run: uv run --no-project python packaging/size_report.py dist/QuDeS-linux-*.tar.gz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: linux
@@ -145,6 +147,8 @@ jobs:
           xcrun stapler validate dist/QuDeS-*.dmg
       - name: Scan the payload and the archive
         run: uv run --no-project python packaging/scan_payload.py dist/payload/app dist/QuDeS-macOS-*.zip
+      - name: Package size (job summary)
+        run: uv run --no-project python packaging/size_report.py dist/QuDeS-macOS-*.zip dist/QuDeS-*.dmg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: macos
@@ -176,6 +180,9 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File packaging\windows\build_installer.ps1 -Release
       - name: Scan the payload
         run: uv run --no-project python packaging/scan_payload.py dist/payload/app
+      - name: Package size (job summary)
+        shell: pwsh
+        run: uv run --no-project python packaging/size_report.py dist/payload/app (Get-ChildItem dist\QuDeS-Setup-*.exe).FullName
       - name: Azure login for signing
         if: vars.SIGNING_ACCOUNT != ''
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906  # v3.1.0
@@ -246,16 +253,26 @@ jobs:
                  "/LOG=`"$env:RUNNER_TEMP\setup.log`"", $extra)
             if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup.log" -Tail 40; throw "setup exit $($p.ExitCode)" }
           }
-          Install-App '/NOENV=1'
+          $copy = Measure-Command { Install-App '/NOENV=1' }
           uv run --no-project python packaging/scan_payload.py $app
           if ($LASTEXITCODE -ne 0) { throw 'the installed files did not pass the scan' }
-          & powershell -NoProfile -ExecutionPolicy Bypass -File "$app\setup\setup-env.ps1" -InstallDir $app -Quiet
+          $envs = Measure-Command {
+            & powershell -NoProfile -ExecutionPolicy Bypass -File "$app\setup\setup-env.ps1" -InstallDir $app -Quiet
+          }
           if ($LASTEXITCODE -ne 0) { throw "finishing the setup failed ($LASTEXITCODE)" }
           Push-Location $app   # the installed backend, not this checkout's
           & "$app\.venv\Scripts\python.exe" -c "import backend.main"
           $imported = $LASTEXITCODE
           Pop-Location
           if ($imported -ne 0) { throw 'the installed backend does not import' }
+          $disk = (Get-ChildItem $app -Recurse -Force -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+          @('### Install (windows-2025)', '', '| Step | Result |', '|---|---:|',
+            ('| Copy the files (setup program) | {0:N0} s |' -f $copy.TotalSeconds),
+            ('| Set up the environments (setup-env.ps1) | {0:N0} s |' -f $envs.TotalSeconds),
+            ('| Installed folder | {0:N2} GB |' -f ($disk / 1GB)), '') | Add-Content $env:GITHUB_STEP_SUMMARY
+          # Startup and memory of the installed app (job summary); the first run is the cold start
+          & "$app\.venv\Scripts\python.exe" packaging\measure_startup.py --app $app --runs 3 --idle 20
+          if ($LASTEXITCODE -ne 0) { throw 'the installed app did not start' }
           New-Item -ItemType Directory -Force "$app\user_data\designs", "$app\custom_components\mine" | Out-Null
           Set-Content "$app\user_data\designs\keep.txt" 'mine'
           Set-Content "$app\custom_components\mine\keep.py" 'MINE = 1'
@@ -308,9 +325,22 @@ jobs:
           # the pinned uv bootstrap, on its own (a runner may already have a uv on the PATH)
           HOME="$RUNNER_TEMP/home" sh "$src/app/packaging/uv-bootstrap.sh"
           "$RUNNER_TEMP/home/.local/bin/uv" --version
+          t0=$(date +%s)
           timeout 120 "$src/install.sh" --prefix "$app" --yes --no-desktop || echo "first run stopped (exit $?)"
           "$src/install.sh" --prefix "$app" --yes --no-desktop
+          t1=$(date +%s)
           (cd "$app" && .venv/bin/python -c "import backend.main")
+          {
+            echo '### Install (ubuntu-24.04)'
+            echo
+            echo '| Step | Result |'
+            echo '|---|---:|'
+            echo "| install.sh, stopped after 120 s and run again to the end | $((t1 - t0)) s |"
+            echo "| Installed folder | $(du -sm "$app" | cut -f1) MB |"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Startup and memory of the installed app (job summary); the first run is the cold start
+          "$app/.venv/bin/python" packaging/measure_startup.py --app "$app" --runs 3 --idle 20
           mkdir -p "$app/user_data/designs" "$app/custom_components/mine"
           echo mine > "$app/user_data/designs/keep.txt"
           echo 'MINE = 1' > "$app/custom_components/mine/keep.py"
