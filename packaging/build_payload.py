@@ -1,14 +1,28 @@
 """Stages the files the installed app needs (the project definition and the
 web app's source - no environments, caches, tests or design files) into
-dist/payload/app, with a VERSION file. Used by the Windows, macOS and Linux
-builders (each passes its target: the DRC service's scripts differ per OS);
-run from anywhere:
+dist/payload/app, with a VERSION file and FILES.sha256. Used by the Windows,
+macOS and Linux builders (each passes its target: the DRC service's scripts
+differ per OS); run from anywhere:
 
-    uv run python packaging/build_payload.py [--target windows|macos|linux]
+    uv run python packaging/build_payload.py [--target windows|macos|linux] [--release]
+
+Only files git tracks are staged, from the lists below (the reviewed file list): an untracked file in a shipped folder
+(a local design, a deck, a token) never reaches an installer. FILES.sha256 lists the SHA-256 of every staged file;
+dist/payload-<target>-files.sha256 is a copy for the release page.
+
+A release build (``--release``, or QUDES_RELEASE=1 for the platform builders) also refuses to build when a shipped
+tracked file has uncommitted changes, stamps the version with the commit's time instead of the clock (so the same
+commit gives the same payload), and requires the DRC code to be signed by the release key for this version
+(packaging/drc_verify.py). Its payload carries packaging/release.json, which makes the DRC setup refuse unsigned code
+instead of asking (``DRC_RELEASE_MARKER``).
 """
 from __future__ import annotations
 
+import hashlib
+import json
+import os
 import shutil
+import subprocess
 import sys
 import time
 import tomllib
@@ -29,6 +43,8 @@ INCLUDE = ['LICENSES', 'backend', 'frontend', 'launcher', 'custom_components', '
            'config/site.example.json',  # never config/site.json (site specific)
            'docs/install-linux-macos.md',  # the Linux and macOS install guide (README.txt of the tarball points to it)
            'packaging/wheels',  # wheels pyproject's [tool.uv.sources] installs from (numpy with OpenBLAS)
+           # the pinned uv the setups install when it is missing, checked against its SHA-256
+           'packaging/uv-pin.txt', 'packaging/uv-bootstrap.sh',
            # the Assistant panel: Claude Code's instructions, skills and subagents, and the pinned Claude Code package
            # (installed by the setup with npm ci, like the web app)
            'assistant', 'tools/claude_code/package.json', 'tools/claude_code/package-lock.json',
@@ -58,16 +74,101 @@ OPTIONAL = {'design_templates', *_SIGNATURE}
 SKIP_DIRS = {'node_modules', '__pycache__', '.claude', '.pytest_cache', 'dist', 'dist-demo', 'tests', 'e2e', 'test-results',
              'playwright-report', '.vite', 'coverage'}
 SKIP_SUFFIXES = {'.pyc', '.log'}
+# A release payload carries this file; the DRC setup then installs only signed code (no UNSIGNED override).
+DRC_RELEASE_MARKER = 'packaging/release.json'
+FILE_LIST = 'FILES.sha256'
 
 
-def version() -> str:
+class BuildError(RuntimeError):
+    """The payload cannot be built as asked; the message says why."""
+
+
+def _git(*args: str) -> str:
+    return subprocess.run(['git', *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+
+
+def tracked_files() -> set[str]:
+    """The files git tracks in this checkout (posix paths relative to the repository)."""
+    try:
+        out = _git('ls-files', '-z')
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise BuildError(f'the payload is built from the files git tracks, and git cannot list them: {exc}') from exc
+    return {p for p in out.split('\0') if p}
+
+
+def _skipped(rel: str) -> bool:
+    """Whether a tracked file is left out anyway: tests, caches and the other SKIP_DIRS, logs and bytecode."""
+    parts = rel.split('/')
+    for i, part in enumerate(parts[:-1]):
+        if part in SKIP_DIRS and not (part == '.claude' and i > 0 and parts[i - 1] == 'assistant'):
+            return True  # assistant/.claude holds the skills, not tooling
+    return Path(rel).suffix in SKIP_SUFFIXES
+
+
+def select(target: str, tracked: set[str]) -> list[str]:
+    """The reviewed file list: every tracked file named by TOP_FILES, INCLUDE and the target's DRC_SCRIPTS (a folder
+    stands for the tracked files under it), minus what _skipped leaves out."""
+    if target not in DRC_SCRIPTS:
+        raise ValueError(f'unknown target {target!r}: windows, macos or linux')
+    chosen: set[str] = set()
+    for name in TOP_FILES + INCLUDE + DRC_SCRIPTS[target]:
+        under = {p for p in tracked if p.startswith(name + '/')}
+        if name in tracked:
+            chosen.add(name)
+        elif under:
+            chosen.update(p for p in under if not _skipped(p))
+        elif name not in OPTIONAL:
+            raise BuildError(f'{name} is not tracked by git: commit it, or take it off the list in build_payload.py')
+    return sorted(chosen)
+
+
+def uncommitted(files: list[str]) -> list[str]:
+    """The files of `files` whose working copy differs from the commit (staged or not)."""
+    out = _git('status', '--porcelain', '--untracked-files=no', '-z', '--', *files) if files else ''
+    return sorted({entry[3:] for entry in out.split('\0') if len(entry) > 3})
+
+
+def version(release: bool = False) -> str:
     v = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))['project']['version']
+    if release:  # the commit's time (UTC): the same commit gives the same version
+        stamp = time.strftime('%Y%m%d.%H%M', time.gmtime(int(_git('log', '-1', '--format=%ct').strip())))
+        return f'{v}+{stamp}'
     return f"{v}+{time.strftime('%Y%m%d.%H%M')}"
 
 
-def _ignore(_dir, names):
-    keep = {'.claude'} if Path(_dir).name == 'assistant' else set()  # assistant/.claude: the skills, not tooling
-    return [n for n in names if (n in SKIP_DIRS and n not in keep) or Path(n).suffix in SKIP_SUFFIXES]
+def check_drc_signature(folder: Path) -> dict:
+    """The DRC code in `folder` must be signed by the repository's release key for this version (packaging/drc_verify.py).
+
+    Raises
+    ------
+    BuildError
+        When it is not signed, changed since, or signed for another version.
+    """
+    sys.path.insert(0, str(ROOT / 'packaging'))
+    try:
+        import drc_verify as dv
+    finally:
+        sys.path.pop(0)
+    key = dv.read_public_key(ROOT / dv.PUBLIC_KEY)
+    result = dv.check(folder, key)
+    want = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))['project']['version']
+    if not result['ok']:
+        changed = ', '.join(result['changed'][:6])
+        raise BuildError(f'the DRC code is not signed for this release: {result["why"]} ({changed}). '
+                         'Run packaging/sign_drc.py sign with the release key and commit the manifest.')
+    if result['version'] != want:
+        raise BuildError(f'the DRC manifest is signed for {result["version"]}, not {want}: sign it again for this release.')
+    return result
+
+
+def file_list(folder: Path) -> str:
+    """``<sha256>  <path>`` for every file under `folder`, sorted by path (the format of sha256sum)."""
+    lines = []
+    files = {p.relative_to(folder).as_posix(): p for p in folder.rglob('*') if p.is_file()}
+    for rel in sorted(files):  # by the POSIX name: the same order on every platform
+        if rel != FILE_LIST:
+            lines.append(f'{hashlib.sha256(files[rel].read_bytes()).hexdigest()}  {rel}')
+    return '\n'.join(lines) + '\n'
 
 
 def make_zip(path: Path) -> Path:
@@ -86,32 +187,37 @@ def host_target() -> str:
     return {'win32': 'windows', 'darwin': 'macos'}.get(sys.platform, 'linux')
 
 
-def build(target: str | None = None) -> tuple[Path, str]:
+def build(target: str | None = None, release: bool | None = None) -> tuple[Path, str]:
     """The payload for `target` ('windows', 'macos', 'linux'; default: this computer's OS). Every prebuilt wheel goes
-    along (uv.lock names them all)."""
+    along (uv.lock names them all). `release` defaults to QUDES_RELEASE=1 in the environment."""
     target = target or host_target()
-    if target not in DRC_SCRIPTS:
-        raise ValueError(f'unknown target {target!r}: windows, macos or linux')
+    if release is None:
+        release = os.environ.get('QUDES_RELEASE') == '1'
+    files = select(target, tracked_files())
+    if release:
+        dirty = uncommitted(files)
+        if dirty:
+            raise BuildError('a release is built from committed files only; these have changes: ' + ', '.join(dirty[:10]))
     if PAYLOAD.exists():
         shutil.rmtree(PAYLOAD)
     PAYLOAD.mkdir(parents=True)
-    for f in TOP_FILES:
-        shutil.copy2(ROOT / f, PAYLOAD / f)
-    for name in INCLUDE + DRC_SCRIPTS[target]:
-        src = ROOT / name
-        dst = PAYLOAD / name
-        if not src.exists() and name in OPTIONAL:
-            continue
-        if src.is_dir():
-            shutil.copytree(src, dst, ignore=_ignore)
-        else:
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dst)
+    for rel in files:
+        dst = PAYLOAD / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / rel, dst)
     # The icons must exist (make_icons.py writes them).
     if not (PAYLOAD / 'launcher' / 'icons' / 'qudes.ico').is_file():
-        sys.exit('launcher/icons is missing - run launcher/make_icons.py first.')
-    ver = version()
+        raise BuildError('launcher/icons is missing - run launcher/make_icons.py first.')
+    ver = version(release)
     (PAYLOAD / 'VERSION').write_text(ver + '\n', encoding='utf-8')
+    if release:
+        signed = check_drc_signature(PAYLOAD)
+        (PAYLOAD / DRC_RELEASE_MARKER).parent.mkdir(parents=True, exist_ok=True)
+        (PAYLOAD / DRC_RELEASE_MARKER).write_text(
+            json.dumps({'version': ver, 'drc_key': signed['key']}, indent=1) + '\n', encoding='utf-8')
+    listing = file_list(PAYLOAD)
+    (PAYLOAD / FILE_LIST).write_text(listing, encoding='utf-8')
+    (DIST / f'payload-{target}-files.sha256').write_text(listing, encoding='utf-8')
     return PAYLOAD, ver
 
 
@@ -120,7 +226,12 @@ if __name__ == '__main__':
 
     ap = argparse.ArgumentParser(description='Stage the app payload into dist/payload/app.')
     ap.add_argument('--target', choices=sorted(DRC_SCRIPTS), default=None, help='default: this computer\'s OS')
-    path, ver = build(ap.parse_args().target)
+    ap.add_argument('--release', action='store_true', help='committed files only, signed DRC code, commit-time version')
+    args = ap.parse_args()
+    try:
+        path, ver = build(args.target, release=True if args.release else None)
+    except BuildError as exc:
+        sys.exit(f'build_payload: {exc}')
     make_zip(path)
     n = sum(1 for p in path.rglob('*') if p.is_file())
     size = sum(p.stat().st_size for p in path.rglob('*') if p.is_file())

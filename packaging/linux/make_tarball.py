@@ -1,7 +1,7 @@
 """Builds the Linux release, dist/QuDeS-linux-<version>.tar.gz, with the executable bits set, so it can be built on
 any OS:
 
-    uv run python packaging/linux/make_tarball.py
+    uv run python packaging/linux/make_tarball.py [--release]
 
 Inside, under QuDeS-linux-<version>/: install.sh and uninstall.sh (packaging/linux), README.txt, and app/ (the payload
 of packaging/build_payload.py for Linux). The user unpacks it and runs ./install.sh, which copies app/ to
@@ -10,6 +10,7 @@ of packaging/build_payload.py for Linux). The user unpacks it and runs ./install
 from __future__ import annotations
 
 import io
+import os
 import sys
 import tarfile
 from pathlib import Path
@@ -70,5 +71,12 @@ def make() -> Path:
 
 
 if __name__ == '__main__':
-    p = make()
+    from build_payload import BuildError
+
+    if '--release' in sys.argv[1:]:  # committed files only, signed DRC code (packaging/build_payload.py)
+        os.environ['QUDES_RELEASE'] = '1'
+    try:
+        p = make()
+    except BuildError as exc:
+        sys.exit(f'make_tarball: {exc}')
     print(f'Built {p} ({p.stat().st_size / 1e6:.1f} MB)')
