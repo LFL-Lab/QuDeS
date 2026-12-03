@@ -27,7 +27,7 @@ permissions: {}
 env:
   UV_VERSION: "0.13.1"        # the same uv as ci.yml and packaging/uv-pin.txt
   CRYPTOGRAPHY: "50.0.1"      # the version uv.lock pins; drc_verify.py needs it
-  NODE_VERSION: "22.12.0"     # the oldest Node.js 22 the app supports (packaging/README.md)
+  NODE_VERSION: "22.12.0"     # the oldest Node.js 22 the build supports (packaging/README.md)
 
 jobs:
   check:
@@ -81,6 +81,11 @@ jobs:
           version: ${{ env.UV_VERSION }}
           enable-cache: false   # no caches in a release
           python-version: "3.13"
+      # the payload carries the built web app (packaging/build_payload.py builds it with npm)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false   # no caches in a release
       - name: Build
         run: uv run --no-project --with "cryptography==$CRYPTOGRAPHY" python packaging/linux/make_tarball.py --release
       - name: Scan the payload and the tarball
@@ -113,6 +118,11 @@ jobs:
           version: ${{ env.UV_VERSION }}
           enable-cache: false   # no caches in a release
           python-version: "3.13"
+      # the payload carries the built web app (packaging/build_payload.py builds it with npm)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false   # no caches in a release
       - name: Signing keychain
         if: vars.MACOS_SIGN_ID != ''
         env:
@@ -175,6 +185,11 @@ jobs:
           version: ${{ env.UV_VERSION }}
           enable-cache: false   # no caches in a release
           python-version: "3.13"
+      # the payload carries the built web app (packaging/build_payload.py builds it with npm)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false   # no caches in a release
       - name: Build
         shell: pwsh
         run: powershell -NoProfile -ExecutionPolicy Bypass -File packaging\windows\build_installer.ps1 -Release

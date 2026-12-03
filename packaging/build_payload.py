@@ -1,14 +1,18 @@
-"""Stages the files the installed app needs (the project definition and the
-web app's source - no environments, caches, tests or design files) into
-dist/payload/app, with a VERSION file and FILES.sha256. Used by the Windows,
-macOS and Linux builders (each passes its target: the DRC service's scripts
-differ per OS); run from anywhere:
+"""Stages the files the installed app needs (the project definition, the
+backend and the built web app - no environments, caches, tests or design
+files) into dist/payload/app, with a VERSION file and FILES.sha256. Used by the
+Windows, macOS and Linux builders (each passes its target: the DRC service's
+scripts differ per OS); run from anywhere:
 
     uv run python packaging/build_payload.py [--target windows|macos|linux] [--release]
 
 Only files git tracks are staged, from the lists below (the reviewed file list): an untracked file in a shipped folder
 (a local design, a deck, a token) never reaches an installer. FILES.sha256 lists the SHA-256 of every staged file;
 dist/payload-<target>-files.sha256 is a copy for the release page.
+
+The web app is built into the payload's frontend/dist (``npm ci``, then ``vite build``), so building a payload needs
+Node.js and npm, and an installed app does not: it serves that build with backend/web_server.py. Of the web app's
+source only the Knowledge docs are staged, which the assistant searches (backend/services/assistant/knowledge.py).
 
 A release build (``--release``, or QUDES_RELEASE=1 for the platform builders) also refuses to build when a shipped
 tracked file has uncommitted changes, stamps the version with the commit's time instead of the clock (so the same
@@ -34,7 +38,9 @@ PAYLOAD = DIST / 'payload' / 'app'
 
 TOP_FILES = ['pyproject.toml', 'uv.lock', 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md']  # LICENSE and NOTICE are also named by pyproject's license-files
 # What the app runs from.
-INCLUDE = ['LICENSES', 'backend', 'frontend', 'launcher', 'custom_components', 'design_templates',
+INCLUDE = ['LICENSES', 'backend', 'launcher', 'custom_components', 'design_templates',
+           # the web app is built into frontend/dist (build_web_app); the assistant searches the Knowledge docs
+           'frontend/src/knowledge/content',
            'tools/layout_env/pyproject.toml', 'tools/layout_env/uv.lock',
            'tools/layout_env/julia/Project.toml', 'tools/layout_env/julia/Manifest.toml',
            'tools/mesh_env/pyproject.toml', 'tools/mesh_env/uv.lock',  # the Mesh subtab's Meshwell / Gmsh environment
@@ -68,6 +74,8 @@ DRC_SCRIPTS = {
 # Linux: the installer, the uninstaller and the menu entry stay in the app folder too (a repair, an uninstall, and
 # install.sh writes the menu entry from the copy there)
 DRC_SCRIPTS['linux'] += ['packaging/linux/install.sh', 'packaging/linux/uninstall.sh', 'packaging/linux/qudes.desktop']
+# Where the web app's build goes in the payload (build_web_app).
+WEB_BUILD = 'frontend/dist'
 # Missing is fine for these: the Design tab's templates exist once one is saved, and the signature files once a
 # release is signed.
 OPTIONAL = {'design_templates', *_SIGNATURE}
@@ -183,6 +191,29 @@ def make_zip(path: Path) -> Path:
     return out
 
 
+def build_web_app(dest: Path) -> None:
+    """Build the web app into `dest` with the locked packages: ``npm ci`` and ``vite build`` in frontend/.
+
+    Raises
+    ------
+    BuildError
+        When npm is not found or the build fails.
+    """
+    npm = shutil.which('npm')
+    if not npm:
+        raise BuildError('the payload carries the built web app, and building it needs Node.js and npm '
+                         '(packaging/README.md says which version)')
+    frontend = ROOT / 'frontend'
+    try:
+        subprocess.run([npm, 'ci', '--no-audit', '--no-fund'], cwd=frontend, check=True)
+        subprocess.run([npm, 'run', 'build', '--', '--outDir', str(dest), '--emptyOutDir'], cwd=frontend, check=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise BuildError(f'the web app did not build: {exc}') from exc
+    shutil.rmtree(dest / '.vite', ignore_errors=True)  # the build manifest is for the bundle report, not the app
+    if not (dest / 'index.html').is_file():
+        raise BuildError(f'the web app build wrote no index.html into {dest}')
+
+
 def host_target() -> str:
     return {'win32': 'windows', 'darwin': 'macos'}.get(sys.platform, 'linux')
 
@@ -208,6 +239,7 @@ def build(target: str | None = None, release: bool | None = None) -> tuple[Path,
     # The icons must exist (make_icons.py writes them).
     if not (PAYLOAD / 'launcher' / 'icons' / 'qudes.ico').is_file():
         raise BuildError('launcher/icons is missing - run launcher/make_icons.py first.')
+    build_web_app(PAYLOAD / WEB_BUILD)
     ver = version(release)
     (PAYLOAD / 'VERSION').write_text(ver + '\n', encoding='utf-8')
     if release:
