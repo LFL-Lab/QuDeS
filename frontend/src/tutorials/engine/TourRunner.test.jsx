@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildRegistry } from '../registry.js'
 import { TutorialsProvider, useTutorials } from '../TutorialsContext.jsx'
 import TourRunner from './TourRunner.jsx'
@@ -67,10 +67,10 @@ function Probe() {
 function Where() {
   return <span data-testid="where">{useLocation().pathname}</span>
 }
-function renderTour(initial = '/') {
+function renderTour(initial = '/', catalog = { registry: REG }) {
   return render(
     <MemoryRouter initialEntries={[initial]}>
-      <TutorialsProvider registry={REG}>
+      <TutorialsProvider {...catalog}>
         <Probe />
         <Where />
         <Routes>
@@ -195,5 +195,48 @@ describe('TourRunner', () => {
   it('starts a tutorial from a ?tutorial= link', async () => {
     renderTour('/?tutorial=next-one')
     await waitStep('Look')
+  })
+})
+
+// The app loads the catalog only when something needs it (TutorialsProvider's `load`).
+describe('TourRunner with a catalog loaded on demand', () => {
+  const lazily = () => {
+    const load = vi.fn(() => Promise.resolve(REG))
+    return { load, catalog: { load } }
+  }
+
+  it('does not load the catalog at start, and loads it once when a tour starts', async () => {
+    const { load, catalog } = lazily()
+    renderTour('/', catalog)
+    await act(async () => {})
+    expect(load).not.toHaveBeenCalled()
+    expect(api.registry).toBeNull()
+    start('two-clicks')
+    expect(await waitStep('Click A')).toBeInTheDocument()
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
+  it('loads the catalog for a ?tutorial= link, then starts the tutorial', async () => {
+    const { load, catalog } = lazily()
+    renderTour('/?tutorial=next-one', catalog)
+    await waitStep('Look')
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
+  it('loads the catalog to resume a tour after a reload', async () => {
+    sessionStorage.setItem('tutorials.active', JSON.stringify({ id: 'two-clicks', index: 1 }))
+    const { catalog } = lazily()
+    renderTour('/', catalog)
+    await waitStep('Click B')
+  })
+
+  it('drops a resumed tour whose tutorial the catalog no longer has', async () => {
+    sessionStorage.setItem('tutorials.active', JSON.stringify({ id: 'gone', index: 0 }))
+    const { load, catalog } = lazily()
+    renderTour('/', catalog)
+    await waitFor(() => expect(api.registry).toBe(REG))
+    await waitFor(() => expect(api.tour).toBeNull())
+    expect(load).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

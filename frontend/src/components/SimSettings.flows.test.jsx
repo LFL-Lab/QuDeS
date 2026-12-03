@@ -210,12 +210,12 @@ describe('the project path or the project check failing', () => {
 })
 
 describe('the 3D model button of the viewer', () => {
-  it('opens the 3D model on the current settings for each new request; the window closes', () => {
+  it('opens the 3D model on the current settings for each new request; the window closes', async () => {
     const { rerenderWith } = renderIt({ open3dRequest: 0 })
     expect(screen.queryByRole('dialog', { name: '3D model' })).toBeNull() // the first value is not a request
     fireEvent.change(screen.getByLabelText('Top cell name'), { target: { value: 'CHIP' } })
     rerenderWith({ open3dRequest: 1 })
-    expect(screen.getByTestId('model3d-top-cell')).toHaveTextContent('CHIP')
+    expect(await screen.findByTestId('model3d-top-cell')).toHaveTextContent('CHIP') // the 3D view loads on first open
     fireEvent.click(screen.getByRole('button', { name: 'Close 3D' }))
     expect(screen.queryByRole('dialog', { name: '3D model' })).toBeNull()
     rerenderWith({ open3dRequest: 1 }) // the same request again: nothing

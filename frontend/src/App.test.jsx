@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.jsx'
 
 // App: the sidebar plus the routes. The pages themselves are stubbed - each
-// has its own tests; here only which page a URL shows is checked. The HPC page
-// is lazy-loaded (xterm.js is big) behind a Suspense "Loading…" fallback.
+// has its own tests; here only which page a URL shows is checked. Every page
+// but Home is lazy-loaded behind a Suspense "Loading…" fallback.
 vi.mock('./pages/Home.jsx', () => ({ default: () => <p>home page</p> }))
 vi.mock('./pages/Design.jsx', () => ({ default: () => <p>design page</p> }))
 vi.mock('./pages/Layout.jsx', () => ({ default: () => <p>layout page</p> }))
@@ -27,15 +27,15 @@ describe('App routing', () => {
     ['/', 'home page'],
     ['/design', 'layout page'],
     ['/simulate', 'design page'],
-  ])('%s shows the %s next to the sidebar', (path, text) => {
+  ])('%s shows the %s next to the sidebar', async (path, text) => {
     renderAt(path)
-    expect(screen.getByText(text)).toBeInTheDocument()
+    expect(await screen.findByText(text)).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBeInTheDocument()
   })
 
-  it('/simulate has two subtabs: Setup (the design page) open, Mesh a link to /simulate/mesh', () => {
+  it('/simulate has two subtabs: Setup (the design page) open, Mesh a link to /simulate/mesh', async () => {
     renderAt('/simulate')
-    const tabs = screen.getByRole('tablist', { name: 'Simulate' })
+    const tabs = await screen.findByRole('tablist', { name: 'Simulate' })
     const setup = screen.getByRole('tab', { name: 'Setup' })
     const mesh = screen.getByRole('tab', { name: 'Mesh' })
     expect(tabs).toContainElement(setup)

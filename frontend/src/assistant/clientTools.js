@@ -309,9 +309,10 @@ function appState(ctx) {
   }
 }
 
-function openTutorial(input, ctx) {
+async function openTutorial(input, ctx) {
   const tutorials = ctx.tutorials
-  if (!tutorials?.registry?.byId?.has(input.id)) return { ok: false, error: `No tutorial ${JSON.stringify(input.id)}; use find_tutorials.` }
+  const registry = tutorials?.registry ?? (await tutorials?.loadRegistry?.().catch(() => null))
+  if (!registry?.byId?.has(input.id)) return { ok: false, error: `No tutorial ${JSON.stringify(input.id)}; use find_tutorials.` }
   if (input.mode === 'guide') tutorials.startTour(input.id)
   else tutorials.showTutorial(input.id)
   return { ok: true, opened: input.id, mode: input.mode ?? 'read' }

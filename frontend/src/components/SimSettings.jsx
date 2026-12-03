@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -30,7 +30,6 @@ import CrossSectionPreview from './CrossSectionPreview.jsx'
 import { PALACE_TABS, SIM_TABS, SUBSTRATE_PROPS, XSEC_KEYS, XSEC_TABS } from '../sim/simSchema.js'
 import { useSimJob } from '../sim/useSimJob.js'
 import SimBuild from './SimBuild.jsx'
-import SimModel3D from './SimModel3D.jsx'
 import {
   FLUSH_SETTINGS_EVENT,
   SETTINGS_VERSION,
@@ -64,6 +63,9 @@ import { onStored } from '../workspace/workspace.js'
 import SaveSimulationButton from './SaveSimulation.jsx'
 import { gridLabel, gridSteps } from '../utils/gdsGrid.js'
 import './SimSettings.css'
+
+// The 3D model view (three.js) loads when it is first opened.
+const SimModel3D = lazy(() => import('./SimModel3D.jsx'))
 
 // The setups of an Ansys simulation: pick the one the setup sections below show, add one (a copy of the one shown),
 // delete the one shown. Every setup is built (and solved); in HFSS driven each has its own sweeps - none, one or several.
@@ -1038,7 +1040,11 @@ export default function SimSettings({
 
   return (
     <section className={'sim-settings' + (collapsed ? ' collapsed' : '')} data-tour="sim-panel">
-      {model3d && <SimModel3D settings={model3d} onClose={() => setModel3d(null)} />}
+      {model3d && (
+        <Suspense fallback={null}>
+          <SimModel3D settings={model3d} onClose={() => setModel3d(null)} />
+        </Suspense>
+      )}
       <div className="sim-tabbar">
         <div className="sim-tabs" role="tablist" aria-label="Simulation settings">
           {sharedTabs.map((t) => {

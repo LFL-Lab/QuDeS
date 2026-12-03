@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AlertTriangle, Box, Copy, FileDown, History, LayoutTemplate, RefreshCw, RotateCcw, RotateCw, SaveAll, FileCode2, FileInput, FilePlus2, X, FolderOpen, Loader2, Lock, Unlock, PencilRuler, Play, Redo2, Save, ScanEye, Target, Trash2, Undo2 } from 'lucide-react'
 import { api } from '../api/client.js'
@@ -15,7 +15,6 @@ import DrcPanel, { DrcButton, DrcEngine, DrcServiceButton } from '../components/
 import DrcFixList from '../components/DrcFixList.jsx'
 import ResonatorCalc from '../components/ResonatorCalc.jsx'
 import StackPanel from '../components/StackPanel.jsx'
-import StackView3D from '../components/StackView3D.jsx'
 import OppositeCutoutField from '../components/OppositeCutoutField.jsx'
 import { useDrc } from '../drc/useDrc.js'
 import { useDrcFixList } from '../drc/useDrcFixList.js'
@@ -87,6 +86,9 @@ import '../components/SimSettings.css'
 import './Design.css'
 import './Layout.css'
 import { onStored, wsStorage } from '../workspace/workspace.js'
+
+// The 3D view of a chip stack (three.js) loads when it is first opened.
+const StackView3D = lazy(() => import('../components/StackView3D.jsx'))
 
 // Design tab: place components from a tool's library, join their pins, and see the layout the tool builds. The tool is
 // a choice (Qiskit Metal, gdswell, gdsfactory, DeviceLayout.jl). The document and the connections are the same for all
@@ -3429,7 +3431,7 @@ Only this change is taken back; the changes made after it stay.`)) return
               </button>
             </div>
           )}
-          {view3d && stacked ? <StackView3D design={designReady} doc={doc} setDoc={setDoc} /> : <LayoutCanvas
+          {view3d && stacked ? <Suspense fallback={<p className="muted">Loading the 3D view…</p>}><StackView3D design={designReady} doc={doc} setDoc={setDoc} /></Suspense> : <LayoutCanvas
             design={view.design}
             instances={result?.instances}
             doc={view.doc}

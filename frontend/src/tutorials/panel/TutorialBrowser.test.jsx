@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Sidebar from '../../components/Sidebar.jsx'
 import { buildRegistry } from '../registry.js'
 import { TutorialsProvider, useTutorials } from '../TutorialsContext.jsx'
@@ -195,5 +195,37 @@ describe('full page', () => {
     fireEvent.click(screen.getByRole('button', { name: /Back to side panel/ }))
     expect(api.panelOpen).toBe(true)
     expect(api.view).toEqual({ id: 'dark-mode' })
+  })
+})
+
+// The app loads the catalog the first time the panel or the page needs it.
+describe('a catalog loaded on demand', () => {
+  const renderLazy = (load) =>
+    render(
+      <MemoryRouter>
+        <TutorialsProvider load={load}>
+          <Probe />
+          <Sidebar />
+          <TutorialsPanel />
+        </TutorialsProvider>
+      </MemoryRouter>,
+    )
+
+  it('loads nothing until the panel opens, shows a loading line, then the sections', async () => {
+    let resolve
+    const load = vi.fn(() => new Promise((r) => (resolve = r)))
+    renderLazy(load)
+    expect(load).not.toHaveBeenCalled()
+    open()
+    expect(screen.getByText('Loading the tutorials…')).toBeInTheDocument()
+    expect(load).toHaveBeenCalledTimes(1)
+    resolve(REG)
+    expect(await screen.findByText('0 of 3 completed')).toBeInTheDocument()
+  })
+
+  it('says when the catalog could not be loaded', async () => {
+    renderLazy(vi.fn(() => Promise.reject(new Error('offline'))))
+    open()
+    expect(await screen.findByText(/The tutorials could not be loaded/)).toBeInTheDocument()
   })
 })

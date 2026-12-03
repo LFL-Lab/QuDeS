@@ -279,3 +279,24 @@ describe('unknown tool names', () => {
     }
   })
 })
+
+describe('open_tutorial', () => {
+  const catalog = { byId: new Map([['dark-mode', {}]]) }
+  const tutorialsWith = (registry, load) => ({ registry, loadRegistry: load, startTour: vi.fn(), showTutorial: vi.fn() })
+
+  it('loads the tutorial catalog first when the app has not loaded it yet', async () => {
+    const tutorials = tutorialsWith(null, vi.fn(() => Promise.resolve(catalog)))
+    expect(await runClientTool('open_tutorial', { id: 'dark-mode', mode: 'guide' }, { tutorials })).toEqual({ ok: true, opened: 'dark-mode', mode: 'guide' })
+    expect(tutorials.loadRegistry).toHaveBeenCalledTimes(1)
+    expect(tutorials.startTour).toHaveBeenCalledWith('dark-mode')
+  })
+
+  it('an unknown id, or a catalog that does not load, opens nothing', async () => {
+    const loaded = tutorialsWith(catalog, vi.fn())
+    expect((await runClientTool('open_tutorial', { id: 'nope' }, { tutorials: loaded })).ok).toBe(false)
+    expect(loaded.loadRegistry).not.toHaveBeenCalled()
+    const broken = tutorialsWith(null, vi.fn(() => Promise.reject(new Error('offline'))))
+    expect((await runClientTool('open_tutorial', { id: 'dark-mode' }, { tutorials: broken })).ok).toBe(false)
+    expect(broken.showTutorial).not.toHaveBeenCalled()
+  })
+})

@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ChartLine, FolderOpen, History, Loader2 } from 'lucide-react'
 import { api } from '../../api/client.js'
 import { apiErrorText } from '../../api/errors.js'
-import MeshScene from '../MeshScene.jsx'
 import { AXES, axisRange, axisStep, colorOf, decodeF32, decodeU32, opacityOf, presetNames } from '../../mesh/meshData.js'
 import { PALACE_TABS } from '../../sim/simSchema.js'
 import { wsStorage } from '../../workspace/workspace.js'
 import '../../pages/MeshViewer.css'
+
+// The 3D view (three.js) loads when a mesh or field is first shown.
+const MeshScene = lazy(() => import('../MeshScene.jsx'))
 
 const PATH_KEY = 'qudes.results.palacePath'
 const TABS = [
@@ -536,15 +538,17 @@ function MeshView({ path }) {
         </div>
         <SectionControls bounds={info.bounds} axis={axis} setAxis={setAxis} pos={pos} setPos={setPos} />
         <div className="mesh-stage palace-stage" data-tour="palace-mesh-stage">
-          <MeshScene
-            layers={shown}
-            visible={visible}
-            display={display}
-            section={section}
-            zScale={zScale}
-            bounds={info.bounds}
-            fitKey={path}
-          />
+          <Suspense fallback={<p className="muted">Loading the 3D view…</p>}>
+            <MeshScene
+              layers={shown}
+              visible={visible}
+              display={display}
+              section={section}
+              zScale={zScale}
+              bounds={info.bounds}
+              fitKey={path}
+            />
+          </Suspense>
         </div>
       </div>
     </div>
@@ -765,7 +769,9 @@ function FieldsView({ path }) {
           <ColorBar lo={lo} hi={hi} log={log} label={quantity === 'indicator' ? 'error indicator' : info.labels[quantity] || quantity} />
         </div>
         <div className="mesh-stage palace-stage" data-tour="palace-fields-stage">
-          <MeshScene layers={layers} visible={visible} display="solid" section={section} zScale={zScale} bounds={info.bounds} fitKey={path} />
+          <Suspense fallback={<p className="muted">Loading the 3D view…</p>}>
+            <MeshScene layers={layers} visible={visible} display="solid" section={section} zScale={zScale} bounds={info.bounds} fitKey={path} />
+          </Suspense>
         </div>
         <p className="muted">
           Palace&apos;s values, not redimensionalized (relative); a field that jumps across a material face is averaged

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import {
   Check,
   ChevronDown,
@@ -19,8 +19,10 @@ import {
 import { copyToClipboard } from '../hpc/terminalKeys.js'
 import { assistantApi } from './assistantApi.js'
 import { MAX_SESSIONS, useAssistant } from './AssistantContext.jsx'
-import AssistantTerminal from './AssistantTerminal.jsx'
 import './assistant.css'
+
+// The terminal (xterm.js) loads with the first chat, not with the app.
+const AssistantTerminal = lazy(() => import('./AssistantTerminal.jsx'))
 
 // Each shortcut types its request into the chat shown, as the user would.
 const SHORTCUTS = [
@@ -220,9 +222,11 @@ function Sessions({ onSetup }) {
         </p>
       )}
       <div className="asst-screens">
-        {sessions.map((s) => (
-          <AssistantTerminal key={s.id} session={s} active={s.id === activeId} />
-        ))}
+        <Suspense fallback={null}>
+          {sessions.map((s) => (
+            <AssistantTerminal key={s.id} session={s} active={s.id === activeId} />
+          ))}
+        </Suspense>
         {synced && sessions.length === 0 && (
           <div className="asst-empty">
             {ready ? (

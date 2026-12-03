@@ -314,22 +314,26 @@ function FinishCard({ tutorial }) {
  * start, then shows one step at a time and the completion card at the end.
  */
 export default function TourRunner() {
-  const { registry, tour, startTour } = useTutorials()
+  const { registry, loadRegistry, tour, startTour } = useTutorials()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [checked, setChecked] = useState(null) // id of the tutorial whose requirements were handled
   const [unmet, setUnmet] = useState(null)
-  const tutorial = tour ? registry.byId.get(tour.id) : null
+  const tutorial = tour && registry ? registry.byId.get(tour.id) : null
 
   // Deep link: any page URL with ?tutorial=<id> starts that guided tutorial.
   const wanted = params.get('tutorial')
   useEffect(() => {
     if (!wanted) return
+    if (!registry) {
+      loadRegistry().catch(() => {}) // the effect runs again with the catalog
+      return
+    }
     if (registry.byId.has(wanted)) startTour(wanted)
     const next = new URLSearchParams(params)
     next.delete('tutorial')
     setParams(next, { replace: true })
-  }, [wanted, registry, startTour, params, setParams])
+  }, [wanted, registry, loadRegistry, startTour, params, setParams])
 
   useEffect(() => {
     if (!tour) {

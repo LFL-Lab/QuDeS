@@ -47,6 +47,16 @@ and Vite's caches already present, the app took 25.3 to 26.3 seconds until every
 20 processes held 1.22 to 1.29 GB at that moment and 1.40 to 1.41 GB 20 seconds later, after the background warmups.
 The first of these runs was therefore not a cold start; the smoke jobs measure that on a fresh install.
 
+## After splitting the web bundle
+
+At commit `18fd07d` on the same machine, every page except the home page loads when it is first opened, and so do the
+3D views (three.js), the terminals (xterm.js) and the tutorial catalog. The first screen now loads 186 kB gzipped (608
+kB raw) in two files, down from 1,172 kB; the Pages demo loads 188 kB. The rest arrives when it is used. The tutorial
+catalog is 352 kB gzipped and loads when the tutorials panel, the tutorials page, the command palette, a guided tour or
+the assistant first needs it. The chunk with three.js is 138 kB and loads with the first 3D view, and the xterm.js
+chunk is 80 kB and loads with the first assistant chat or the HPC page. All JavaScript and CSS together are 1,409 kB
+gzipped in 110 files, 38 kB more than the 1,371 kB in 35 files before the split.
+
 ## Targets
 
 Issue #10 proposes a ceiling of 60 MB for the core installer and 750 kB gzipped for the first screen's JavaScript. The
