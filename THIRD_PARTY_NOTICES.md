@@ -19,8 +19,12 @@ a copyright line. The card asks to cite the Model2Vec repository (Stephan Tulken
 State-of-the-Art Static Embeddings, 2024, doi 10.5281/zenodo.17270888).
 
 The card says the model is a distilled version of the BAAI/bge-base-en-v1.5 sentence transformer, whose card states the
-MIT License (FlagEmbedding is licensed under the MIT License). The card does not name the tokenizer behind the
-vocabulary, so its origin and license were not checked.
+MIT License (FlagEmbedding is licensed under the MIT License).
+
+The vocabulary in `vocab.txt` is the WordPiece vocabulary of BERT base uncased (Google,
+https://huggingface.co/google-bert/bert-base-uncased, the tokenizer bge-base-en-v1.5 uses) with its 994 `[unused...]`
+placeholder entries removed: the remaining 29,528 entries are the same, in the same order. BERT is licensed under the
+Apache License, Version 2.0 (https://github.com/google-research/bert), whose text is in `LICENSES/Apache-2.0.txt`.
 
 MIT License. Permission is hereby granted, free of charge, to any person obtaining a copy of
 this software and associated documentation files (the "Software"), to deal in the Software without restriction,
