@@ -84,6 +84,44 @@ def create(req: CreateRequest) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@router.get('/{report_id}/preview', dependencies=[Depends(local_only)])
+def preview(report_id: str) -> dict:
+    """What sending the report would do: the Issue's exact text, where it goes, and every file of the upload."""
+    try:
+        return reports.preview(report_id)
+    except reports.ReportError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=404, detail='No such report.') from exc
+
+
+class SendRequest(BaseModel):
+    fingerprint: str
+
+
+@router.post('/{report_id}/send', dependencies=[Depends(local_only)])
+def send(report_id: str, req: SendRequest) -> dict:
+    """Send the report as previewed. 409 when it or its destination changed since the preview."""
+    try:
+        return reports.send(report_id, req.fingerprint)
+    except reports.ReportChanged as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except reports.ReportError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=404, detail='No such report.') from exc
+
+
+@router.delete('/{report_id}', dependencies=[Depends(local_only)])
+def delete(report_id: str) -> dict:
+    """Remove a report and its copies from this computer. An Issue already on GitHub stays there."""
+    try:
+        reports.delete(report_id)
+    except reports.ReportError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {'ok': True}
+
+
 @router.post('/sync', dependencies=[Depends(local_only)])
 def sync() -> dict:
     """Try every unsynced report now.

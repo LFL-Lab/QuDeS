@@ -54,3 +54,9 @@
 .rpt-ok { color: var(--color-success); display: flex; gap: 6px; align-items: center; margin: 0; }
 .rpt-err { color: var(--color-danger); margin: 0; }
 .rpt-queue { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--text-sm); color: var(--color-text-muted); }
+/* The review of a report before it is sent (ReportReview). */
+.rpt-review { display: flex; flex-direction: column; gap: 10px; }
+.rpt-dest { margin: 0; }
+.rpt-pre { margin: 0; padding: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-xs); background: var(--color-surface-hover); border-radius: 6px; }
+.rpt-body-pre { max-height: 40vh; overflow: auto; }
+.rpt-files { margin: 4px 0 0; padding-left: 18px; max-height: 30vh; overflow: auto; font-size: var(--text-xs); overflow-wrap: anywhere; }

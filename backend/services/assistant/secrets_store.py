@@ -116,6 +116,12 @@ def get(key: str) -> str | None:
         return None
 
 
+def keys() -> list[str]:
+    """Return the keys that have a value stored."""
+    with _lock:
+        return sorted(_read())
+
+
 def put(key: str, value: str | None) -> None:
     """Set one value, or remove it when `value` is None or ''."""
     with _lock:

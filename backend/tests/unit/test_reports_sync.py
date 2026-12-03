@@ -2,10 +2,12 @@
 `fetch`, with every HTTP call replaced (no network) and no background threads.
 
 How a report travels: create() saves <reports dir>/<id>/report.json + report.md, copies the chosen files into files/ (in a
-thread, status 'preparing' -> 'pending'), then sync_pending() sends every pending report: the attachments (report.md,
-report.json and files/, zipped, split under GitHub's 2 GB asset limit) are uploaded as assets of the `user-reports` release,
-and an Issue is opened that links them. The progress is saved after every upload, so an interrupted sync resumes without
-duplicates. A report that cannot be sent stays 'pending' with its last error.
+thread, status 'preparing' -> 'review') and cleans them of credentials. Nothing is sent until the user approves the preview
+(send(), status 'pending' with an approval); then sync_pending() sends it: the attachments (report.md and files/, zipped,
+split under GitHub's 2 GB asset limit) are uploaded as assets of the `user-reports` release of a private repository, and
+an Issue is opened that says where they are. The progress is saved after every upload, so an interrupted sync resumes
+without duplicates. A report that cannot be sent stays 'pending' with its last error; one whose destination or files
+changed since the approval goes back to 'review'.
 
 Rules specified here:
 - GitHub HTTP errors: 401 / 403 / 404 are 'auth' (token or access), any other status is 'http', no connection is 'offline'.
@@ -22,7 +24,7 @@ Rules specified here:
   other report would fail the same way), an 'http' error or any other exception affects only that report; reports still
   'preparing', already 'synced' or unreadable are not sent; the result counts what was sent and what is still waiting.
 - sync_one: a description longer than an Issue body holds is cut, and the full text travels in the attached report.md -
-  so even a report without files then gets an attachment; a multi-part zip's Issue explains how to join the parts.
+  so even a report without files then gets an attachment; the Issue explains how to fetch and join the parts.
 - If copying the attached files fails, the report is kept with status 'failed' and the reason, and no sync round sends it.
 - fetch (developer side): downloads every part of a report's zip in name order, joins and unzips them.
 """
@@ -44,17 +46,21 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setenv('QUDES_REPORTS_DIR', str(tmp_path / 'reports'))
     monkeypatch.delenv('QUDES_REPORT_TOKEN', raising=False)
     monkeypatch.setattr(reports.app_paths, 'settings_dir', lambda: tmp_path / 'settings')
+    monkeypatch.setattr(reports, 'attachments_repo', lambda repo: repo)
     (tmp_path / 'settings').mkdir()
 
 
 def record(rid, status='pending', items=(), description='Something broke', kind='bug', **sync):
-    """A report as create() leaves it, written straight to the queue (no copying thread)."""
+    """A report as create() leaves it, written straight to the queue (no copying thread). A 'pending' one carries an
+    approval whose fingerprint matches nothing until approve() sets it."""
     d = reports.reports_dir() / rid
     d.mkdir(parents=True)
     items = [{'name': 'x', 'path': 'x', 'is_dir': False, 'files': 1, 'bytes': 0, **it} for it in items]
     rec = {'id': rid, 'kind': kind, 'name': 'Ann', 'project': 'chip_a', 'description': description, 'created': '2026-01-01 10:00:00',
            'app_version': '1.0', 'os': 'Windows', 'machine': 'pc', 'page': '', 'items': list(items), 'status': status,
            'sync': {'assets': [], 'issue_number': None, 'issue_url': None, 'last_error': None, 'attempts': 0, **sync}}
+    if status == 'pending':
+        rec['approval'] = {'fingerprint': 'not approved yet'}
     reports._write(rec)
     (d / 'report.md').write_text(reports._markdown(rec), encoding='utf-8')
     return rec
@@ -319,10 +325,11 @@ def test_sync_status_names_what_is_missing_and_github_needs_both(monkeypatch, no
 
 class FakeGitHub:
     repo = 'o/r'
+    token = 't'
 
-    def __init__(self, check_errors=()):
+    def __init__(self, check_errors=(), private=True):
         self.check_errors = list(check_errors)
-        self.uploaded, self.issues, self.checks = [], [], 0
+        self.uploaded, self.issues, self.checks, self.private = [], [], 0, private
 
     def check(self):
         self.checks += 1
@@ -330,6 +337,10 @@ class FakeGitHub:
             e = self.check_errors.pop(0)
             if e:
                 raise e
+
+    def is_private(self):
+        self.check()
+        return self.private
 
     def ensure_release(self):
         return {'id': 1}
@@ -347,8 +358,23 @@ def online(monkeypatch, gh):
     monkeypatch.setattr(reports, 'sync_status', lambda: {'configured': True, 'repo': 'o/r', 'reason': None})
 
 
+def approve(*ids):
+    """Record the user's approval of each report as it would be sent now (a private o/r)."""
+    saved = reports.github, reports.sync_status
+    reports.github = FakeGitHub
+    reports.sync_status = lambda: {'configured': True, 'repo': 'o/r', 'reason': None}
+    try:
+        for rid in ids:
+            rec = reports._read(rid)
+            rec['approval'] = {'fingerprint': reports.plan(rec)['fingerprint']}
+            reports._write(rec)
+    finally:
+        reports.github, reports.sync_status = saved
+
+
 def test_without_settings_every_pending_report_records_why_it_waits(monkeypatch):
     monkeypatch.setattr(reports, 'sync_status', lambda: {'configured': False, 'repo': None, 'reason': 'No GitHub token'})
+    monkeypatch.setattr(reports, '_start_prepare', lambda rid: None)  # a3 stays 'preparing' during the round
     record('a1')
     record('a2')
     record('a3', status='preparing')
@@ -374,6 +400,7 @@ def test_an_http_error_affects_only_that_report(monkeypatch):
     online(monkeypatch, gh)
     record('c1')
     record('c2')
+    approve('c1', 'c2')
     assert reports.sync_pending() == {'synced': 1, 'pending': 1, 'error': 'GitHub error 502'}
     assert reports._read('c1')['status'] == 'pending' and reports._read('c2')['status'] == 'synced'
 
@@ -383,6 +410,7 @@ def test_any_other_failure_is_recorded_on_that_report_only(monkeypatch):
     online(monkeypatch, gh)
     record('d1')
     record('d2')
+    approve('d1', 'd2')
 
     def boom(title, body, labels):
         if not gh.issues:
@@ -410,6 +438,7 @@ def test_a_synced_report_stores_its_issue_and_clears_the_error(monkeypatch):
     gh = FakeGitHub()
     online(monkeypatch, gh)
     record('f1', kind='feature', last_error='offline earlier')
+    approve('f1')
     reports.sync_pending()
     rec = reports._read('f1')
     assert rec['status'] == 'synced' and rec['sync']['issue_number'] == 41
@@ -429,28 +458,46 @@ def test_a_report_whose_issue_exists_is_only_marked_synced(monkeypatch):
 
 def test_a_description_too_long_for_an_issue_travels_in_the_attachment(monkeypatch):
     gh = FakeGitHub()
+    online(monkeypatch, gh)
     long_text = 'x' * (reports.BODY_LIMIT + 10)
-    rec = record('h1', description=long_text)
-    reports.sync_one(rec, gh)
+    record('h1', description=long_text)
+    approve('h1')
+    reports.sync_one(reports._read('h1'))
     assert gh.uploaded == ['h1-attachments.zip']  # no files, but the full report.md must go somewhere
     body = gh.issues[0]['body']
     assert '*(the description continues in the attached report.md)*' in body
     assert 'x' * (reports.BODY_LIMIT + 1) not in body
-    assert 'https://github.com/o/r/releases/download/user-reports/h1-attachments.zip' in body
+    assert 'release `user-reports` of the private repository o/r' in body
     assert '`python -m backend.services.reports fetch h1`' in body
+
+
+def test_a_long_description_for_a_public_repository_says_where_the_rest_is(monkeypatch):
+    gh = FakeGitHub(private=False)
+    online(monkeypatch, gh)
+    record('h2', description='x' * (reports.BODY_LIMIT + 10))
+    approve_public = reports.plan(reports._read('h2'))
+    rec = reports._read('h2')
+    rec['approval'] = {'fingerprint': approve_public['fingerprint']}
+    reports._write(rec)
+    reports.sync_one(reports._read('h2'))
+    body = gh.issues[0]['body']
+    assert gh.uploaded == [] and "continues in report.md on the reporter's computer" in body
+    assert 'were not uploaded, because o/r is not private' in body
 
 
 def test_a_split_zip_issue_explains_how_to_join_the_parts(monkeypatch, tmp_path):
     monkeypatch.setattr(reports, 'PART_BYTES', 120)
     gh = FakeGitHub()
-    rec = record('i1', items=[{'name': 'blob.bin', 'path': 'C:/blob.bin', 'is_dir': False, 'files': 1, 'bytes': 2048}])
+    online(monkeypatch, gh)
+    record('i1', items=[{'name': 'blob.bin', 'path': 'C:/blob.bin', 'is_dir': False, 'files': 1, 'bytes': 2048}])
     files = reports.reports_dir() / 'i1' / 'files'
     files.mkdir()
     (files / '01_blob.bin').write_bytes(os.urandom(2048))  # does not compress: several parts
-    reports.sync_one(rec, gh)
+    approve('i1')
+    reports.sync_one(reports._read('i1'))
     assert len(gh.uploaded) > 1 and gh.uploaded[0] == 'i1-attachments.zip.001'
     body = gh.issues[0]['body']
-    assert f'The zip is split in {len(gh.uploaded)} parts' in body and '`cat i1-attachments.zip.* > attachments.zip`' in body
+    assert '`cat i1-attachments.zip.* > attachments.zip`' in body
     assert reports._read('i1')['sync']['assets'] == gh.uploaded  # each upload was saved as it finished
 
 
@@ -480,14 +527,14 @@ def test_a_failed_copy_is_not_sent_half_made_by_the_next_sync(monkeypatch, tmp_p
     assert gh.uploaded == [] and gh.issues == []
 
 
-def test_a_successful_copy_records_where_each_item_went_then_syncs(monkeypatch, tmp_path):
+def test_a_successful_copy_records_where_each_item_went_then_waits_for_review(monkeypatch, tmp_path):
     sent = []
     monkeypatch.setattr(reports, 'sync_pending', lambda: sent.append(1))
     (tmp_path / 'a.txt').write_text('A')
     record('k1', status='preparing', items=[{'path': str(tmp_path / 'a.txt'), 'name': 'a.txt'}])
     reports._prepare_and_sync('k1')
     rec = reports._read('k1')
-    assert rec['status'] == 'pending' and rec['items'][0]['copy'] == '01_a.txt' and sent == [1]
+    assert rec['status'] == 'review' and rec['items'][0]['copy'] == '01_a.txt' and sent == []
 
 
 def test_create_starts_the_copy_in_a_named_background_thread(monkeypatch, tmp_path):
@@ -587,6 +634,8 @@ def test_fetch_joins_the_parts_in_order_and_unzips_them(monkeypatch, tmp_path):
              'r1-attachments.zip.003': data[2 * third:]}
 
     class GH:
+        repo = 'o/r'
+
         def find_release(self):
             return {'id': 1}
 
@@ -605,7 +654,7 @@ def test_fetch_joins_the_parts_in_order_and_unzips_them(monkeypatch, tmp_path):
 
 
 def test_fetch_without_attachments_says_so(monkeypatch, tmp_path):
-    gh = SimpleNamespace(find_release=lambda: {'id': 1}, assets=lambda r: [{'name': 'other-attachments.zip', 'id': 1}])
+    gh = SimpleNamespace(repo='o/r', find_release=lambda: {'id': 1}, assets=lambda r: [{'name': 'other-attachments.zip', 'id': 1}])
     monkeypatch.setattr(reports, 'github', lambda: gh)
     with pytest.raises(reports.ReportError, match='No attachments found for r1'):
         reports.fetch('r1', tmp_path / 'x')
@@ -632,3 +681,14 @@ def test_sync_now_does_not_wait_for_a_sync_already_running():
     finally:
         reports._sync_lock.release()
     assert out['running'] is True and out['synced'] == 0
+
+
+def test_attachments_go_to_the_named_repository_or_the_issues_one(monkeypatch):
+    monkeypatch.undo()  # the autouse stub hides the real function
+    real = reports.attachments_repo
+    monkeypatch.setattr(reports.site_config, 'load', lambda: {'reports': {'attachments_repo': 'lab/private'}})
+    assert real('lab/public') == 'lab/private'
+    monkeypatch.setattr(reports.site_config, 'load', lambda: {'reports': {'attachments_repo': 'not a repo!'}})
+    assert real('lab/public') == 'lab/public'
+    monkeypatch.setattr(reports.site_config, 'load', lambda: {})
+    assert real('lab/public') == 'lab/public'

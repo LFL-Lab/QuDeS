@@ -555,6 +555,9 @@ export const api = {
     inspect: (paths) => post('/reports/inspect', { paths }),
     create: (report) => post('/reports', report),
     sync: () => post('/reports/sync'),
+    preview: (id) => request(`/reports/${encodeURIComponent(id)}/preview`),
+    send: (id, fingerprint) => post(`/reports/${encodeURIComponent(id)}/send`, { fingerprint }),
+    remove: (id) => request(`/reports/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   },
 
   // Results: AEDT results exported to files by a background job (non-graphical AEDT), then read natively. The export
