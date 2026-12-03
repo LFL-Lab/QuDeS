@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
@@ -96,6 +96,21 @@ export const proxy = {
   '/api': { ...API_PROXY, target: `http://127.0.0.1:${API_PORT}` },
 }
 
+// A build carries the project's license files, and Vite writes the licenses of every bundled package to
+// THIRD_PARTY_LICENSES.md, so the published demo has the notices the libraries it contains ask for.
+const NOTICE_FILES = ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md']
+function licenseFiles() {
+  return {
+    name: 'qudes-license-files',
+    apply: 'build',
+    generateBundle() {
+      for (const name of NOTICE_FILES) {
+        this.emitFile({ type: 'asset', fileName: name, source: readFileSync(new URL(`../${name}`, import.meta.url)) })
+      }
+    },
+  }
+}
+
 // The static demo (GitHub Pages) is `vite build --mode demo`: the same app with no backend (src/demo). It is written to
 // dist-demo, and `--base=/<repository>/` sets the path of a project page.
 // Inside a GitHub Codespace (QUDES_CODESPACES=1) the browser reaches Vite through the Codespace's port forwarding, under
@@ -105,9 +120,9 @@ const CODESPACE_DOMAIN = process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN ||
 
 export default defineConfig(({ mode }) => ({
   customLogger: logger,
-  plugins: [react(), qudesGate(TOKEN, WEB_PORT)].filter(Boolean),
+  plugins: [react(), qudesGate(TOKEN, WEB_PORT), licenseFiles()].filter(Boolean),
   define: { 'import.meta.env.VITE_QUDES_DEMO': JSON.stringify(mode === 'demo' ? '1' : '') },
-  build: { outDir: mode === 'demo' ? 'dist-demo' : 'dist' },
+  build: { outDir: mode === 'demo' ? 'dist-demo' : 'dist', license: { fileName: 'THIRD_PARTY_LICENSES.md' } },
   server: {
     // Only this computer by default: the app runs design scripts and opens cluster and Claude Code shells, so it must not be
     // reachable from the network unless asked. QUDES_LAN=1 listens on every interface (another device on the LAN at

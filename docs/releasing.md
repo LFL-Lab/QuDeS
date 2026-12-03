@@ -95,6 +95,56 @@ files, both with hashes. Python 3.13 itself is the build uv selects for the lock
 downloaded by the app: on Windows the setup offers to install them with winget, and on Linux and macOS you install
 them yourself.
 
+## Making the repository public
+
+Changing the repository's visibility publishes more than the source on `main`. Everyone can then read every branch,
+tag and pull request head with all of their history and commit authors, the Git LFS files, the logs and artifacts of
+past Actions runs (until they expire), the release assets, and the issues and pull requests with their comments. Review
+all of it first, at the commit you are about to make public.
+
+1. Fetch every public ref into a clone: `git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+   '+refs/tags/*:refs/tags/*' '+refs/pull/*/head:refs/remotes/origin-pr/*'`, then run
+   `uv run python packaging/scan_payload.py --git --words <your list> .` in it. The list is a text file outside the
+   repository with the names that must not appear: cluster accounts and host names, private paths, license servers,
+   unpublished project names. Every finding is either a placeholder you can explain or something to remove.
+2. Download the logs of every Actions run and every artifact that has not expired (`gh run list`,
+   `gh api repos/<owner>/<repo>/actions/runs/<id>/logs`, `gh api repos/<owner>/<repo>/actions/artifacts`), unpack
+   them, and scan the folders with the same command without `--git`. The Pages artifact is the built demo: check it the
+   same way, and open it to look at the examples it shows.
+3. Scan each release asset (`scan_payload.py <archive>`). A setup program cannot be read as an archive: install it into
+   an empty folder with `/VERYSILENT /NOENV=1 /DIR=<folder>`, scan the folder, and uninstall it. Assets built before the
+   release workflow existed are best replaced by a release that the workflow built.
+4. Look at the tutorial screenshots and clips (`frontend/public/tutorials/media`) and `docs/images`. Text recognition
+   over every image and a frame every two seconds of each clip, searched with the same word list, finds names and paths;
+   then look at the pictures of the HPC, Simulate and Results tutorials yourself for designs that are not published.
+5. Read the open and closed issues and pull requests as a stranger would.
+6. Check `THIRD_PARTY_NOTICES.md` against what is stored in the repository, and that every build ships the notices: the
+   installers carry `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and `LICENSES/`, and the web builds (the demo
+   included) carry the first three and `THIRD_PARTY_LICENSES.md`, the licenses of every bundled npm package.
+7. If a credential turns up anywhere, revoke it at its service first. Removing it from the repository does not make it
+   secret again.
+
+Record the signoff where the team can find it later, for example as a comment on the issue that tracks the release: the
+commit that was reviewed, the date, who reviewed it, what each step above found and what was done about it, and the
+SHA-256 of each release asset that was checked. Make the repository public only at that commit, or review the new
+commits too.
+
+## Withdrawing an installer and rolling back the demo
+
+Keep the assets of every published release: they stay attached to their GitHub release, and a copy of each with its
+`SHA256SUMS` belongs somewhere outside GitHub too, so a release can be restored or compared later.
+
+To withdraw an installer, edit its GitHub release: delete the asset (or turn the whole release back into a draft, which
+hides it), say in the release notes why and which release replaces it, and publish the replacement as a new version.
+Never upload a different file under an existing version's name: `SHA256SUMS` and the build provenance would no longer
+match, and anyone who checked the old file would be told it changed. A withdrawn version stays withdrawn.
+
+The demo on GitHub Pages is whatever the Static demo workflow last deployed, and it deploys every push to `main`. To
+roll it back, revert the change on `main`. Running the workflow by hand (Actions, Static demo, Run workflow) on a tag or
+another branch also deploys that version, but only if the `github-pages` environment allows that ref (Settings,
+Environments; GitHub may limit it to the default branch). To take the demo down at once, unpublish the site in
+Settings, Pages.
+
 ## Supported platforms
 
 | System | Architecture | Notes |
