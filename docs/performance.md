@@ -1,0 +1,55 @@
+# Size and startup measurements
+
+This page says how QuDeS measures the size of its installers, what the browser loads at startup, and how long the app
+takes to start, and it records the first baseline. The measurements report numbers and never fail a build. Budgets come
+once there are enough runs on comparable machines to set them from.
+
+## What is measured, and where
+
+`frontend/scripts/bundle-report.mjs` reads the manifest of a production web build (`frontend/dist`, or `dist-demo` for
+the Pages demo) and reports what the first screen makes the browser load: the entry chunk with every chunk and
+stylesheet it imports statically, plus the home page's chunk when the home page is loaded lazily, raw and gzipped. It
+also lists the largest chunks and the total of all JavaScript and CSS. The CI frontend job runs it on both builds and
+puts the tables in the job summary. Run it yourself with `npm run build` and `node scripts/bundle-report.mjs dist` in
+`frontend`.
+
+`packaging/size_report.py` adds up a payload folder, an installed app folder or a package (`.zip`, `.tar.gz`) by part:
+the tutorial media, the tutorial search model, the bundled numpy wheels, the rest of the web app, the backend, the tools
+and everything else. A setup program or disk image is reported by its size. The release workflow runs it on every
+package it builds.
+
+`packaging/measure_startup.py` starts the launcher in console mode without a browser, on ports of its own, and times how
+long it takes until the launcher reports that every server answers. It then records the memory of the launcher and
+every process it started, at that moment and after 20 seconds, and stops them. The release workflow's Windows and Linux
+smoke jobs run it three times on the freshly installed app (the first run is the cold start), together with the time
+the install took and the size of the installed folder. Run it yourself from an app folder with the app's Python:
+`.venv\Scripts\python.exe packaging\measure_startup.py` on Windows, `.venv/bin/python packaging/measure_startup.py`
+elsewhere.
+
+## Baseline, 2 December 2026
+
+These numbers were taken at commit `bba183c` of `main` on one workstation: an AMD Ryzen Threadripper PRO 3955WX (16
+cores, 32 threads), 137 GB of memory and an NVMe SSD, running Windows 11 Enterprise and Node.js 24.19. They describe
+this commit on this machine and are not yet a budget.
+
+The production web build loads 1,172 kB gzipped (4,239 kB raw) for the first screen, in two files. Almost all of it is
+one entry chunk of 1,130 kB gzipped, because the app shell imports most pages, the 3D viewers and the tutorial content
+up front. All JavaScript and CSS together are 1,371 kB gzipped in 35 files. The build folder is 95 MB, nearly all of it
+the tutorial media copied from `frontend/public`.
+
+A Linux payload (the files a Linux package contains, before compression) is 133.1 MB in 3,512 files. The tutorial
+media are 82.2 MB of it, the numpy wheels 26.7 MB (every payload carries both the Windows and the Linux wheel), the
+tutorial search model 7.9 MB, the rest of the web app 10.2 MB, the backend 3.8 MB, the tools 0.4 MB and everything else
+1.8 MB. The v1.0.0 packages were about 120 MB each.
+
+Started from a source checkout with the developer's Python environment (`QUDES_APP_PYTHON`) and with Python's bytecode
+and Vite's caches already present, the app took 25.3 to 26.3 seconds until every server answered, in three runs. Its
+20 processes held 1.22 to 1.29 GB at that moment and 1.40 to 1.41 GB 20 seconds later, after the background warmups.
+The first of these runs was therefore not a cold start; the smoke jobs measure that on a fresh install.
+
+## Targets
+
+Issue #10 proposes a ceiling of 60 MB for the core installer and 750 kB gzipped for the first screen's JavaScript. The
+bundle report counts the entry chunk and the home page's chunk with everything they import statically, so moving code
+into a lazy chunk the home page still needs does not lower the number. They become checks once the smoke jobs have
+recorded enough runs to compare.
