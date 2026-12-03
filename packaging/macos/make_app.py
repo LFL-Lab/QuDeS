@@ -7,10 +7,11 @@ so it can be built on any OS. On a Mac, build_dmg.sh turns it into a .dmg.
 The app bundles the source (Resources/app) with the macOS DRC service
 scripts (packaging/macos/drc-*.sh). On start it copies that to
 ~/Library/Application Support/QuDeS/app (it needs a writable folder for
-its Python environment and node_modules), sets them up the first time (uv
-sync, npm ci - progress in the launcher's window) and runs the launcher.
-A new version replaces only the code folders there; .venv, node_modules,
-Julia, user_data, config/site.json and your own components stay.
+its Python environment), sets it up the first time (uv sync, and Claude
+Code with npm ci when Node.js is there - progress in the launcher's window)
+and runs the launcher, which serves the built web app (frontend/dist).
+A new version replaces only the code folders there; .venv, tools, Julia,
+user_data, config/site.json and your own components stay.
 
 Apple silicon only (Intel Macs lack Python 3.13 wheels the app needs). The
 app is not signed or notarized: the first start needs right click > Open
@@ -53,8 +54,9 @@ INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 
 LAUNCH = r"""#!/bin/bash
 # QuDeS (macOS): copy the bundled app to a writable folder,
-# check uv and Node.js, then run the launcher (it sets up the Python
-# environment and node_modules the first time, with progress in its window).
+# check uv and look for Node.js (only the Assistant needs it), then run the
+# launcher (it sets up the Python environment the first time, with progress in
+# its window).
 set -u
 RES="$(cd "$(dirname "$0")/../Resources" && pwd)"
 DEST="$HOME/Library/Application Support/QuDeS/app"
@@ -75,17 +77,19 @@ if [ "$(uname -m)" != "arm64" ]; then
 fi
 
 # A new version: the code folders are replaced (files a release removed go), everything else is only added to, so
-# .venv, node_modules, Julia, user_data, config/site.json and your own components stay.
+# .venv, Julia, tools (Claude Code), user_data, config/site.json and your own components stay.
 if [ ! -f "$DEST/VERSION" ] || ! cmp -s "$RES/app/VERSION" "$DEST/VERSION"; then
   mkdir -p "$DEST"
   ok=1
-  for d in backend launcher packaging assistant frontend/src frontend/public; do
+  for d in backend launcher packaging assistant frontend/src frontend/dist; do
     if [ -d "$RES/app/$d" ]; then
       mkdir -p "$DEST/$d"
       rsync -a --delete --exclude __pycache__ "$RES/app/$d/" "$DEST/$d/" >>"$LOGS/setup.log" 2>&1 || ok=0
     fi
   done
   rsync -a --exclude '.venv' --exclude 'node_modules' "$RES/app/" "$DEST/" >>"$LOGS/setup.log" 2>&1 || ok=0
+  # the web app's packages and public folder that versions before the built web app installed
+  rm -rf "$DEST/frontend/node_modules" "$DEST/frontend/public"
   if [ $ok -ne 1 ]; then
     alert "Could not copy the app to $DEST (see $LOGS/setup.log)."
     exit 1
@@ -106,25 +110,18 @@ NODE="$(command -v node || true)"
 if [ -z "$NODE" ] && [ -d "$HOME/.nvm/versions/node" ]; then
   NODE="$(ls -d "$HOME"/.nvm/versions/node/*/bin/node 2>/dev/null | sort -rV | head -1)"
 fi
-# The web app's build tool (Vite 8) needs Node.js 20.19+ or 22.12+ (23 and later included).
+# The app serves its built web app itself. Node.js runs only the Assistant panel (Claude Code needs Node.js 22 or
+# newer); without it the app starts and the panel says what to install.
 node_ok() {
-  local v major minor
+  local v
   v="$("$1" --version 2>/dev/null | head -1)"
-  [[ "$v" =~ ^v([0-9]+)\.([0-9]+) ]] || return 1
-  major=${BASH_REMATCH[1]}; minor=${BASH_REMATCH[2]}
-  [ "$major" -gt 22 ] || { [ "$major" -eq 22 ] && [ "$minor" -ge 12 ]; } || { [ "$major" -eq 20 ] && [ "$minor" -ge 19 ]; }
+  [[ "$v" =~ ^v([0-9]+)\. ]] && [ "${BASH_REMATCH[1]}" -ge 22 ]
 }
-if [ -z "$NODE" ]; then
-  alert "Node.js is needed to run the web app. Install the LTS from nodejs.org and open the app again."
-  open "https://nodejs.org"
-  exit 1
+if [ -n "$NODE" ] && node_ok "$NODE"; then
+  export PATH="$(dirname "$NODE"):$PATH"
+else
+  echo "Node.js 22 or newer was not found: the Assistant panel stays off." >>"$LOGS/setup.log"
 fi
-if ! node_ok "$NODE"; then
-  alert "Node.js $("$NODE" --version) is too old: the web app needs Node.js 20.19+ or 22.12+ (21 and 22.0 to 22.11 are too old). Install the LTS from nodejs.org and open the app again."
-  open "https://nodejs.org"
-  exit 1
-fi
-export PATH="$(dirname "$NODE"):$PATH"
 if ! command -v git >/dev/null 2>&1 || ! git --version >/dev/null 2>&1; then
   alert "git is needed to fetch Qiskit Metal, pyEPR and SQuADDS. Install the Command Line Tools (a window opens), then open the app again."
   xcode-select --install >/dev/null 2>&1

@@ -66,15 +66,16 @@ Source: "setup-env.ps1"; DestDir: "{app}\setup"; Flags: ignoreversion
 Source: "compare-version.ps1"; Flags: dontcopy
 
 [InstallDelete]
-; An upgrade replaces the code folders (no stale files) but leaves .venv, node_modules, tools, config\site.json - and what
+; An upgrade replaces the code folders (no stale files) but leaves .venv, tools, config\site.json - and what
 ; is yours: custom_components (your own and the Component Builder's) and user_data.
 Type: filesandordirs; Name: "{app}\backend"
 Type: filesandordirs; Name: "{app}\launcher"
-; the Assistant's instructions and skills come with each version (Claude Code itself, tools\claude_code, is kept like the
-; web app's packages: setup-env.ps1 reinstalls it only when its lock file changed)
+; the Assistant's instructions and skills come with each version (Claude Code itself, tools\claude_code, is kept:
+; setup-env.ps1 reinstalls it only when its lock file changed)
 Type: filesandordirs; Name: "{app}\assistant"
-Type: filesandordirs; Name: "{app}\frontend\src"
-Type: filesandordirs; Name: "{app}\frontend\public"
+; the built web app and the Knowledge docs; this also removes the web app's packages (node_modules) and public folder
+; that versions before the built web app installed
+Type: filesandordirs; Name: "{app}\frontend"
 Type: filesandordirs; Name: "{app}\packaging"
 
 [Icons]

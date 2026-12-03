@@ -7,7 +7,9 @@ Rules:
 - the scan reports local or secret files by name, credential-shaped text and Git LFS pointers, in folders and archives;
 - the uv the setups bootstrap is one version with one hash per archive, the same uv CI uses, and a download whose hash
   differs is not installed; the cryptography pin of the release builds is uv.lock's;
-- the Linux uninstall moves user_data and custom_components next to the app folder unless --purge.
+- the Linux uninstall moves user_data and custom_components next to the app folder unless --purge;
+- the Linux install needs Node.js only for the assistant (22 or newer) when it installs a release, which brings the
+  built web app, and Node.js 20.19+ or 22.12+ for the Vite dev server when it installs a source checkout.
 """
 from __future__ import annotations
 
@@ -384,6 +386,51 @@ def test_the_linux_uninstall_purges_only_when_asked(tmp_path):
     app = _installed(tmp_path)
     assert _uninstall(tmp_path, app, '--purge').returncode == 0
     assert not app.exists() and not list(tmp_path.glob('QuDeS-*'))
+
+
+# --- the Linux install's Node.js check (POSIX) ----------------------------------------------------------------------
+
+def _install_check(tmp_path: Path, node_version: str, release: bool) -> str:
+    """Run install.sh --check-only with a fake node of `node_version` (and fake npm, uv, git) first on the PATH."""
+    tools = tmp_path / 'bin'
+    tools.mkdir(parents=True)
+    for name, out in (('node', node_version), ('npm', '10.0.0'), ('uv', 'uv 0.13.1'), ('git', 'git version 2')):
+        (tools / name).write_text(f'#!/bin/sh\necho "{out}"\n')
+        (tools / name).chmod(0o755)
+    if release:  # an unpacked release: install.sh next to app/ with its VERSION
+        here = tmp_path / 'QuDeS-linux-1.0.0'
+        (here / 'app').mkdir(parents=True)
+        (here / 'app' / 'pyproject.toml').write_text('')
+        (here / 'app' / 'VERSION').write_text('1.0.0')
+    else:  # a source checkout: packaging/linux/install.sh two folders below pyproject.toml
+        here = tmp_path / 'src' / 'packaging' / 'linux'
+        here.mkdir(parents=True)
+        (tmp_path / 'src' / 'pyproject.toml').write_text('')
+    script = here / 'install.sh'
+    script.write_bytes((PACKAGING / 'linux' / 'install.sh').read_bytes().replace(b'\r\n', b'\n'))
+    env = {**os.environ, 'HOME': str(tmp_path / 'home'), 'PATH': f'{tools}:/usr/bin:/bin'}
+    res = subprocess.run(['bash', str(script), '--check-only', '--prefix', str(tmp_path / 'inst')],
+                         capture_output=True, text=True, env=env)
+    return res.stdout + res.stderr  # the free space check may stop it later, on a full test disk
+
+
+@posix
+def test_a_release_installs_without_node_and_names_what_the_assistant_needs(tmp_path):
+    out = _install_check(tmp_path, 'v20.19.0', release=True)
+    assert 'Node.js 22 or newer was not found (found: v20.19.0)' in out and 'is required' not in out
+
+
+@posix
+def test_a_release_takes_node_22_for_the_assistant(tmp_path):
+    out = _install_check(tmp_path, 'v22.1.0', release=True)
+    assert 'Node.js' not in out
+
+
+@posix
+def test_a_source_checkout_needs_the_node_the_vite_dev_server_needs(tmp_path):
+    assert 'Node.js' not in _install_check(tmp_path / 'a', 'v20.19.0', release=False)
+    out = _install_check(tmp_path / 'b', 'v22.1.0', release=False)
+    assert 'is required to run the web app from a source checkout (found: v22.1.0)' in out
 
 
 # --- size and startup reports ------------------------------------------------------------------------------------

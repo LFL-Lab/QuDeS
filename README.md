@@ -103,15 +103,15 @@ quota, so stop the Codespace when you are done. See [docs/codespaces.md](docs/co
 | | Windows | Linux | macOS |
 |---|---|---|---|
 | System | Windows | glibc 2.28 or newer (RHEL 8, Debian 10, Ubuntu 20.04 and later) | Apple silicon (M1 or newer) |
-| Programs the app needs | [uv](https://docs.astral.sh/uv/), [git](https://git-scm.com/), [Node.js](https://nodejs.org/) 20.19+ or 22.12+ | same | same |
+| Programs the app needs | [uv](https://docs.astral.sh/uv/), [git](https://git-scm.com/); [Node.js](https://nodejs.org/) 22 or newer only for the assistant | same | same |
 | System libraries | included | OpenGL (with GLU), EGL, X11 (Xft, Xcursor, Xinerama, Xrender), xkbcommon and fontconfig. Most desktops have them, and the installer names any that are missing | included |
 | Disk space for a first install | about 10 GB | about 10 GB | about 10 GB |
 | Ansys AEDT (optional) | yes | yes | not available |
 
 The Windows setup offers to install uv, git or Node.js when one is missing or too old; on Linux and macOS the installer offers uv
-and checks git and Node.js, saying what to install. The app brings its own Python 3.13,
+and checks git, saying what to install, and looks for Node.js. The app brings its own Python 3.13 and its web app ready built,
 and everything it downloads stays inside the app folder. The first install needs an internet connection and takes
-several minutes, because it sets up the Python environment, the web app and the design tools (gdswell, gdsfactory,
+several minutes, because it sets up the Python environment and the design tools (gdswell, gdsfactory,
 Julia with DeviceLayout.jl, about 2 GB).
 
 ### Windows
