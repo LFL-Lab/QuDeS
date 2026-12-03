@@ -37,9 +37,11 @@ function pickedPaths(picked) {
 
 /** What an attached item is: a folder with its file count or a file, with its size, or "not found". */
 function itemSummary(item) {
+  if (item.link) return 'a link: not attached (add the file or folder it points to)'
   if (!item.exists) return 'not found'
   const what = item.is_dir ? `folder, ${item.files} files` : 'file'
-  return `${what}, ${formatBytes(item.bytes)}`
+  const links = item.skipped_links ? `; ${item.skipped_links} link${item.skipped_links === 1 ? '' : 's'} inside left out` : ''
+  return `${what}, ${formatBytes(item.bytes)}${links}`
 }
 
 /** Why the waiting reports are not sent yet, after a colon, or an ellipsis when the reason is not known. */
@@ -112,7 +114,7 @@ export default function ReportDialog({ kind, onClose }) {
     setItems((cur) => cur.map((i) => (i.path === path ? { ...i, include } : i)))
   }
 
-  const included = items.filter((i) => i.exists && i.include)
+  const included = items.filter((i) => i.exists && !i.link && i.include)
   const leftOut = items.filter((i) => i.large && !i.include)
   const canSend = name.trim() && description.trim() && busy === null
 

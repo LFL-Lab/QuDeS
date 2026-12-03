@@ -184,3 +184,38 @@ def test_settings_ignore_the_example_repo_and_use_the_default(monkeypatch):
     assert reports.sync_status()['configured'] is True
     monkeypatch.setattr(reports.site_config, 'load', lambda: {'reports': {'repo': 'bad repo!'}})
     assert reports.settings()[0] == reports.DEFAULT_REPO
+
+
+# --- what an attachment takes ------------------------------------------------------------------------------------
+
+def _link(target, link, is_dir=False):
+    import os
+    try:
+        os.symlink(target, link, target_is_directory=is_dir)
+    except (OSError, NotImplementedError):
+        pytest.skip('this system cannot make symbolic links')
+
+
+def test_links_inside_a_folder_are_left_out(tmp_path):
+    make_files(tmp_path)
+    secret = tmp_path / 'elsewhere'
+    secret.mkdir()
+    (secret / 'id_rsa').write_text('PRIVATE')
+    _link(secret / 'id_rsa', tmp_path / 'proj' / 'key')
+    _link(secret, tmp_path / 'proj' / 'outside', is_dir=True)
+    info = reports.inspect_paths([str(tmp_path / 'proj')])[0]
+    assert info['files'] == 2 and info['skipped_links'] == 2
+    rec = wait_prepared(reports.create('bug', 'Ann', '', 'Crash', [{'path': str(tmp_path / 'proj')}])['id'])
+    copied = reports._report_dir(rec['id']) / 'files' / rec['items'][0]['copy']
+    names = sorted(p.relative_to(copied).as_posix() for p in copied.rglob('*') if p.is_file())
+    assert names == ['a.txt', 'sub/b.txt']
+    assert not any('PRIVATE' in p.read_text() for p in copied.rglob('*') if p.is_file())
+
+
+def test_a_picked_link_is_refused(tmp_path):
+    make_files(tmp_path)
+    _link(tmp_path / 'proj' / 'a.txt', tmp_path / 'a-link.txt')
+    info = reports.inspect_paths([str(tmp_path / 'a-link.txt')])[0]
+    assert info['link'] and info['bytes'] == 0
+    with pytest.raises(reports.ReportError, match='is a link'):
+        reports.create('bug', 'Ann', '', 'Crash', [{'path': str(tmp_path / 'a-link.txt')}])

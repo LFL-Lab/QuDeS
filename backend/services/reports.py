@@ -133,21 +133,51 @@ def _skip(name: str) -> bool:
     return name in SKIP_NAMES or Path(name).suffix in SKIP_SUFFIXES
 
 
+def _is_link(path: str | Path) -> bool:
+    """Whether `path` is a symbolic link or a Windows junction, which could point anywhere on the computer."""
+    return os.path.islink(path) or bool(getattr(os.path, 'isjunction', lambda _p: False)(path))
+
+
+def _walk_files(folder: Path):
+    """Yield ``(path, relative path)`` of the regular files a folder attachment takes.
+
+    Links and junctions are left out, files and folders alike, and so is anything whose real path is not inside the
+    folder, so an attachment never carries a file from elsewhere on the computer. Skipped names are left out too.
+    """
+    real_root = Path(os.path.realpath(folder))
+    for root, dirs, names in os.walk(folder, followlinks=False):
+        dirs[:] = [d for d in dirs if not _skip(d) and not _is_link(os.path.join(root, d))]
+        for file_name in names:
+            path = Path(root) / file_name
+            if _skip(file_name) or _is_link(path) or not path.is_file():
+                continue
+            if not Path(os.path.realpath(path)).is_relative_to(real_root):
+                continue
+            yield path, path.relative_to(folder)
+
+
+def _skipped_links(folder: Path) -> int:
+    """Count the links and junctions inside a folder that an attachment leaves out."""
+    count = 0
+    for root, dirs, names in os.walk(folder, followlinks=False):
+        for name in dirs + names:
+            if _is_link(os.path.join(root, name)):
+                count += 1
+        dirs[:] = [d for d in dirs if not _skip(d) and not _is_link(os.path.join(root, d))]
+    return count
+
+
 def _tree_size(path: Path) -> tuple[int, int]:
-    """Return ``(bytes, files)`` of a file or folder, leaving out skipped names."""
+    """Return ``(bytes, files)`` of a file or folder, as an attachment takes it (see :func:`_walk_files`)."""
     if path.is_file():
         return path.stat().st_size, 1
     size = files = 0
-    for root, dirs, names in os.walk(path):
-        dirs[:] = [d for d in dirs if not _skip(d)]
-        for file_name in names:
-            if _skip(file_name):
-                continue
-            try:
-                size += os.path.getsize(os.path.join(root, file_name))
-                files += 1
-            except OSError:
-                pass
+    for file_path, _rel in _walk_files(path):
+        try:
+            size += file_path.stat().st_size
+            files += 1
+        except OSError:
+            pass
     return size, files
 
 
@@ -160,21 +190,24 @@ def inspect_paths(paths: list[str]) -> list[dict]:
     entries = []
     for raw in paths:
         path = Path(raw)
-        if not path.exists():
-            entries.append({'path': raw, 'name': path.name, 'exists': False, 'is_dir': False, 'bytes': 0, 'files': 0,
-                            'large': False, 'big_children': []})
+        if not path.exists() or _is_link(path):
+            # A link itself is not attached: the user picks the file or folder it points to, knowingly.
+            entries.append({'path': raw, 'name': path.name, 'exists': path.exists(), 'is_dir': False, 'bytes': 0,
+                            'files': 0, 'large': False, 'big_children': [], 'link': _is_link(path),
+                            'skipped_links': 0})
             continue
         size, files = _tree_size(path)
         big = []
         if path.is_dir() and size > LARGE_BYTES:
             for child in sorted(path.iterdir()):
-                if _skip(child.name):
+                if _skip(child.name) or _is_link(child):
                     continue
                 child_size, _ = _tree_size(child)
                 if child_size > LARGE_BYTES:
                     big.append({'name': child.name, 'bytes': child_size})
         entries.append({'path': str(path), 'name': path.name, 'exists': True, 'is_dir': path.is_dir(), 'bytes': size,
-                        'files': files, 'large': size > LARGE_BYTES, 'big_children': big})
+                        'files': files, 'large': size > LARGE_BYTES, 'big_children': big, 'link': False,
+                        'skipped_links': _skipped_links(path) if path.is_dir() else 0})
     return entries
 
 
@@ -182,11 +215,17 @@ def _copy_item(src: Path, dest_root: Path, index: int) -> str:
     """Copy a file or folder into ``files/<index>_<name>`` and return that relative path."""
     rel = f'{index:02d}_{src.name}'
     dest = dest_root / rel
+    if _is_link(src):
+        raise ReportError(f'{src} is a link: attach the file or folder it points to instead.')
     if src.is_dir():
-        shutil.copytree(src, dest, ignore=lambda _d, names: [n for n in names if _skip(n)], dirs_exist_ok=True)
+        dest.mkdir(parents=True, exist_ok=True)
+        for path, inner in _walk_files(src):
+            target = dest / inner
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target, follow_symlinks=False)
     else:
         dest_root.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dest)
+        shutil.copy2(src, dest, follow_symlinks=False)
     return rel
 
 
@@ -261,6 +300,8 @@ def create(kind: str, name: str, project: str, description: str, items: list[dic
     info = inspect_paths(paths)
     chosen = []
     for it, meta in zip(items, info):
+        if meta.get('link'):
+            raise ReportError(f"{it['path']} is a link: attach the file or folder it points to instead.")
         if not meta['exists']:
             raise ReportError(f"Not found: {it['path']}")
         if meta['large'] and not it.get('include_large'):
@@ -606,7 +647,7 @@ def _build_parts(rec: dict, out_dir: Path) -> list[Path]:
         files_dir = base / 'files'
         attached = sorted(files_dir.rglob('*')) if files_dir.exists() else []
         for f in attached:
-            if f.is_file():
+            if f.is_file() and not _is_link(f):
                 z.write(f, 'files/' + f.relative_to(files_dir).as_posix())
     if zpath.stat().st_size <= PART_BYTES:
         return [zpath]
