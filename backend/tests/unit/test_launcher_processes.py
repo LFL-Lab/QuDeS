@@ -14,8 +14,8 @@ Finding things
 
 Setup (only with --setup, the macOS app's first start): the .venv is (re)built with `uv sync --frozen` when it is missing
 or uv.lock changed since the stamp in .venv/.lock-hash; node_modules with `npm ci` when vite is missing or
-package-lock.json changed; the optional design tools by layout_setup.ensure_all - a failure there is shown, never fatal.
-Claude Code for the Assistant is installed by launcher.ensure_claude_code on every start.
+package-lock.json changed; the optional tools already set up are brought to this version by layout_setup.ensure
+(only_present) - a failure there is shown, never fatal. Tools not set up are left to the app (first use).
 Without --setup a missing .venv is an error that says how to fix it.
 
 Starting
@@ -483,40 +483,50 @@ def fake_layout_setup(monkeypatch):
     return fake
 
 
-def test_the_design_tools_are_set_up_only_with_setup(mod, fake_layout_setup):
-    fake_layout_setup.ensure_all = lambda *a: fake_layout_setup.calls.append(a) or []
+def test_the_optional_tools_are_updated_only_with_setup(mod, fake_layout_setup):
+    fake_layout_setup.ensure = lambda *a, **k: fake_layout_setup.calls.append(a) or []
     launcher, said = make(mod, setup=False)
-    launcher.ensure_layout_tools()
+    launcher.ensure_optional_tools()
     assert fake_layout_setup.calls == [] and said == []
 
 
-def test_design_tool_problems_are_logged_and_shown_but_never_stop_the_app(mod, app_dir, fake_layout_setup, tmp_path):
-    def ensure_all(root, uv, log):
+def test_only_the_optional_tools_already_there_are_updated(mod, app_dir, fake_layout_setup, monkeypatch):
+    monkeypatch.setattr(mod, 'find', lambda name: f'/bin/{name}')
+    fake_layout_setup.ensure = lambda *a, **k: fake_layout_setup.calls.append((a, k)) or []
+    launcher, said = make(mod, setup=True)
+    launcher.ensure_optional_tools()
+    (args, kwargs), = fake_layout_setup.calls
+    assert args[1:3] == (None, '/bin/uv') and kwargs == {'only_present': True, 'npm': '/bin/npm'}
+    assert said == []
+
+
+def test_optional_tool_problems_are_logged_and_shown_but_never_stop_the_app(mod, app_dir, fake_layout_setup, tmp_path):
+    def ensure(root, tools, uv, log, **kwargs):
         log('Julia already there')
         return ['Julia: download failed']
-    fake_layout_setup.ensure_all = ensure_all
+    fake_layout_setup.ensure = ensure
     launcher, said = make(mod, setup=True)
-    launcher.ensure_layout_tools()
-    assert said[-1] == ('info', 'Some design tools could not be set up (the app still works): Julia: download failed')
-    logged = (tmp_path / 'logs' / 'layout_setup.log').read_text(encoding='utf-8').splitlines()
+    launcher.ensure_optional_tools()
+    assert said[-1] == ('info', 'Some optional tools could not be updated (the app still works): Julia: download failed')
+    logged = (tmp_path / 'logs' / 'optional_tools.log').read_text(encoding='utf-8').splitlines()
     assert [line for line in logged if line] == ['Julia already there', 'Julia: download failed']
 
 
-def test_the_design_tools_log_has_one_line_per_entry(mod, app_dir, fake_layout_setup, tmp_path):
-    fake_layout_setup.ensure_all = lambda root, uv, log: (log('step one'), ['step two failed'])[1]
-    make(mod, setup=True)[0].ensure_layout_tools()
-    raw = (tmp_path / 'logs' / 'layout_setup.log').read_bytes()
+def test_the_optional_tools_log_has_one_line_per_entry(mod, app_dir, fake_layout_setup, tmp_path):
+    fake_layout_setup.ensure = lambda root, tools, uv, log, **k: (log('step one'), ['step two failed'])[1]
+    make(mod, setup=True)[0].ensure_optional_tools()
+    raw = (tmp_path / 'logs' / 'optional_tools.log').read_bytes()
     assert b'\r\r' not in raw
     assert raw.decode('utf-8').splitlines() == ['step one', 'step two failed']
 
 
-def test_a_crash_in_the_design_tools_setup_is_shown_and_skipped(mod, app_dir, fake_layout_setup):
-    def ensure_all(*a):
+def test_a_crash_in_the_optional_tools_update_is_shown_and_skipped(mod, app_dir, fake_layout_setup):
+    def ensure(*a, **k):
         raise ValueError('bad manifest')
-    fake_layout_setup.ensure_all = ensure_all
+    fake_layout_setup.ensure = ensure
     launcher, said = make(mod, setup=True)
-    launcher.ensure_layout_tools()
-    assert said[-1] == ('info', 'Design tools setup skipped: bad manifest')
+    launcher.ensure_optional_tools()
+    assert said[-1] == ('info', 'Optional tools update skipped: bad manifest')
 
 
 # --- starting --------------------------------------------------------------------------------------------------------
@@ -536,7 +546,7 @@ class World:
         monkeypatch.setattr(mod, 'WINDOWS', True)  # the browser gets the key link itself
         monkeypatch.setattr(mod, 'adopt_token', lambda urls: None)
         monkeypatch.setattr(mod, 'port_busy', lambda port: port in self.busy)
-        for step in ('ensure_env', 'ensure_node_modules', 'ensure_claude_code', 'ensure_layout_tools'):
+        for step in ('ensure_env', 'ensure_node_modules', 'ensure_optional_tools'):
             monkeypatch.setattr(launcher, step, lambda step=step: self.started.append(step))
         monkeypatch.setattr(mod, 'find', lambda name: '/bin/node' if name == 'node' else None)
 
@@ -593,7 +603,7 @@ def test_a_full_start_runs_the_hpc_server_the_assistant_host_the_backend_and_vit
     launcher, said = make(mod, open_browser=True)
     world = World(mod, monkeypatch, launcher)
     launcher.start()
-    assert world.started == ['ensure_env', 'ensure_node_modules', 'ensure_claude_code', 'ensure_layout_tools', 'hpc', 'assistant',
+    assert world.started == ['ensure_env', 'ensure_node_modules', 'ensure_optional_tools', 'hpc', 'assistant',
                              'backend', 'frontend.log']
     assert [t for _, t in said] == ['Starting the HPC server ...', 'Starting the assistant host ...',
                                     'Starting the backend ...', 'Starting the web app ...',
@@ -631,7 +641,7 @@ def test_an_installed_app_serves_its_built_web_app_without_node(mod, monkeypatch
     monkeypatch.setattr(launcher, 'popen', lambda cmd, cwd, log: commands.append((cmd, cwd)) or popen(cmd, cwd, log))
     monkeypatch.setattr(mod, 'find', lambda name: None)  # no Node.js on this computer
     launcher.start()
-    assert world.started == ['ensure_env', 'ensure_claude_code', 'ensure_layout_tools', 'hpc', 'assistant', 'backend',
+    assert world.started == ['ensure_env', 'ensure_optional_tools', 'hpc', 'assistant', 'backend',
                              'frontend.log']
     assert commands == [(['/app/.venv/bin/python', tmp_path / 'app' / 'backend' / 'web_server.py'], tmp_path / 'app')]
     assert said[-1] == ('ok', 'Running at http://localhost:5174/')

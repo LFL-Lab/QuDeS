@@ -40,7 +40,7 @@ META_NAME = 'meta.json'
 SPEC_NAME = 'spec.json'
 MESH_FILES = ('mesh.msh', 'mesh_tags.json')
 TIMEOUT_S = float(os.environ.get('QUDES_MESH_TIMEOUT_S', '3600'))
-SETUP_HINT = (f'Run `uv sync --project "{MESH_ENV_DIR}"` once to create the mesh environment '
+SETUP_HINT = ('Set it up with Set up on the Mesh subtab, or run `python launcher/layout_setup.py --tool mesh-env` '
               '(or point QUDES_MESH_PYTHON at a Python that has meshwell, gmsh, meshio, gdstk and shapely).')
 LOG_LINES = 400
 

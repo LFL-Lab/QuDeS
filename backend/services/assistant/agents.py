@@ -14,8 +14,8 @@ provider for it (billed by usage). The app never sees a login.
     perplexity   Codex CLI on Perplexity's Agent API         user_data/agents/perplexity (CODEX_HOME)  Perplexity API key
     other        Codex CLI on any Responses-compatible API   user_data/agents/other (CODEX_HOME)  base URL + key + model
 
-Claude Code is installed with the app (``tools/claude_code``). The others are installed when the user asks for them:
-``install()`` runs ``npm ci`` in ``tools/agents/<package>``, pinned by its ``package-lock.json``, so nothing of theirs
+Every agent is installed when the user asks for it. Claude Code (``tools/claude_code``) is one of the app's optional
+tools (backend/services/optional_tools.py); for the others ``install()`` runs ``npm ci`` in ``tools/agents/<package>``, pinned by its ``package-lock.json``, so nothing of theirs
 ships with the app. Perplexity has no command-line agent of its own. Its Agent API speaks OpenAI's Responses API, so
 Codex CLI runs it as a model provider, like any other such endpoint.
 
@@ -241,10 +241,16 @@ def install(agent: Agent) -> str:
     Raises
     ------
     RuntimeError
-        For Claude Code (installed with the app), a folder without a lock file, no npm, or a failed install.
+        For a folder without a lock file, no npm, or a failed install.
     """
     if agent.harness == 'claude':
-        raise RuntimeError('Claude Code is installed with the app: run the app setup again.')
+        # Claude Code is one of the app's optional tools (launcher/layout_setup.py), with its install scripts.
+        from backend.services import optional_tools
+
+        job = optional_tools.run_now('claude-code')['job']
+        if job['state'] == 'error':
+            raise RuntimeError(job['error'])
+        return '\n'.join(job['log'])[-_NPM_OUTPUT_CHARS:]
     folder = package_dir(agent)
     if not (folder / 'package-lock.json').is_file():
         raise RuntimeError(f'{folder} has no package-lock.json.')

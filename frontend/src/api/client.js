@@ -678,6 +678,13 @@ export const api = {
     toDesign: (doc, design, opts = {}) => post('/squadds/to-design', { doc, design, ...opts }),
   },
 
+  // The optional tools, set up where each is first needed (backend/api/optional_tools.py): { tools: [{ id, label,
+  // for, size, state: 'ready' | 'outdated' | 'missing' }], job: { tool, state, error, log } }.
+  optionalTools: {
+    status: () => request('/optional-tools'),
+    setup: (tool) => post(`/optional-tools/${encodeURIComponent(tool)}/setup`),
+  },
+
   // The optional tutorial pack (backend/api/tutorials.py): the tutorials' media and search model.
   tutorials: {
     pack: {

@@ -1,16 +1,19 @@
 # Sets up the environments of an installed QuDeS: checks that uv and git are present and looks for Node.js (offering to
-# install them), then `uv sync` (Python), the design tools (gdswell, gdsfactory, Julia + DeviceLayout.jl) and, when
-# Node.js is there, Claude Code for the Assistant panel. The web app comes built (frontend\dist) and needs no Node.js.
+# install them), then `uv sync` (Python). The web app comes built (frontend\dist) and needs no Node.js.
+# The optional tools (the design, mesh and schematic tools, Claude Code for the Assistant panel) are set up by the app
+# where each is first needed; this script only brings those already there to this version, or, with
+# -WithOptionalTools, sets them all up now (for a computer that will be offline later).
 # Run by the setup wizard (QuDeS.iss) in a console window after it has copied the files; can be run again by hand
 # to repair an installation:
 #
-#   powershell -ExecutionPolicy Bypass -File setup-env.ps1 [-InstallDir <dir>] [-Quiet]
+#   powershell -ExecutionPolicy Bypass -File setup-env.ps1 [-InstallDir <dir>] [-Quiet] [-WithOptionalTools]
 #
 # Exit code 0 = ready, 1 = something is missing or failed (the message is left on screen).
 param(
     [string]$InstallDir = (Split-Path -Parent $PSScriptRoot),
     [switch]$Quiet,
     [switch]$CheckOnly,   # only check the prerequisites and the free disk space, then stop
+    [switch]$WithOptionalTools,  # also set up every optional tool now (launcher\layout_setup.py), not on first use
     [double]$MinFreeGB = 10  # free space wanted on the install drive for a fresh install (an upgrade needs 4)
 )
 $ErrorActionPreference = 'Stop'
@@ -242,33 +245,20 @@ try {
     }
     Set-Content -Path (Join-Path $InstallDir '.venv\.lock-hash') -Value (Short-Hash (Join-Path $InstallDir 'uv.lock')) -Encoding ascii -NoNewline
 
-    # Optional tools: gdswell / gdsfactory, the Mesh subtab's Meshwell / Gmsh (Python 3.13 environments of their own)
-    # and DeviceLayout.jl (Julia, downloaded and checked against its published hash). A failure here is reported but does
-    # not stop the install: Qiskit Metal designs, the Metal tool in the Design tab and the Ansys builds work without them;
-    # launcher\layout_setup.py retries.
-    Say 'Setting up the design and mesh tools (gdswell, gdsfactory, Meshwell / Gmsh, Julia + DeviceLayout.jl) - several minutes, ~3 GB ...'
-    & (Join-Path $InstallDir '.venv\Scripts\python.exe') (Join-Path $InstallDir 'launcher\layout_setup.py') --root $InstallDir --uv $uv
-    if ($LASTEXITCODE -ne 0) { Write-Host 'Some design tools could not be set up (see above). The app still works; run launcher\layout_setup.py later to retry.' -ForegroundColor Yellow }
-
-    # Claude Code for the Assistant panel (unmodified, pinned in tools\claude_code\package-lock.json, installed in the app
-    # folder - never in the user's profile). Optional: the app works without it, the panel then says how to retry.
-    $ccDir = Join-Path $InstallDir 'tools\claude_code'
-    if ($npm -and (Test-Path (Join-Path $ccDir 'package-lock.json'))) {
-        Set-Location $ccDir
-        $ccHashFile = Join-Path $ccDir 'node_modules\.lock-hash'
-        $ccHash = Short-Hash (Join-Path $ccDir 'package-lock.json')
-        if ((Test-Path $ccHashFile) -and ((Get-Content $ccHashFile -Raw).Trim() -eq $ccHash)) {
-            Say 'Claude Code (the Assistant panel) is unchanged - keeping it.'
-        } else {
-            Say 'Installing Claude Code for the Assistant panel (npm ci, ~300 MB) ...'
-            & $npm ci --no-audit --no-fund
-            if ($LASTEXITCODE -eq 0) {
-                Set-Content -Path $ccHashFile -Value $ccHash -Encoding ascii -NoNewline
-            } else {
-                Write-Host "Claude Code could not be installed (exit $LASTEXITCODE). The app works without the Assistant; run 'QuDeS - finish setup' to retry." -ForegroundColor Yellow
-            }
-        }
+    # Optional tools (launcher\layout_setup.py): the gdswell / gdsfactory and mesh environments, Julia with
+    # DeviceLayout.jl and JosephsonCircuits.jl (checked against its published hash), and Claude Code for the Assistant
+    # panel (pinned in tools\claude_code\package-lock.json). A fresh install sets none of them up: the app offers each
+    # where it is first needed. Those already set up (an upgrade) are brought to this version; -WithOptionalTools sets
+    # them all up now. A failure here never stops the install: the rest of the app works without them.
+    $toolArgs = @('--root', $InstallDir, '--uv', $uv)
+    if ($npm) { $toolArgs += @('--npm', $npm) }
+    if ($WithOptionalTools) {
+        Say 'Setting up the optional tools (design, mesh and schematic tools, Claude Code) - several minutes, ~3 GB ...'
+    } else {
+        $toolArgs += '--update'
     }
+    & (Join-Path $InstallDir '.venv\Scripts\python.exe') (Join-Path $InstallDir 'launcher\layout_setup.py') @toolArgs
+    if ($LASTEXITCODE -ne 0) { Write-Host 'Some optional tools could not be set up (see above). The app still works; set them up in the app, or run this again.' -ForegroundColor Yellow }
 } finally {
     Pop-Location
     Cleanup

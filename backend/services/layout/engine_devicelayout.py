@@ -13,8 +13,8 @@ engine writes that Julia for the document, runs it, and reads the result back:
   become the ports the UI connects.
 
 The components are DeviceLayout's ``ExamplePDK`` transmon and readout resonator plus core building blocks (CPW
-straight, launcher, spacer). The engine needs Julia 1.10, downloaded into tools/julia by launcher/layout_setup.py or
-named by QUDES_JULIA, with ``DeviceLayout`` and ``FileIO`` in tools/layout_env/julia or QUDES_JULIA_PROJECT. It is
+straight, launcher, spacer). The engine needs Julia 1.10, downloaded into tools/julia by launcher/layout_setup.py
+(the Design tab's Set up) or named by QUDES_JULIA, with ``DeviceLayout`` and ``FileIO`` in tools/layout_env/julia or QUDES_JULIA_PROJECT. It is
 verified against Julia 1.10.10 and DeviceLayout 1.19.0.
 """
 from __future__ import annotations
@@ -37,9 +37,9 @@ MIN_JULIA = (1, 10)
 PROJECT_DIR = Path(__file__).resolve().parents[3] / 'tools' / 'layout_env' / 'julia'
 # How long one design build may run Julia (s).
 RUN_TIMEOUT_S = float(os.environ.get('QUDES_JULIA_TIMEOUT_S', '900'))
-SETUP_HINT = ('Run `python launcher/layout_setup.py` once (it downloads Julia and installs DeviceLayout.jl; the installer does this too), '
-              'or set QUDES_JULIA to a Julia 1.10+ executable and add DeviceLayout and FileIO to the project in '
-              f'{PROJECT_DIR}.')
+SETUP_HINT = ('Set it up with Set up on the Design tab, or run `python launcher/layout_setup.py --tool devicelayout` '
+              '(it downloads Julia and installs DeviceLayout.jl), or set QUDES_JULIA to a Julia 1.10+ executable and '
+              f'add DeviceLayout and FileIO to the project in {PROJECT_DIR}.')
 
 # The compass hooks at each Spacer corner.
 _SIDES = ('east', 'northeast', 'north', 'northwest', 'west', 'southwest', 'south', 'southeast')

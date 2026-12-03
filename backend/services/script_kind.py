@@ -142,7 +142,7 @@ def layout_python() -> Path | None:
     return None
 
 
-SETUP_HINT = (f'Run `uv sync --project "{LAYOUT_ENV_DIR}"` once to create it '
+SETUP_HINT = ('Set it up with Set up on the Design tab, or run `python launcher/layout_setup.py --tool layout-env` '
               '(or point QUDES_LAYOUT_PYTHON at a Python 3.13 interpreter that has gdswell / gdsfactory).')
 
 

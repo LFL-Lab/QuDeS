@@ -686,7 +686,7 @@ export default {
       troubleshooting: [
         {
           problem: 'The panel says the agent is not installed',
-          fix: 'Claude Code comes with the app setup: run **QuDeS - finish setup** from the Start menu (or `npm ci` in `tools/claude_code` in a source checkout). The other agents install from **Agents and accounts…** in the agent menu (**Install**; they need Node.js).',
+          fix: 'Click **Set up Claude**, then **Install** next to Claude: the app installs Claude Code into its folder (about 0.3 GB; it needs Node.js 22 or newer). The other agents install the same way from **Agents and accounts…** in the agent menu.',
         },
         {
           problem: 'I want to use an API key, or my company\'s account, instead of my own subscription',

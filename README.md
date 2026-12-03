@@ -186,9 +186,10 @@ does; uv's lock also settles two version ranges that pip would refuse on its own
 PySide6, and pyEPR still declares Python below 3.13 although the app runs it on 3.13). Run pip from the repository
 root: the file points at the bundled numpy wheels by their path in the repository.
 
-The first start with `--setup` installs the web app (`npm ci`) and sets up the design tools (gdswell, gdsfactory, the
-mesh tools and Julia with DeviceLayout.jl) in their own environments under `tools/`. Later starts can leave
-`--setup` out. The launcher then opens the app in your browser, restarts the backend when a backend file changes, and
+The first start with `--setup` installs the web app (`npm ci`). The optional tools (gdswell and gdsfactory, the mesh
+tools, Julia with DeviceLayout.jl and JosephsonCircuits.jl, and Claude Code) live in their own environments under
+`tools/`. The app offers each one where it is first needed, and `python launcher/layout_setup.py` sets them all up at
+once. Later starts can leave `--setup` out. The launcher then opens the app in your browser, restarts the backend when a backend file changes, and
 lets Vite reload the web app. To run the two servers yourself instead:
 
 ```bash

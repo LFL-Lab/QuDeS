@@ -1731,7 +1731,7 @@ export default {
         },
         {
           problem: 'A red note says "The mesh environment is not set up." as soon as I click Run here',
-          fix: 'The runner uses the mesh environment of the Mesh page. Run the command in the note once (`uv sync --project` with the `tools/mesh_env` folder of the app), then click **Run here** again; see [Fix: The mesh environment is not set up](tutorial:fix-mesh-environment-not-set-up).',
+          fix: 'The runner uses the mesh environment of the Mesh page. Set it up there with **Set up the mesh environment** (or `python launcher/layout_setup.py --tool mesh-env`), then click **Run here** again; see [Fix: The mesh environment is not set up](tutorial:fix-mesh-environment-not-set-up).',
         },
         {
           problem: 'It says "A local Palace job is already running - wait for it or stop it."',

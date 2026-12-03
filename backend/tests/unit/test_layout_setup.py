@@ -212,11 +212,22 @@ def test_pip_env_makes_the_venv_and_installs_the_requirements_once_per_file(tmp_
 
 
 def test_main_exit_code_reflects_problems(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(ls, 'ensure_all', lambda root, uv: [])
+    asked = []
+    monkeypatch.setattr(ls, 'ensure', lambda root, tools, uv, log, only_present, npm: asked.append((tools, only_present)) or [])
     assert ls.main(['--root', str(tmp_path)]) == 0
-    monkeypatch.setattr(ls, 'ensure_all', lambda root, uv: ['Julia: no network'])
+    assert ls.main(['--root', str(tmp_path), '--tool', 'mesh-env', '--tool', 'josephson']) == 0
+    assert ls.main(['--root', str(tmp_path), '--update']) == 0
+    assert asked == [(None, False), (['mesh-env', 'josephson'], False), (None, True)]
+    monkeypatch.setattr(ls, 'ensure', lambda *a, **k: ['Julia: no network'])
     assert ls.main(['--root', str(tmp_path)]) == 1
     assert 'WARNING: Julia: no network' in capsys.readouterr().err
+
+
+def test_status_says_what_is_set_up_without_setting_anything_up(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(ls, 'ensure', lambda *a, **k: pytest.fail('must not set up'))
+    assert ls.main(['--root', str(tmp_path), '--status']) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert [line.split()[:2] for line in out] == [[tool, 'missing'] for tool in ls.TOOLS]
 
 
 def test_mesh_env_step_syncs_the_mesh_environment_once_per_lock_file(tmp_path, monkeypatch):

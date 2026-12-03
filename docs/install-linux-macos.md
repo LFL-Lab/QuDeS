@@ -38,16 +38,20 @@ cd QuDeS-linux-<version>
 ```
 
 The installer copies the app to `~/.local/share/QuDeS` (use `--prefix <folder>` to choose another folder), sets up the
-Python environment with uv, sets up the design and mesh tools, installs Claude Code for the assistant when Node.js is
-there, and adds an entry to your
-application menu together with a `qudes` command in `~/.local/bin`. The first run takes several minutes and needs an
-internet connection. Use `./install.sh --check-only` to check the requirements without installing anything.
+Python environment with uv, and adds an entry to your application menu together with a `qudes` command in
+`~/.local/bin`. The first run takes several minutes and needs an internet connection. Use `./install.sh --check-only`
+to check the requirements without installing anything.
+
+The optional tools (gdswell and gdsfactory, the mesh tools, Julia with DeviceLayout.jl and JosephsonCircuits.jl, and
+Claude Code for the assistant, about 3 GB together) are not set up by the installer. The app offers each one where you
+first need it, and sets it up while you go on working. For a computer that will be offline later, run
+`./install.sh --with-optional-tools` to set them all up now.
 
 Start the app from the application menu, or run `qudes` in a terminal. `qudes --console` runs it in the terminal
 without the small launcher window, which is handy over SSH. The app opens in your web browser.
 
 Running `install.sh` again repairs or upgrades an installation. Your designs and settings in `user_data`, your own
-components and the Python environment are kept.
+components and the Python environment are kept, and the optional tools you set up are brought to the new version.
 
 To remove the app, run `~/.local/share/QuDeS/packaging/linux/uninstall.sh`. It moves your `user_data` and
 `custom_components` folders next to the app folder (`QuDeS-user_data` and `QuDeS-custom_components`; a name already

@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StopButton } from './SchematicChrome.jsx'
 import { AlertTriangle, Download, Loader2, Play, Plus, Trash2 } from 'lucide-react'
 import { api, newRunId } from '../api/client.js'
 import LineChart from './LineChart.jsx'
+import OptionalToolSetup from './OptionalToolSetup.jsx'
 import {
   MAX_PUMPS,
   DEFAULT_PUMP,
@@ -144,12 +145,15 @@ export default function HarmonicBalancePanel({ doc, onEdit, onCommit, onProblem,
     </option>
   ))
 
-  useEffect(() => {
+  const loadJulia = useCallback(() => {
     api.schematic.jc
       .status()
       .then(setJulia)
       .catch((e) => setJulia({ available: false, version: null, note: e.message }))
   }, [])
+  useEffect(() => {
+    loadJulia()
+  }, [loadJulia])
 
   const res = run?.res
   const nports = res?.ports.length ?? 0
@@ -294,6 +298,7 @@ export default function HarmonicBalancePanel({ doc, onEdit, onCommit, onProblem,
           <AlertTriangle size={16} /> {julia.note}
         </div>
       )}
+      {blocked && <OptionalToolSetup tool="josephson" onReady={loadJulia} />}
 
       <section className="hb-setup" aria-label="Harmonic balance setup">
         <div className="hb-row">
