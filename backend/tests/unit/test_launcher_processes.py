@@ -40,6 +40,7 @@ import subprocess
 import sys
 import time as _time
 import types
+import urllib.parse
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -562,7 +563,8 @@ def test_an_app_already_running_only_opens_the_browser(mod, monkeypatch):
     world = World(mod, monkeypatch, launcher)
     world.up = {world.api, world.web}
     launcher.start()
-    assert said == [('ok', 'QuDeS is already running.')] and world.browser == [launcher.open_link()]
+    assert said == [('ok', 'QuDeS is already running.')]
+    assert [link.split('c=')[0] for link in world.browser] == [launcher.open_link().split('c=')[0]]
     assert world.started == []
 
 
@@ -583,7 +585,8 @@ def test_a_full_start_runs_the_hpc_server_the_assistant_host_the_backend_and_vit
     assert [t for _, t in said] == ['Starting the HPC server ...', 'Starting the assistant host ...',
                                     'Starting the backend ...', 'Starting the web app ...',
                                     'Running at http://localhost:5174/ - backend restarts on code changes']
-    assert said[-1][0] == 'ok' and world.browser == [launcher.open_link()]
+    assert said[-1][0] == 'ok'
+    assert [link.split('c=')[0] for link in world.browser] == [launcher.open_link().split('c=')[0]]
     assert world.threads == [launcher.watch_code]  # a source folder: the code watcher runs
     assert launcher.which(launcher.procs[-1]) == 'frontend'
 
@@ -675,19 +678,33 @@ def test_the_browser_opens_only_when_asked(mod, monkeypatch):
     monkeypatch.setattr(mod, 'WINDOWS', True)
     make(mod, open_browser=False)[0].opened()
     make(mod, open_browser=True, web=5300)[0].opened()
-    assert opened == [f'http://localhost:5300/__qudes/open?t={mod.TOKEN}']
+    assert len(opened) == 1 and opened[0].startswith('http://localhost:5300/__qudes/open?c=')
+    assert mod.TOKEN not in opened[0]
 
 
 # --- the browser gets the app's key ----------------------------------------------------------------------------------
 # The backends answer only requests with the token and Vite's proxy adds it only for a browser with the cookie that
-# /__qudes/open gives (frontend/qudesGate.js). On Windows the launcher opens that link; elsewhere a process's command line
-# is visible to every account, so it opens a file only this account can read, which posts the key.
+# /__qudes/open gives for a one-time code (frontend/qudesGate.js). On Windows the launcher opens that link; elsewhere a
+# process's command line is visible to every account, so it opens a file only this account can read, which posts it.
 
-def test_the_key_link_carries_the_token_url_encoded(mod, monkeypatch):
+def test_the_link_carries_a_one_time_code_never_the_token(mod, monkeypatch):
     monkeypatch.setattr(mod, 'TOKEN', 'a+b/c=')
     launcher = make(mod, web=5300)[0]
-    assert launcher.open_link() == 'http://localhost:5300/__qudes/open?t=a%2Bb%2Fc%3D'
-    assert launcher.open_link('192.168.1.5').startswith('http://192.168.1.5:5300/__qudes/open?t=')
+    first, second = launcher.open_link(), launcher.open_link('192.168.1.5', mod.LINK_CODE_TTL_S)
+    assert first.startswith('http://localhost:5300/__qudes/open?c=')
+    assert second.startswith('http://192.168.1.5:5300/__qudes/open?c=')
+    assert 'a%2Bb' not in first + second and 'a+b' not in first + second
+    assert first.split('c=')[1] != second.split('c=')[1]  # a fresh code each time
+    expires = int(urllib.parse.parse_qs(urllib.parse.urlsplit(second).query)['c'][0].split('.')[0])
+    assert abs(expires - (_time.time() + mod.LINK_CODE_TTL_S)) < 5
+
+
+def test_the_code_is_signed_as_the_gate_checks_it(mod, monkeypatch):
+    """The same HMAC as frontend/qudesGate.js checkCode (its test holds the same value for this token and nonce)."""
+    monkeypatch.setattr(mod, 'TOKEN', 'k3y-for-this-start')
+    monkeypatch.setattr(mod.secrets, 'token_urlsafe', lambda _n: 'py-nonce-1')
+    assert mod.open_code(120, now=1_800_000_000) == (
+        '1800000120.py-nonce-1.5993f5c8892b34a517e6963f53f80df7716dc88f797e1d71168fd40128b09f3c')
 
 
 def test_off_windows_the_browser_opens_a_private_file_that_posts_the_key(mod, monkeypatch, tmp_path):
@@ -708,8 +725,8 @@ def test_off_windows_the_browser_opens_a_private_file_that_posts_the_key(mod, mo
     make(mod, web=5300)[0].open_app()
     page = (tmp_path / 'open.html').read_text(encoding='utf-8')
     assert opened == [(tmp_path / 'open.html').as_uri()]
-    assert 'method="post" action="http://localhost:5300/__qudes/open"' in page and f'value="{mod.TOKEN}"' in page
-    assert mod.TOKEN not in opened[0]  # never on a command line
+    assert 'method="post" action="http://localhost:5300/__qudes/open"' in page and 'name="c" value="' in page
+    assert mod.TOKEN not in page and mod.TOKEN not in opened[0]  # a one-time code, and never on a command line
     assert timers[0][0] == 120
     timers[0][1]()  # removed after the browser read it
     assert not (tmp_path / 'open.html').exists()
