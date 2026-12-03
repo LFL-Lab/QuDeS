@@ -11,6 +11,9 @@ from backend.services import reports
 @pytest.fixture(autouse=True)
 def isolated(tmp_path, monkeypatch):
     monkeypatch.setenv('QUDES_REPORTS_DIR', str(tmp_path / 'reports'))
+    monkeypatch.setattr(reports.app_paths, 'settings_dir', lambda: tmp_path / 'settings')
+    from backend.services.assistant import secrets_store
+    monkeypatch.setattr(secrets_store, '_file', lambda: tmp_path / 'secrets.json')
     monkeypatch.setattr(reports, 'github', lambda: None)
     monkeypatch.setattr(reports, 'sync_status', lambda: {'configured': False, 'repo': None, 'reason': 'No repository set'})
     monkeypatch.setattr(reports, 'attachments_repo', lambda repo: repo)

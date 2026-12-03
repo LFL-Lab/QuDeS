@@ -18,8 +18,9 @@ Rules specified here:
   and uploads again; any other error is raised.
 - Asset downloads follow GitHub's redirect to the signed URL without sending the token there.
 - Settings: the repository comes from site.json (the example 'owner/name' or a malformed name counts as none); the token
-  from $QUDES_REPORT_TOKEN, else the report_token file, else `gh auth token`. Sync is configured only with both, and the
-  status says which is missing.
+  from $QUDES_REPORT_TOKEN, else the credential store (a plain report_token file is moved into it and deleted), else
+  `gh auth token` only when site.json opts in (use_gh true). Sync is configured only with both, and the status says
+  which is missing.
 - sync_pending: without settings every pending report records the reason; offline / auth errors stop the round (every
   other report would fail the same way), an 'http' error or any other exception affects only that report; reports still
   'preparing', already 'synced' or unreadable are not sent; the result counts what was sent and what is still waiting.
@@ -46,6 +47,8 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setenv('QUDES_REPORTS_DIR', str(tmp_path / 'reports'))
     monkeypatch.delenv('QUDES_REPORT_TOKEN', raising=False)
     monkeypatch.setattr(reports.app_paths, 'settings_dir', lambda: tmp_path / 'settings')
+    from backend.services.assistant import secrets_store
+    monkeypatch.setattr(secrets_store, '_file', lambda: tmp_path / 'secrets.json')
     monkeypatch.setattr(reports, 'attachments_repo', lambda repo: repo)
     (tmp_path / 'settings').mkdir()
 
@@ -265,23 +268,65 @@ def test_reports_go_nowhere_unless_site_json_names_a_repository(monkeypatch, no_
 
 def test_the_token_comes_from_the_environment_first(monkeypatch, tmp_path, no_gh):
     monkeypatch.setattr(reports.site_config, 'load', lambda: {'reports': {'repo': 'me/app'}})
-    (tmp_path / 'settings' / 'report_token').write_text('from-file\n')
+    reports.save_token('from-store')
     monkeypatch.setenv('QUDES_REPORT_TOKEN', 'from-env')
     assert reports.settings() == ('me/app', 'from-env')
     monkeypatch.delenv('QUDES_REPORT_TOKEN')
+    assert reports.settings() == ('me/app', 'from-store')
+
+
+def test_a_plain_token_file_is_moved_into_the_store_and_deleted(monkeypatch, tmp_path, no_gh):
+    monkeypatch.setattr(reports.site_config, 'load', lambda: {'reports': {'repo': 'me/app'}})
+    plain = tmp_path / 'settings' / 'report_token'
+    plain.write_text('from-file\n')
     assert reports.settings() == ('me/app', 'from-file')  # one line, stripped
+    assert not plain.exists()
+    store = tmp_path / 'secrets.json'
+    if os.name == 'nt':
+        assert 'from-file' not in store.read_text()  # encrypted for the Windows user
+    else:
+        assert store.stat().st_mode & 0o077 == 0  # readable by its owner only
+    assert reports.settings() == ('me/app', 'from-file')  # now from the store
+    reports.save_token(None)
+    assert reports.settings() == ('me/app', None)
 
 
-def test_the_github_cli_token_is_the_last_resort_and_only_for_a_named_repository(monkeypatch, no_default):
+def test_a_token_file_stays_in_use_when_the_store_cannot_be_written(monkeypatch, tmp_path, no_gh):
+    from backend.services.assistant import secrets_store
+
+    def refused(key, value):
+        raise OSError('DPAPI failed (5)')
+
+    monkeypatch.setattr(secrets_store, 'put', refused)
+    monkeypatch.setattr(reports.site_config, 'load', lambda: {'reports': {'repo': 'me/app'}})
+    plain = tmp_path / 'settings' / 'report_token'
+    plain.write_text('from-file')
+    assert reports.settings() == ('me/app', 'from-file') and plain.exists()
+
+
+def test_the_token_is_saved_from_the_command_line_without_echo(monkeypatch, capsys):
+    import getpass
+    monkeypatch.setattr(getpass, 'getpass', lambda prompt: ' typed-token \n')
+    assert reports._main(['set-token']) == 0 and reports.saved_token() == 'typed-token'
+    monkeypatch.setattr(getpass, 'getpass', lambda prompt: '')
+    assert reports._main(['set-token']) == 1 and reports.saved_token() == 'typed-token'  # empty: unchanged
+    assert reports._main(['forget-token']) == 0 and reports.saved_token() is None
+    assert reports._main([]) == 2
+    assert 'typed-token' not in capsys.readouterr().out
+
+
+def test_the_github_cli_token_is_opt_in_the_last_resort_and_only_for_a_named_repository(monkeypatch, no_default):
     reports._GH.clear()
     monkeypatch.setattr(reports.shutil, 'which', lambda name: 'C:/gh.exe' if name == 'gh' else None)
     ran = []
     monkeypatch.setattr(reports.subprocess, 'run', lambda cmd, **kw: ran.append(cmd) or SimpleNamespace(stdout='gho_x\n'))
     monkeypatch.setattr(reports.site_config, 'load', lambda: {})
     assert reports.settings() == (None, None) and ran == []  # no repository named: the CLI is never asked
-    monkeypatch.setattr(reports.site_config, 'load', lambda: {'reports': {'repo': 'me/app', 'use_gh': False}})
-    assert reports.settings() == ('me/app', None) and ran == []  # turned off
     monkeypatch.setattr(reports.site_config, 'load', lambda: {'reports': {'repo': 'me/app'}})
+    assert reports.settings() == ('me/app', None) and ran == []  # off unless the user opts in
+    monkeypatch.setattr(reports.site_config, 'load', lambda: {'reports': {'repo': 'me/app', 'use_gh': 'yes'}})
+    assert reports.settings() == ('me/app', None) and ran == []  # only a real true opts in
+    monkeypatch.setattr(reports.site_config, 'load', lambda: {'reports': {'repo': 'me/app', 'use_gh': True}})
     assert reports.settings() == ('me/app', 'gho_x')
     assert ran == [['gh', 'auth', 'token']]
 

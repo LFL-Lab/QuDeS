@@ -24,11 +24,14 @@ The settings are read like the other site settings (services/site_config.py)::
     attachments_repo
                optional, a private repository for the files when the Issues' repository is public:
                {"reports": {"attachments_repo": "owner/private-name"}}
-    token      $QUDES_REPORT_TOKEN, else user_data/settings/report_token (one line), else `gh auth token` when
-               GitHub's CLI is logged in, but only once a repository is named and unless site.json says
-               {"reports": {"use_gh": false}}
+    token      $QUDES_REPORT_TOKEN, else the token saved in the app's credential store, else `gh auth token`, but
+               only when site.json opts in with {"reports": {"use_gh": true}} and names a repository
 
-The token needs only Issues and Contents (read and write) access on that one repository.
+The token needs only Issues and Contents (read and write) access on that one repository. It is saved with
+``python -m backend.services.reports set-token`` (asks for it without echoing) and removed with ``forget-token``.
+The store is the assistant's (``assistant/secrets_store.py``): encrypted for the Windows user with DPAPI, an
+owner-only file elsewhere. A token left in the plain file ``user_data/settings/report_token`` (by an older version, or
+put there by hand) is moved into the store the next time the settings are read, and the file is deleted.
 
 On the developer side, on another machine, ``python -m backend.services.reports fetch <report-id> [dest]`` downloads
 the attachment parts of a report, joins them and unzips them.
@@ -596,7 +599,8 @@ class GitHub:
 def settings() -> tuple[str | None, str | None]:
     """Return ``(repo, token)`` for syncing. Either may be None.
 
-    The token comes from ``$QUDES_REPORT_TOKEN``, else the report_token file, else ``gh auth token``.
+    The token comes from ``$QUDES_REPORT_TOKEN``, else the credential store (:func:`saved_token`), else
+    ``gh auth token`` when site.json opts in (``use_gh``).
     """
     try:
         conf = site_config.load().get('reports') or {}
@@ -605,21 +609,52 @@ def settings() -> tuple[str | None, str | None]:
     repo = conf.get('repo') if isinstance(conf, dict) else None
     if not (repo and is_repo(repo)):
         repo = DEFAULT_REPO
-    token = os.environ.get('QUDES_REPORT_TOKEN')
-    if not token:
-        token_file = app_paths.settings_dir() / 'report_token'
-        if token_file.is_file():
-            token = token_file.read_text(encoding='utf-8').strip()
-    # GitHub's CLI login is used only for a repository the user named, and only unless they turned it off.
-    use_gh = True
-    if isinstance(conf, dict):
-        use_gh = conf.get('use_gh', True)
+    token = os.environ.get('QUDES_REPORT_TOKEN') or saved_token()
+    # GitHub's CLI login is broad (every repository of the account): used only when the user opts in, and only for
+    # a repository they named.
+    use_gh = isinstance(conf, dict) and conf.get('use_gh') is True
     if not token and repo and use_gh and shutil.which('gh'):
         try:
             token = _gh_token()
         except (OSError, subprocess.SubprocessError):
             token = None
     return (str(repo) if repo else None), (token or None)
+
+
+TOKEN_KEY = 'reports:github_token'
+
+
+def _token_file() -> Path:
+    """The plain-text token file of older versions, taken into the credential store when found."""
+    return app_paths.settings_dir() / 'report_token'
+
+
+def saved_token() -> str | None:
+    """Return the reports' token from the credential store, first moving a plain report_token file into it.
+
+    When the store cannot be written (DPAPI refused, say), the file is left where it is and still used.
+    """
+    from backend.services.assistant import secrets_store
+    path = _token_file()
+    if path.is_file():
+        try:
+            value = path.read_text(encoding='utf-8').strip()
+        except OSError:
+            value = ''
+        try:
+            if value:
+                secrets_store.put(TOKEN_KEY, value)
+            path.unlink()
+        except OSError:
+            return value or secrets_store.get(TOKEN_KEY)
+    return secrets_store.get(TOKEN_KEY)
+
+
+def save_token(value: str | None) -> None:
+    """Store the reports' token encrypted (or remove it with None or ''), and delete any plain report_token file."""
+    from backend.services.assistant import secrets_store
+    secrets_store.put(TOKEN_KEY, (value or '').strip() or None)
+    _token_file().unlink(missing_ok=True)
 
 
 # GitHub CLI's token and when it was asked for. settings() runs on polled requests (the Reports dialog, updates), so
@@ -667,7 +702,8 @@ def sync_status() -> dict:
     if not repo:
         reason = 'No repository set: reports stay on this computer until site.json (config/site.json, or user_data/settings/site.json in an installed copy) names one ({"reports": {"repo": "owner/name"}}).'
     elif not token:
-        reason = 'No GitHub token: put one in user_data/settings/report_token (Issues + Contents access to the repository only).'
+        reason = ('No GitHub token: save one with `python -m backend.services.reports set-token` (Issues + Contents '
+                  'access to the repository only).')
     else:
         reason = None
     return {'configured': reason is None, 'repo': repo, 'reason': reason}
@@ -1079,9 +1115,29 @@ def fetch(report_id: str, dest: str | Path | None = None) -> Path:
     return out
 
 
+def _main(argv: list[str]) -> int:
+    """The command line: fetch a report's files, or save or remove the reports' GitHub token."""
+    if len(argv) >= 2 and argv[0] == 'fetch':
+        print(fetch(argv[1], argv[2] if len(argv) > 2 else None))
+        return 0
+    if argv == ['set-token']:
+        import getpass
+        value = getpass.getpass('GitHub token for reports (not shown): ').strip()
+        if not value:
+            print('Nothing entered; the saved token is unchanged.')
+            return 1
+        save_token(value)
+        print('Saved in the credential store.')
+        return 0
+    if argv == ['forget-token']:
+        save_token(None)
+        print('The saved token is removed.')
+        return 0
+    print('usage: python -m backend.services.reports fetch <report-id> [dest]\n'
+          '       python -m backend.services.reports set-token\n'
+          '       python -m backend.services.reports forget-token')
+    return 2
+
+
 if __name__ == '__main__':
-    if len(sys.argv) >= 3 and sys.argv[1] == 'fetch':
-        print(fetch(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None))
-    else:
-        print('usage: python -m backend.services.reports fetch <report-id> [dest]')
-        sys.exit(2)
+    sys.exit(_main(sys.argv[1:]))
