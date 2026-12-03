@@ -37,9 +37,11 @@ function pickedPaths(picked) {
 
 /** What an attached item is: a folder with its file count or a file, with its size, or "not found". */
 function itemSummary(item) {
+  if (item.link) return 'a link: not attached (add the file or folder it points to)'
   if (!item.exists) return 'not found'
   const what = item.is_dir ? `folder, ${item.files} files` : 'file'
-  return `${what}, ${formatBytes(item.bytes)}`
+  const links = item.skipped_links ? `; ${item.skipped_links} link${item.skipped_links === 1 ? '' : 's'} inside left out` : ''
+  return `${what}, ${formatBytes(item.bytes)}${links}`
 }
 
 /** Why the waiting reports are not sent yet, after a colon, or an ellipsis when the reason is not known. */
@@ -49,13 +51,129 @@ function waitingReason(queue, waiting) {
   return '…'
 }
 
+/** Where the report and its files go, in a sentence, from the preview. */
+function destinationText(p) {
+  const issue = `The Issue is opened in ${p.issues_repo} (${p.issues_private ? 'private' : 'public: anyone can read it'}).`
+  if (p.upload) return `${issue} ${p.files.length + p.more_files} file(s), ${formatBytes(p.bytes)}, are uploaded to the private repository ${p.attachments_repo}.`
+  return `${issue} No files are uploaded: any attachments stay on this computer${p.attachments_repo ? ` (${p.attachments_repo} is not private)` : ''}.`
+}
+
+/**
+ * The review of a saved report: what exactly is sent and where, and the buttons to send it, keep it or delete it.
+ * Nothing leaves the computer until "Send" is pressed, and the backend sends only what this preview showed.
+ *
+ * @param {object} props
+ * @param {string} props.id The report's id.
+ * @param {() => void} props.onDone Called after it was sent or deleted.
+ */
+export function ReportReview({ id, onDone }) {
+  const [p, setP] = useState(null)
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    let stop = false
+    let timer
+    const load = () =>
+      api.reports
+        .preview(id)
+        .then((res) => {
+          if (stop) return
+          setP(res)
+          if (res.status === 'preparing') timer = setTimeout(load, 1000)
+        })
+        .catch((e) => !stop && setError(e.message))
+    load()
+    return () => {
+      stop = true
+      clearTimeout(timer)
+    }
+  }, [id])
+
+  async function act(work) {
+    setBusy(true)
+    setError(null)
+    try {
+      await work()
+      onDone()
+    } catch (e) {
+      setError(e.message)
+      api.reports.preview(id).then(setP).catch(() => {})
+    }
+    setBusy(false)
+  }
+
+  const hidden = p?.redactions ? Object.entries(p.redactions) : []
+  return (
+    <div className="rpt-review" data-testid="rpt-review">
+      {!p && <p className="muted"><Loader2 size={14} className="spin" /> Preparing the preview…</p>}
+      {p && !p.ready && <p className="muted" role="status">Not ready to send: {p.reason}</p>}
+      {p?.ready && (
+        <>
+          <p className="rpt-dest">{destinationText(p)}</p>
+          {hidden.length > 0 && (
+            <p className="muted">
+              Credentials replaced by [REDACTED]: {hidden.map(([where, n]) => `${where} (${n})`).join(', ')}.
+            </p>
+          )}
+          <div className="rpt-field">
+            <span>Issue title</span>
+            <pre className="rpt-pre">{p.title}</pre>
+          </div>
+          <div className="rpt-field">
+            <span>Issue text, exactly as sent</span>
+            <pre className="rpt-pre rpt-body-pre">{p.body}</pre>
+          </div>
+          {p.upload && (
+            <details className="rpt-field">
+              <summary>Files uploaded ({p.files.length + p.more_files})</summary>
+              <ul className="rpt-files">
+                {p.files.map(([name, bytes]) => (
+                  <li key={name}>
+                    {name} <span className="muted">{formatBytes(bytes)}</span>
+                  </li>
+                ))}
+                {p.more_files > 0 && <li className="muted">and {p.more_files} more</li>}
+              </ul>
+            </details>
+          )}
+        </>
+      )}
+      {error && (
+        <p className="rpt-err" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="rpt-row">
+        <button type="button" className="btn" disabled={busy} onClick={() => act(() => api.reports.remove(id))}>
+          Delete report
+        </button>
+        <span className="rpt-spacer" />
+        <button type="button" className="btn" disabled={busy} onClick={onDone}>
+          Keep on this computer
+        </button>
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={busy || !p?.ready}
+          onClick={() => act(() => api.reports.send(id, p.fingerprint))}
+        >
+          {busy && <Loader2 size={14} className="spin" />} Send to GitHub
+        </button>
+      </div>
+    </div>
+  )
+}
+
 /**
  * The Report a bug and Request a feature dialog of the sidebar.
  *
  * It asks who, which project and what happened, and takes the files and folders a developer needs to reproduce it.
  * They are picked with the computer's own file dialogs and copied into the report. An item over 1 GB (an aedtresults
- * folder, say) is left out unless the user ticks "Include anyway". The backend keeps the report in a local queue and
- * sends it to GitHub by itself; "Sync now" only asks it to try again.
+ * folder, say) is left out unless the user ticks "Include anyway". Submit saves the report on this computer and shows
+ * its review (ReportReview); it goes to GitHub only when the user sends it from there. A report kept for later is
+ * reviewed from the queue line. An approved report that could not go out yet is retried by the backend; "Sync now"
+ * asks it to try again.
  *
  * @param {object} props
  * @param {'bug'|'feature'} props.kind Which of the two the dialog is.
@@ -72,6 +190,8 @@ export default function ReportDialog({ kind, onClose }) {
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState(null)
   const [sent, setSent] = useState(null)
+  // The report under review: the one just saved, or one picked from the queue.
+  const [reviewId, setReviewId] = useState(null)
   const [queue, setQueue] = useState(null)
   const [syncing, setSyncing] = useState(false)
 
@@ -112,7 +232,7 @@ export default function ReportDialog({ kind, onClose }) {
     setItems((cur) => cur.map((i) => (i.path === path ? { ...i, include } : i)))
   }
 
-  const included = items.filter((i) => i.exists && i.include)
+  const included = items.filter((i) => i.exists && !i.link && i.include)
   const leftOut = items.filter((i) => i.large && !i.include)
   const canSend = name.trim() && description.trim() && busy === null
 
@@ -129,8 +249,14 @@ export default function ReportDialog({ kind, onClose }) {
         page: window.location.pathname,
       })
       setSent(saved)
+      setReviewId(saved.id)
       refreshQueue()
     })
+
+  function reviewed() {
+    setReviewId(null)
+    refreshQueue()
+  }
 
   async function syncNow() {
     setSyncing(true)
@@ -143,7 +269,8 @@ export default function ReportDialog({ kind, onClose }) {
     setSyncing(false)
   }
 
-  const waiting = queue ? queue.reports.filter((r) => r.status !== 'synced') : []
+  const waiting = queue ? queue.reports.filter((r) => r.status !== 'synced' && r.status !== 'review') : []
+  const toReview = queue ? queue.reports.filter((r) => r.status === 'review') : []
 
   return (
     <div className="rpt-backdrop" role="dialog" aria-modal="true" aria-label={text.title}>
@@ -155,14 +282,21 @@ export default function ReportDialog({ kind, onClose }) {
           </button>
         </header>
 
-        {sent ? (
-          <div className="rpt-body" data-testid="rpt-sent">
+        {reviewId ? (
+          <div className="rpt-body">
+            {sent?.id === reviewId && (
+              <p className="rpt-ok" role="status" data-testid="rpt-sent">
+                <CheckCircle2 size={16} /> Saved on this computer, with a copy of {sent.items} attached item
+                {sent.items === 1 ? '' : 's'} ({formatBytes(sent.bytes)}). Nothing has been sent: check below what would
+                be sent and where, then send it or keep it here.
+              </p>
+            )}
+            <ReportReview id={reviewId} onDone={reviewed} />
+          </div>
+        ) : sent ? (
+          <div className="rpt-body" data-testid="rpt-done">
             <p className="rpt-ok" role="status">
-              <CheckCircle2 size={16} /> {queue?.sync?.repo ? `Saved. It is sent to ${queue.sync.repo} on GitHub automatically; nothing more to do.` : 'Saved on this computer. No GitHub repository is set for reports (site.json reports.repo), so it stays here.'}
-            </p>
-            <p className="muted">
-              The report and a copy of {sent.items} attached item{sent.items === 1 ? '' : 's'} ({formatBytes(sent.bytes)}) are
-              kept on this computer until they are sent. Copying large folders can take a moment in the background.
+              <CheckCircle2 size={16} /> Done. Reports you kept stay on this computer; review them from the line below.
             </p>
           </div>
         ) : (
@@ -259,18 +393,28 @@ export default function ReportDialog({ kind, onClose }) {
               </button>
             </span>
           )}
+          {queue && toReview.length > 0 && !reviewId && (
+            <span className="rpt-queue" data-testid="rpt-to-review">
+              {toReview.length} report{toReview.length === 1 ? '' : 's'} saved here, not sent
+              <button type="button" className="btn" onClick={() => setReviewId(toReview[toReview.length - 1].id)}>
+                Review
+              </button>
+            </span>
+          )}
           <span className="rpt-spacer" />
-          {sent ? (
-            <button type="button" className="btn btn-primary" onClick={onClose}>
-              Close
-            </button>
+          {sent || reviewId ? (
+            !reviewId && (
+              <button type="button" className="btn btn-primary" onClick={onClose}>
+                Close
+              </button>
+            )
           ) : (
             <>
               <button type="button" className="btn" onClick={onClose}>
                 Cancel
               </button>
               <button type="button" className="btn btn-primary" onClick={send} disabled={!canSend}>
-                {busy === 'sending' && <Loader2 size={14} className="spin" />} Submit
+                {busy === 'sending' && <Loader2 size={14} className="spin" />} Save and review
               </button>
             </>
           )}

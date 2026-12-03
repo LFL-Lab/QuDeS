@@ -4,26 +4,41 @@ A report is what the user typed (name, related project, description) plus the fi
 It is first saved as a complete local folder, ``<reports dir>/<id>/`` with report.json, report.md and files/ (the
 copies), so nothing is ever lost.
 
-Once you name a GitHub repository for them (site.json, below), it is synced there automatically, as soon as the
-machine is online and the GitHub settings work. The attachments are zipped, split into parts under GitHub's 2 GB asset
-limit, and uploaded as assets of a ``user-reports`` release, and an Issue is opened that links to them. A report that
-cannot be synced (offline, no token, no access, no repository named) stays in the local queue with its last error. A
-background thread retries it, and so does "Sync now". Nothing leaves the computer until a repository is named.
+Credentials in the description and in the copied text files (logs, scripts, captures) are replaced by [REDACTED]
+(``services/redact.py``), and links inside attached folders are left out, so nothing from outside them is taken.
+
+Nothing is sent until the user has seen the report's preview (:func:`preview`): the Issue's title and text exactly as
+they will be sent, the repository and whether it is private, and every file of the upload. Sending approves exactly
+that (:func:`send`). If the repository, its privacy or the files change before the report goes out, it is not sent
+and waits for a new review.
+
+The attachments are zipped, split into parts under GitHub's 2 GB asset limit, and uploaded as assets of a
+``user-reports`` release, but only to a private repository: the Issues' one, or ``attachments_repo`` when site.json
+names a separate private one. Otherwise they stay on this computer and the Issue says so. An approved report that
+cannot be sent yet (offline, no access) stays in the local queue with its last error; a background thread retries it,
+and so does "Sync now". Nothing leaves the computer until a repository is named and the user sends the report.
 
 The settings are read like the other site settings (services/site_config.py)::
 
     repo       the repository site.json names: {"reports": {"repo": "owner/name"}}; none by default (DEFAULT_REPO)
-    token      $QUDES_REPORT_TOKEN, else user_data/settings/report_token (one line), else `gh auth token` when
-               GitHub's CLI is logged in, but only once a repository is named and unless site.json says
-               {"reports": {"use_gh": false}}
+    attachments_repo
+               optional, a private repository for the files when the Issues' repository is public:
+               {"reports": {"attachments_repo": "owner/private-name"}}
+    token      $QUDES_REPORT_TOKEN, else the token saved in the app's credential store, else `gh auth token`, but
+               only when site.json opts in with {"reports": {"use_gh": true}} and names a repository
 
-The token needs only Issues and Contents (read and write) access on that one repository.
+The token needs only Issues and Contents (read and write) access on that one repository. It is saved with
+``python -m backend.services.reports set-token`` (asks for it without echoing) and removed with ``forget-token``.
+The store is the assistant's (``assistant/secrets_store.py``): encrypted for the Windows user with DPAPI, an
+owner-only file elsewhere. A token left in the plain file ``user_data/settings/report_token`` (by an older version, or
+put there by hand) is moved into the store the next time the settings are read, and the file is deleted.
 
 On the developer side, on another machine, ``python -m backend.services.reports fetch <report-id> [dest]`` downloads
 the attachment parts of a report, joins them and unzips them.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import platform
@@ -41,8 +56,7 @@ from urllib import error as urlerror
 from urllib import parse as urlparse
 from urllib import request as urlrequest
 
-from backend.services import site_config
-from backend.services import app_paths
+from backend.services import app_paths, redact, site_config
 
 LARGE_BYTES = 1 << 30  # an item over this asks the user before it is included
 PART_BYTES = 1900 * 1024 * 1024  # GitHub release assets are limited to 2 GiB each
@@ -133,21 +147,51 @@ def _skip(name: str) -> bool:
     return name in SKIP_NAMES or Path(name).suffix in SKIP_SUFFIXES
 
 
+def _is_link(path: str | Path) -> bool:
+    """Whether `path` is a symbolic link or a Windows junction, which could point anywhere on the computer."""
+    return os.path.islink(path) or bool(getattr(os.path, 'isjunction', lambda _p: False)(path))
+
+
+def _walk_files(folder: Path):
+    """Yield ``(path, relative path)`` of the regular files a folder attachment takes.
+
+    Links and junctions are left out, files and folders alike, and so is anything whose real path is not inside the
+    folder, so an attachment never carries a file from elsewhere on the computer. Skipped names are left out too.
+    """
+    real_root = Path(os.path.realpath(folder))
+    for root, dirs, names in os.walk(folder, followlinks=False):
+        dirs[:] = [d for d in dirs if not _skip(d) and not _is_link(os.path.join(root, d))]
+        for file_name in names:
+            path = Path(root) / file_name
+            if _skip(file_name) or _is_link(path) or not path.is_file():
+                continue
+            if not Path(os.path.realpath(path)).is_relative_to(real_root):
+                continue
+            yield path, path.relative_to(folder)
+
+
+def _skipped_links(folder: Path) -> int:
+    """Count the links and junctions inside a folder that an attachment leaves out."""
+    count = 0
+    for root, dirs, names in os.walk(folder, followlinks=False):
+        for name in dirs + names:
+            if _is_link(os.path.join(root, name)):
+                count += 1
+        dirs[:] = [d for d in dirs if not _skip(d) and not _is_link(os.path.join(root, d))]
+    return count
+
+
 def _tree_size(path: Path) -> tuple[int, int]:
-    """Return ``(bytes, files)`` of a file or folder, leaving out skipped names."""
+    """Return ``(bytes, files)`` of a file or folder, as an attachment takes it (see :func:`_walk_files`)."""
     if path.is_file():
         return path.stat().st_size, 1
     size = files = 0
-    for root, dirs, names in os.walk(path):
-        dirs[:] = [d for d in dirs if not _skip(d)]
-        for file_name in names:
-            if _skip(file_name):
-                continue
-            try:
-                size += os.path.getsize(os.path.join(root, file_name))
-                files += 1
-            except OSError:
-                pass
+    for file_path, _rel in _walk_files(path):
+        try:
+            size += file_path.stat().st_size
+            files += 1
+        except OSError:
+            pass
     return size, files
 
 
@@ -160,21 +204,24 @@ def inspect_paths(paths: list[str]) -> list[dict]:
     entries = []
     for raw in paths:
         path = Path(raw)
-        if not path.exists():
-            entries.append({'path': raw, 'name': path.name, 'exists': False, 'is_dir': False, 'bytes': 0, 'files': 0,
-                            'large': False, 'big_children': []})
+        if not path.exists() or _is_link(path):
+            # A link itself is not attached: the user picks the file or folder it points to, knowingly.
+            entries.append({'path': raw, 'name': path.name, 'exists': path.exists(), 'is_dir': False, 'bytes': 0,
+                            'files': 0, 'large': False, 'big_children': [], 'link': _is_link(path),
+                            'skipped_links': 0})
             continue
         size, files = _tree_size(path)
         big = []
         if path.is_dir() and size > LARGE_BYTES:
             for child in sorted(path.iterdir()):
-                if _skip(child.name):
+                if _skip(child.name) or _is_link(child):
                     continue
                 child_size, _ = _tree_size(child)
                 if child_size > LARGE_BYTES:
                     big.append({'name': child.name, 'bytes': child_size})
         entries.append({'path': str(path), 'name': path.name, 'exists': True, 'is_dir': path.is_dir(), 'bytes': size,
-                        'files': files, 'large': size > LARGE_BYTES, 'big_children': big})
+                        'files': files, 'large': size > LARGE_BYTES, 'big_children': big, 'link': False,
+                        'skipped_links': _skipped_links(path) if path.is_dir() else 0})
     return entries
 
 
@@ -182,11 +229,17 @@ def _copy_item(src: Path, dest_root: Path, index: int) -> str:
     """Copy a file or folder into ``files/<index>_<name>`` and return that relative path."""
     rel = f'{index:02d}_{src.name}'
     dest = dest_root / rel
+    if _is_link(src):
+        raise ReportError(f'{src} is a link: attach the file or folder it points to instead.')
     if src.is_dir():
-        shutil.copytree(src, dest, ignore=lambda _d, names: [n for n in names if _skip(n)], dirs_exist_ok=True)
+        dest.mkdir(parents=True, exist_ok=True)
+        for path, inner in _walk_files(src):
+            target = dest / inner
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target, follow_symlinks=False)
     else:
         dest_root.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dest)
+        shutil.copy2(src, dest, follow_symlinks=False)
     return rel
 
 
@@ -261,6 +314,8 @@ def create(kind: str, name: str, project: str, description: str, items: list[dic
     info = inspect_paths(paths)
     chosen = []
     for it, meta in zip(items, info):
+        if meta.get('link'):
+            raise ReportError(f"{it['path']} is a link: attach the file or folder it points to instead.")
         if not meta['exists']:
             raise ReportError(f"Not found: {it['path']}")
         if meta['large'] and not it.get('include_large'):
@@ -270,10 +325,11 @@ def create(kind: str, name: str, project: str, description: str, items: list[dic
     rid = time.strftime('%Y%m%d-%H%M%S') + '-' + uuid.uuid4().hex[:6]
     d = _report_dir(rid)
     d.mkdir(parents=True)
+    description, hidden = redact.text(description, _known_secrets())
     rec = {
         'id': rid, 'kind': kind, 'name': name.strip(), 'project': project.strip(), 'description': description,
         'created': time.strftime('%Y-%m-%d %H:%M:%S'), 'app_version': app_version, 'os': platform.platform(),
-        'page': page, 'items': chosen, 'status': 'preparing',
+        'page': page, 'items': chosen, 'status': 'preparing', 'redactions': {'description': hidden} if hidden else {},
         'sync': {'assets': [], 'issue_number': None, 'issue_url': None, 'last_error': None, 'attempts': 0},
     }
     _write(rec)
@@ -298,24 +354,42 @@ def _start_prepare(rid: str) -> None:
 
 
 def _prepare_and_sync(rid: str) -> None:
-    """Copy a report's files, then sync. A failed copy keeps the report with the reason and is not sent half-made."""
+    """Copy a report's files. A failed copy keeps the report with the reason. Nothing is sent until the user reviews
+    and approves the report (:func:`send`)."""
     try:
-        copied = _prepare(rid)
+        _prepare(rid)
     finally:
         with _preparing_lock:
             _preparing.discard(rid)
-    if copied:
-        sync_pending()
+
+
+def _known_secrets() -> list[str]:
+    """The secret values redaction looks for, the reports' own token among them."""
+    try:
+        token = settings()[1]
+    except Exception:  # no settings: the other values still count
+        token = None
+    return redact.known_secrets([token])
 
 
 def _prepare(rid: str) -> bool:
-    """Copy a report's attachments into its folder and mark it pending. Return False when copying failed."""
+    """Copy a report's attachments into its folder, clean their text of credentials, and wait for review.
+
+    Returns False when copying failed.
+    """
     try:
         rec = _read(rid)
         files_dir = _report_dir(rid) / 'files'
         for i, it in enumerate(rec['items'], 1):
             it['copy'] = _copy_item(Path(it['path']), files_dir, i)
-        rec['status'] = 'pending'
+        known = _known_secrets()
+        hidden = rec.setdefault('redactions', {})
+        for path in sorted(files_dir.rglob('*')) if files_dir.exists() else []:
+            if path.is_file() and not _is_link(path):
+                count = redact.file(path, known)
+                if count:
+                    hidden[path.relative_to(files_dir).as_posix()] = count
+        rec['status'] = 'review'
         _write(rec)
         return True
     except Exception as exc:  # disk full, a file vanished and so on: keep the report and say why
@@ -459,6 +533,11 @@ class GitHub:
         """Check that the token can read the repository. Raises GitHubError."""
         self._call('GET', f'{self.api}/repos/{self.repo}')
 
+    def is_private(self) -> bool:
+        """Whether the repository is private (only its members can see its Issues and release files)."""
+        info = self._call('GET', f'{self.api}/repos/{self.repo}') or {}
+        return info.get('private') is True
+
     def find_release(self) -> dict | None:
         """Return the ``user-reports`` release, or None when it does not exist or the token cannot see it."""
         try:
@@ -520,7 +599,8 @@ class GitHub:
 def settings() -> tuple[str | None, str | None]:
     """Return ``(repo, token)`` for syncing. Either may be None.
 
-    The token comes from ``$QUDES_REPORT_TOKEN``, else the report_token file, else ``gh auth token``.
+    The token comes from ``$QUDES_REPORT_TOKEN``, else the credential store (:func:`saved_token`), else
+    ``gh auth token`` when site.json opts in (``use_gh``).
     """
     try:
         conf = site_config.load().get('reports') or {}
@@ -529,21 +609,52 @@ def settings() -> tuple[str | None, str | None]:
     repo = conf.get('repo') if isinstance(conf, dict) else None
     if not (repo and is_repo(repo)):
         repo = DEFAULT_REPO
-    token = os.environ.get('QUDES_REPORT_TOKEN')
-    if not token:
-        token_file = app_paths.settings_dir() / 'report_token'
-        if token_file.is_file():
-            token = token_file.read_text(encoding='utf-8').strip()
-    # GitHub's CLI login is used only for a repository the user named, and only unless they turned it off.
-    use_gh = True
-    if isinstance(conf, dict):
-        use_gh = conf.get('use_gh', True)
+    token = os.environ.get('QUDES_REPORT_TOKEN') or saved_token()
+    # GitHub's CLI login is broad (every repository of the account): used only when the user opts in, and only for
+    # a repository they named.
+    use_gh = isinstance(conf, dict) and conf.get('use_gh') is True
     if not token and repo and use_gh and shutil.which('gh'):
         try:
             token = _gh_token()
         except (OSError, subprocess.SubprocessError):
             token = None
     return (str(repo) if repo else None), (token or None)
+
+
+TOKEN_KEY = 'reports:github_token'
+
+
+def _token_file() -> Path:
+    """The plain-text token file of older versions, taken into the credential store when found."""
+    return app_paths.settings_dir() / 'report_token'
+
+
+def saved_token() -> str | None:
+    """Return the reports' token from the credential store, first moving a plain report_token file into it.
+
+    When the store cannot be written (DPAPI refused, say), the file is left where it is and still used.
+    """
+    from backend.services.assistant import secrets_store
+    path = _token_file()
+    if path.is_file():
+        try:
+            value = path.read_text(encoding='utf-8').strip()
+        except OSError:
+            value = ''
+        try:
+            if value:
+                secrets_store.put(TOKEN_KEY, value)
+            path.unlink()
+        except OSError:
+            return value or secrets_store.get(TOKEN_KEY)
+    return secrets_store.get(TOKEN_KEY)
+
+
+def save_token(value: str | None) -> None:
+    """Store the reports' token encrypted (or remove it with None or ''), and delete any plain report_token file."""
+    from backend.services.assistant import secrets_store
+    secrets_store.put(TOKEN_KEY, (value or '').strip() or None)
+    _token_file().unlink(missing_ok=True)
 
 
 # GitHub CLI's token and when it was asked for. settings() runs on polled requests (the Reports dialog, updates), so
@@ -572,13 +683,27 @@ def github() -> GitHub | None:
     return None
 
 
+def attachments_repo(issues_repo: str | None) -> str | None:
+    """The repository attachments go to: site.json's ``reports.attachments_repo``, else the Issues' repository.
+
+    Files are uploaded only when that repository is private (see :func:`plan`).
+    """
+    try:
+        conf = site_config.load().get('reports') or {}
+    except ValueError:
+        conf = {}
+    other = conf.get('attachments_repo') if isinstance(conf, dict) else None
+    return str(other) if other and is_repo(other) else issues_repo
+
+
 def sync_status() -> dict:
     """Return ``{'configured', 'repo', 'reason'}``, where `reason` says what is missing for syncing."""
     repo, token = settings()
     if not repo:
         reason = 'No repository set: reports stay on this computer until site.json (config/site.json, or user_data/settings/site.json in an installed copy) names one ({"reports": {"repo": "owner/name"}}).'
     elif not token:
-        reason = 'No GitHub token: put one in user_data/settings/report_token (Issues + Contents access to the repository only).'
+        reason = ('No GitHub token: save one with `python -m backend.services.reports set-token` (Issues + Contents '
+                  'access to the repository only).')
     else:
         reason = None
     return {'configured': reason is None, 'repo': repo, 'reason': reason}
@@ -589,8 +714,171 @@ def sync_status() -> dict:
 _sync_lock = threading.Lock()
 
 
+def _staged_files(rec: dict) -> list[tuple[str, int, int]]:
+    """The files of a report's upload: ``(name in the zip, bytes, modified ns)``, report.md first.
+
+    report.json stays on this computer: it holds the original local paths and the sync's bookkeeping.
+    """
+    base = _report_dir(rec['id'])
+    out = []
+    files_dir = base / 'files'
+    paths = [(base / 'report.md', 'report.md')]
+    if files_dir.exists():
+        paths += [(f, 'files/' + f.relative_to(files_dir).as_posix()) for f in sorted(files_dir.rglob('*'))
+                  if f.is_file() and not _is_link(f)]
+    for path, name in paths:
+        info = path.stat()
+        out.append((name, info.st_size, info.st_mtime_ns))
+    return out
+
+
+def _issue_body(rec: dict, attach_repo: str | None, upload: bool, files: list, truncated: bool) -> str:
+    """The Issue's text exactly as it is sent: the report, and where its attachments are (or that they stay here)."""
+    body = _markdown(rec, truncated)
+    attached = [f for f in files if f[0] != 'report.md']
+    if not (attached or truncated):
+        return body
+    size = _human(sum(f[1] for f in files))
+    if upload:
+        body += (f"\n\n## Attachments\n\n{len(attached)} file(s), {size}, zipped as `{rec['id']}-attachments.zip` "
+                 f"in the release `{RELEASE_TAG}` of the private repository {attach_repo}. Fetch them with "
+                 f"`python -m backend.services.reports fetch {rec['id']}`. A zip over 1.9 GB is split in parts "
+                 f"`.001`, `.002` and so on; fetch joins them, or join them by hand with "
+                 f"`cat {rec['id']}-attachments.zip.* > attachments.zip`.")
+    else:
+        if truncated:
+            body = body.replace('*(the description continues in the attached report.md)*',
+                                '*(the description continues in report.md on the reporter\'s computer)*')
+        body += (f"\n\n## Attachments\n\n{len(attached)} file(s) and the full report ({size}) were not uploaded, "
+                 f"because {attach_repo} is not private. They stay on the reporter's computer (report `{rec['id']}`).")
+    return body
+
+
+def plan(rec: dict) -> dict:
+    """What sending a report would do, as the preview shows it and the approval binds.
+
+    Asks GitHub whether the repositories are private. Attachments (and the full report.md of a description too long
+    for an Issue) are uploaded only to a private repository; otherwise they stay on this computer and the Issue says
+    so.
+
+    Returns
+    -------
+    dict
+        ``{'issues_repo', 'issues_private', 'attachments_repo', 'upload', 'title', 'body', 'files', 'bytes',
+        'redactions', 'fingerprint'}``, where `files` lists ``[name, bytes]`` of the upload.
+
+    Raises
+    ------
+    GitHubError
+        When GitHub cannot be asked (offline, no access).
+    ReportError
+        When no repository or token is set.
+    """
+    status = sync_status()
+    gh = github() if status['configured'] else None
+    if gh is None:
+        raise ReportError(status['reason'] or 'Reports are not set up to be sent.')
+    attach_repo = attachments_repo(gh.repo)
+    attach_gh = gh if attach_repo == gh.repo else GitHub(attach_repo, gh.token)
+    truncated = len(rec['description']) > BODY_LIMIT
+    files = _staged_files(rec)
+    has_upload = len(files) > 1 or truncated
+    issues_private = gh.is_private()
+    upload = has_upload and (issues_private if attach_gh is gh else attach_gh.is_private())
+    body = _issue_body(rec, attach_repo, upload, files, truncated)
+    title = _title(rec)
+    sent_files = files if upload else []
+    digest = hashlib.sha256(json.dumps({
+        'issues_repo': gh.repo, 'attachments_repo': attach_repo, 'upload': upload, 'title': title, 'body': body,
+        'files': sent_files}, sort_keys=True).encode('utf-8')).hexdigest()
+    return {'issues_repo': gh.repo, 'issues_private': issues_private, 'attachments_repo': attach_repo,
+            'upload': upload, 'title': title, 'body': body, 'files': [[f[0], f[1]] for f in sent_files],
+            'bytes': sum(f[1] for f in sent_files), 'redactions': rec.get('redactions') or {}, 'fingerprint': digest,
+            '_clients': (gh, attach_gh)}
+
+
+def preview(report_id: str, max_files: int = 2000) -> dict:
+    """The review of a report before it is sent: :func:`plan`, or why it cannot be sent yet.
+
+    Returns
+    -------
+    dict
+        The plan with ``'ready': True`` (its file list cut at `max_files`, ``'more_files'`` counting the rest), or
+        ``{'ready': False, 'reason', 'status'}``.
+    """
+    rec = _read(report_id)
+    if rec['status'] == 'preparing':
+        return {'ready': False, 'status': rec['status'], 'reason': 'The files are still being copied.'}
+    if rec['status'] in ('synced', 'failed'):
+        return {'ready': False, 'status': rec['status'],
+                'reason': rec['sync'].get('last_error') or f"This report is {rec['status']}."}
+    try:
+        result = plan(rec)
+    except (ReportError, GitHubError) as exc:
+        return {'ready': False, 'status': rec['status'], 'reason': str(exc)}
+    result.pop('_clients')
+    files = result['files']
+    result.update(ready=True, status=rec['status'], files=files[:max_files], more_files=max(0, len(files) - max_files))
+    return result
+
+
+class ReportChanged(ReportError):
+    """The report or where it goes changed after the user saw it. The message is shown to the user."""
+
+
+def send(report_id: str, fingerprint: str) -> dict:
+    """Approve the report as previewed and send it in the background.
+
+    Raises
+    ------
+    ReportError
+        When it cannot be sent now (not set up, offline, still copying).
+    ReportChanged
+        When the preview the user approved (`fingerprint`) is no longer what would be sent.
+    """
+    rec = _read(report_id)
+    if rec['status'] not in ('review', 'pending'):
+        raise ReportError(f"This report is {rec['status']}; there is nothing to send.")
+    try:
+        p = plan(rec)
+    except GitHubError as exc:
+        raise ReportError(str(exc)) from exc
+    if p['fingerprint'] != fingerprint:
+        raise ReportChanged('The report or where it goes changed since the preview: look at it again before sending.')
+    rec['approval'] = {'fingerprint': fingerprint, 'at': time.strftime('%Y-%m-%d %H:%M:%S'),
+                       'issues_repo': p['issues_repo'], 'attachments_repo': p['attachments_repo'],
+                       'upload': p['upload']}
+    rec['status'] = 'pending'
+    rec['sync']['last_error'] = None
+    _write(rec)
+    threading.Thread(target=sync_pending, daemon=True, name=f'report-send-{report_id}').start()
+    return summary(rec)
+
+
+def delete(report_id: str) -> None:
+    """Remove a report's local folder (its copies too). An Issue already opened on GitHub stays there.
+
+    Raises
+    ------
+    ReportError
+        While its files are being copied or it is being sent.
+    """
+    folder = _report_dir(report_id)
+    if not folder.is_dir():
+        raise ReportError('No such report.')
+    with _preparing_lock:
+        if report_id in _preparing:
+            raise ReportError('Its files are still being copied; try again in a moment.')
+    if not _sync_lock.acquire(blocking=False):
+        raise ReportError('Reports are being sent right now; try again in a moment.')
+    try:
+        shutil.rmtree(folder)
+    finally:
+        _sync_lock.release()
+
+
 def _build_parts(rec: dict, out_dir: Path) -> list[Path]:
-    """Zip report.md, report.json and files/, splitting the zip into parts of at most ``PART_BYTES``.
+    """Zip report.md and files/, splitting the zip into parts of at most ``PART_BYTES``.
 
     Returns
     -------
@@ -601,12 +889,11 @@ def _build_parts(rec: dict, out_dir: Path) -> list[Path]:
     base = _report_dir(rec['id'])
     zpath = out_dir / f"{rec['id']}-attachments.zip"
     with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED, compresslevel=1) as z:
-        for name in ('report.md', 'report.json'):
-            z.write(base / name, name)
+        z.write(base / 'report.md', 'report.md')
         files_dir = base / 'files'
         attached = sorted(files_dir.rglob('*')) if files_dir.exists() else []
         for f in attached:
-            if f.is_file():
+            if f.is_file() and not _is_link(f):
                 z.write(f, 'files/' + f.relative_to(files_dir).as_posix())
     if zpath.stat().st_size <= PART_BYTES:
         return [zpath]
@@ -632,10 +919,17 @@ def _build_parts(rec: dict, out_dir: Path) -> list[Path]:
     return parts
 
 
-def sync_one(rec: dict, gh: GitHub) -> dict:
-    """Upload a report's attachments that are not there yet, then open its Issue.
+def sync_one(rec: dict, gh: GitHub | None = None) -> dict:
+    """Send an approved report: upload its attachments that are not there yet, then open its Issue.
 
-    Progress is saved after each step, so an interrupted sync resumes.
+    What is sent is worked out again (:func:`plan`) and must match what the user approved. When the destination, its
+    privacy or the files changed since (a site.json edit, a repository made public, a staged file changed), nothing is
+    sent and the report goes back to review. Progress is saved after each step, so an interrupted sync resumes.
+
+    Parameters
+    ----------
+    gh : GitHub, optional
+        Not used; the clients come from :func:`plan`. Kept for callers that pass one.
 
     Raises
     ------
@@ -643,34 +937,32 @@ def sync_one(rec: dict, gh: GitHub) -> dict:
         When a request fails.
     """
     s = rec['sync']
-    base = _report_dir(rec['id'])
-    gh.check()
-    truncated = len(rec['description']) > BODY_LIMIT
-    names: list[str] = []
-    if rec['items'] or truncated:
-        if not s.get('issue_number'):
-            release = gh.ensure_release()
+    if not s.get('issue_number'):
+        try:
+            p = plan(rec)
+        except ReportError as exc:  # no longer set up: as if offline, the report waits
+            raise GitHubError('auth', str(exc)) from exc
+        if p['fingerprint'] != (rec.get('approval') or {}).get('fingerprint'):
+            rec['status'] = 'review'
+            s['last_error'] = ('The report or where it goes changed since you approved it (repository, its privacy or '
+                               'the files): review it and send it again.')
+            rec.pop('approval', None)
+            _write(rec)
+            return rec
+        issues_gh, attach_gh = p['_clients']
+        base = _report_dir(rec['id'])
+        if p['upload']:
+            release = attach_gh.ensure_release()
             parts = _build_parts(rec, base / '_upload')
             try:
-                for p in parts:
-                    names.append(p.name)
-                    if p.name not in s['assets']:
-                        gh.upload(release, p.name, p)
-                        s['assets'].append(p.name)
+                for part in parts:
+                    if part.name not in s['assets']:
+                        attach_gh.upload(release, part.name, part)
+                        s['assets'].append(part.name)
                         _write(rec)
             finally:
                 shutil.rmtree(base / '_upload', ignore_errors=True)
-    if not s.get('issue_number'):
-        body = _markdown(rec, truncated)
-        if names:
-            links = [f'https://github.com/{gh.repo}/releases/download/{RELEASE_TAG}/{n}' for n in names]
-            body += '\n\n## Attachments\n\n' + '\n'.join(f'- {link}' for link in links)
-            if len(names) > 1:
-                body += (f"\n\nThe zip is split in {len(names)} parts: join them (`cat {names[0][:-4]}.* > attachments.zip`) "
-                         f"or run `python -m backend.services.reports fetch {rec['id']}`.")
-            else:
-                body += f"\n\nOr: `python -m backend.services.reports fetch {rec['id']}`."
-        issue = gh.create_issue(_title(rec), body, ['user-report', KINDS[rec['kind']][1]])
+        issue = issues_gh.create_issue(p['title'], p['body'], ['user-report', KINDS[rec['kind']][1]])
         s['issue_number'] = issue['number']
         s['issue_url'] = issue['html_url']
         _write(rec)
@@ -714,7 +1006,11 @@ def _sync_pending_locked(status: dict) -> dict:
             rec = _load(folder / 'report.json')
         except (OSError, ValueError):
             continue
-        if rec.get('status') == 'pending':
+        if rec.get('status') == 'pending' and not rec.get('approval') and not rec['sync'].get('issue_number'):
+            # Queued before reports needed the user's approval: it waits for a review now, like a new one.
+            rec['status'] = 'review'
+            _write(rec)
+        elif rec.get('status') == 'pending':
             recs.append(rec)
         elif rec.get('status') == 'preparing' and rec.get('id'):
             _start_prepare(rec['id'])  # a no-op while its copy is running
@@ -728,8 +1024,8 @@ def _sync_pending_locked(status: dict) -> dict:
     for rec in recs if gh else []:
         rec['sync']['attempts'] += 1
         try:
-            sync_one(rec, gh)
-            synced += 1
+            if sync_one(rec, gh)['status'] == 'synced':
+                synced += 1
         except GitHubError as exc:
             rec['sync']['last_error'] = str(exc)
             _write(rec)
@@ -792,6 +1088,8 @@ def fetch(report_id: str, dest: str | Path | None = None) -> Path:
         When syncing is not configured or the report has no attachments.
     """
     gh = github()
+    if gh is not None and attachments_repo(gh.repo) != gh.repo:  # the files are in their own repository
+        gh = GitHub(attachments_repo(gh.repo), gh.token)
     if gh is None:
         raise ReportError(sync_status()['reason'])
     out = Path(dest or f'report-{report_id}')
@@ -817,9 +1115,29 @@ def fetch(report_id: str, dest: str | Path | None = None) -> Path:
     return out
 
 
+def _main(argv: list[str]) -> int:
+    """The command line: fetch a report's files, or save or remove the reports' GitHub token."""
+    if len(argv) >= 2 and argv[0] == 'fetch':
+        print(fetch(argv[1], argv[2] if len(argv) > 2 else None))
+        return 0
+    if argv == ['set-token']:
+        import getpass
+        value = getpass.getpass('GitHub token for reports (not shown): ').strip()
+        if not value:
+            print('Nothing entered; the saved token is unchanged.')
+            return 1
+        save_token(value)
+        print('Saved in the credential store.')
+        return 0
+    if argv == ['forget-token']:
+        save_token(None)
+        print('The saved token is removed.')
+        return 0
+    print('usage: python -m backend.services.reports fetch <report-id> [dest]\n'
+          '       python -m backend.services.reports set-token\n'
+          '       python -m backend.services.reports forget-token')
+    return 2
+
+
 if __name__ == '__main__':
-    if len(sys.argv) >= 3 and sys.argv[1] == 'fetch':
-        print(fetch(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None))
-    else:
-        print('usage: python -m backend.services.reports fetch <report-id> [dest]')
-        sys.exit(2)
+    sys.exit(_main(sys.argv[1:]))

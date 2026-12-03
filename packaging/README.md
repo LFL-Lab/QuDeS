@@ -136,11 +136,14 @@ as the system user `qudes-drc`, or a LaunchDaemon as `_qudesdrc`). The Design ta
 - The icon is drawn by `launcher/make_icons.py`.
 
 **Bug reports and feature requests.** The sidebar's Report Bug / Request Feature buttons save a report
-(name, related project, description and the files or folders the user attached) under `user_data/settings/reports`, then
-send it to GitHub by themselves whenever the machine is online and set up: the attachments become assets of a
-`user-reports` release and an Issue links to them. Reports that cannot be sent stay in that folder and are retried
-every few minutes. Per machine, set `{"reports": {"repo": "owner/name"}}` in `config/site.json` (or
-`user_data/settings/site.json`) and put a fine-grained GitHub token (Issues + Contents read/write on that one
-repository) in `user_data/settings/report_token`
-(or `QUDES_REPORT_TOKEN`; a logged-in `gh` also works). To pull a report's files on another machine:
+(name, related project, description and the files or folders the user attached) under `user_data/settings/reports`,
+with credentials redacted, and wait there until the user reviews the exact Issue and file list and sends it. The
+attachments are uploaded only to a private repository (the Issues' one, or `reports.attachments_repo`) as assets of a
+`user-reports` release, and the Issue says where they are. An approved report that cannot be sent yet stays in that
+folder and is retried every few minutes. Per machine, set `{"reports": {"repo": "owner/name"}}` in `config/site.json`
+(or `user_data/settings/site.json`) and save a fine-grained GitHub token (Issues + Contents read/write on that one
+repository) with `python -m backend.services.reports set-token`. It is kept in the app's credential store (DPAPI on
+Windows). `QUDES_REPORT_TOKEN` overrides it; a logged-in `gh` is used only with `"use_gh": true`. A token in the old
+plain `user_data/settings/report_token` file is moved into the store and the file deleted. To pull a report's files on
+another machine:
 `python -m backend.services.reports fetch <report-id>`.

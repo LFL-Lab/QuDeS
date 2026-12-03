@@ -59,7 +59,7 @@ def user_data_dir() -> Path:
 
 
 def settings_dir() -> Path:
-    """The settings folder: site.json, report_token, reports/."""
+    """The settings folder: site.json, reports/."""
     return user_data_dir() / 'settings'
 
 

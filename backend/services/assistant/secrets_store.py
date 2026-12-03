@@ -1,7 +1,8 @@
-"""API keys and tokens the user gives the Assistant panel for an agent's account (``agents.py``).
+"""The app's saved credentials: API keys and tokens the user gives the Assistant panel for an agent's account
+(``agents.py``), and the GitHub token for bug reports (``reports.py``, key ``reports:github_token``).
 
-They are kept in the app's own folder (``user_data/agents/secrets.json``) and never sent anywhere but to the one agent
-process that uses them, as the environment variable that agent reads.
+They are kept in the app's own folder (``user_data/agents/secrets.json``). An agent's values are sent only to the one
+agent process that uses them, as the environment variable that agent reads; the reports' token only to GitHub.
 
 On Windows each value is encrypted with DPAPI (``CryptProtectData``) for the signed-in Windows user, so the file is of
 no use on another account or computer. Elsewhere the file is written readable by its owner only (0600). The panel is
@@ -114,6 +115,12 @@ def get(key: str) -> str | None:
         return _open(stored)
     except (OSError, ValueError):  # another Windows user's value, or a damaged file: as if not set
         return None
+
+
+def keys() -> list[str]:
+    """Return the keys that have a value stored."""
+    with _lock:
+        return sorted(_read())
 
 
 def put(key: str, value: str | None) -> None:

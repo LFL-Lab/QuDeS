@@ -242,11 +242,23 @@ and fill it in; its `_comment` field explains every key.
 ## Bug reports and feature requests
 
 **Report Bug** and **Request Feature** in the sidebar ask for a description and any files needed to reproduce the
-problem. Every report is first saved on your computer (`user_data/settings/reports`). Nothing is sent anywhere until
-you name a GitHub repository for reports with `{"reports": {"repo": "owner/name"}}` in `config/site.json`. From then
-on a report is filed there as an Issue whenever the computer is online, with its files attached to a `user-reports`
-release. Each computer needs a GitHub login for that repository: a fine-grained token (Issues and Contents, read and
-write) in `user_data/settings/report_token` or `QUDES_REPORT_TOKEN`, or the `gh` CLI.
+problem. Every report is first saved on your computer (`user_data/settings/reports`), with credentials found in the
+text and in copied text files replaced by `[REDACTED]`. Nothing is sent until you name a GitHub repository for reports
+with `{"reports": {"repo": "owner/name"}}` in `config/site.json` and press **Send to GitHub** in the report's review,
+which shows the exact Issue text, the repository and every file that would be uploaded. Files are uploaded only to a
+private repository, as assets of its `user-reports` release: the Issues' repository, or a separate private one named
+by `"attachments_repo"`. For a public Issues repository without one, the Issue carries the text alone and the files
+stay on your computer.
+
+Each computer needs a fine-grained GitHub token for that repository (Issues and Contents, read and write). Save it in
+the app's credential store, which is encrypted for your Windows user (an owner-only file on Linux and macOS):
+
+```bash
+uv run python -m backend.services.reports set-token
+```
+
+`forget-token` removes it, and `QUDES_REPORT_TOKEN` overrides it. A logged-in `gh` CLI is used only when site.json opts
+in with `"use_gh": true`, because its login reaches every repository of the account.
 
 To download a report's files on another computer:
 
