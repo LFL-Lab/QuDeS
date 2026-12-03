@@ -102,6 +102,10 @@ jobs:
       - run: npm test
       # The same build that the Pages workflow publishes, so a broken import fails here first
       - run: npm run build:demo
+      # The production build of the app, and what both builds make the browser load (job summary; never fails)
+      - run: npm run build
+      - run: node scripts/bundle-report.mjs dist
+      - run: node scripts/bundle-report.mjs dist-demo
 
   docs:
     runs-on: ubuntu-latest
