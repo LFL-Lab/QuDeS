@@ -202,6 +202,11 @@ export default function CommandPalette() {
     }
   }, [open, show, close])
 
+  // The tutorials are listed once their catalog has loaded; opening the palette loads it.
+  useEffect(() => {
+    if (open && tutorials && !tutorials.registry) tutorials.loadRegistry?.().catch(() => {})
+  }, [open, tutorials])
+
   const all = useMemo(
     () => [...pageCommands(), ...moduleCommands(), ...actionCommands({ tutorials, assistant }), ...tutorialCommands(tutorials)],
     [tutorials, assistant],

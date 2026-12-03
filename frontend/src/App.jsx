@@ -12,7 +12,6 @@ import StatusBar from './components/StatusBar.jsx'
 import Toaster from './components/Toaster.jsx'
 import TutorialsPanel from './tutorials/panel/TutorialsPanel.jsx'
 import { TutorialsProvider } from './tutorials/TutorialsContext.jsx'
-import { registry } from './tutorials/index.js'
 import DemoFrame from './demo/DemoBanner.jsx'
 import './App.css'
 
@@ -29,6 +28,9 @@ const TutorialsPage = lazy(() => import('./tutorials/panel/TutorialsPage.jsx'))
 const Hpc = lazy(() => import('./pages/Hpc.jsx'))
 const KnowledgePage = lazy(() => import('./knowledge/KnowledgePage.jsx'))
 
+// The tutorial catalog loads the first time it is needed (see TutorialsContext.jsx).
+const loadTutorials = () => import('./tutorials/index.js').then((catalog) => catalog.registry)
+
 // What a page shows while its code loads.
 function loadingFallback() {
   return <p className="muted">Loading…</p>
@@ -40,7 +42,7 @@ function loadingFallback() {
  */
 function Shell() {
   return (
-    <TutorialsProvider registry={registry}>
+    <TutorialsProvider load={loadTutorials}>
       <AssistantProvider>
         <div className="app-shell">
           <a className="skip-link" href="#main-content">

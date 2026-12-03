@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, Circle, Clock, ExternalLink, Minimize2, Play, Search, Sparkles, X } from 'lucide-react'
 import { onRoute } from '../engine/route.js'
@@ -115,7 +115,20 @@ function Detail({ tutorial, onBack, onSelect }) {
  * @param {function(): void} props.onBack Returns from a tutorial to the list.
  */
 export default function TutorialBrowser({ selectedId, onSelect, onBack }) {
-  const { registry, completed } = useTutorials()
+  const { registry, loadRegistry } = useTutorials()
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (!registry) loadRegistry().catch(() => setFailed(true))
+  }, [registry, loadRegistry])
+  if (!registry) {
+    return <p className="muted">{failed ? 'The tutorials could not be loaded. Reload the page to try again.' : 'Loading the tutorials…'}</p>
+  }
+  return <Browser registry={registry} selectedId={selectedId} onSelect={onSelect} onBack={onBack} />
+}
+
+// The browser once the catalog has loaded.
+function Browser({ registry, selectedId, onSelect, onBack }) {
+  const { completed } = useTutorials()
   const [query, setQuery] = useState('')
   const [level, setLevel] = useState(null)
   const [open, setOpen] = useState(() => new Set([registry.sections[0]?.id]))
