@@ -1950,71 +1950,156 @@ def rerun(job_id: str, opts: dict | None = None) -> dict:
     return job
 
 
-def _queue_wait(slurm_id: str) -> int | None:
+def _queue_wait(submit: str, start: str) -> int | None:
     """Seconds between Slurm's Submit and Start times of a job (both in the cluster's clock, so their difference
     does not depend on its time zone); None when it never started or the accounting does not say."""
     try:
-        rc, out, _ = session.run(f'sacct -n -X -P -j {shlex.quote(slurm_id)} -o Submit,Start', timeout=30)
-        line = out.strip().splitlines()[0] if rc == 0 and out.strip() else ''
-        submit, start = (line.split('|') + ['', ''])[:2]
         fmt = '%Y-%m-%dT%H:%M:%S'
         return max(0, int(time.mktime(time.strptime(start, fmt)) - time.mktime(time.strptime(submit, fmt))))
-    except Exception:
+    except (ValueError, OverflowError):
         return None
 
 
+_refresh_lock = threading.Lock()
+_refresh_started = float('-inf')  # time.monotonic() when the last refresh began asking the cluster
+
+
 def refresh() -> list[dict]:
-    """Update Slurm states (squeue for live jobs, sacct once they leave the
-    queue); start auto-fetches of jobs that completed. Each job on its own host, while that host is logged in."""
-    for job in list_jobs():
-        sid = job.get('slurm_id')
-        if not sid or job['state'] in FINAL_STATES or not job.get('host'):
-            continue
-        with using(job['host']) as s:
-            if s.transport is not None and not wrong_port(job, s):
-                _refresh_job(job, sid)
+    """Update Slurm states and start the automatic downloads of jobs that completed.
+
+    Each host that is logged in gets one squeue for all its live jobs and, when some have left the queue, one sacct
+    for those. Refreshes are coalesced: one runs at a time, and a caller that waited while another began after it
+    asked takes that one's states instead of asking the cluster again. So all the requests (the poller, the page's
+    Refresh, the assistant) that arrive while one refresh runs are answered by a single next one, and a refresh always
+    reflects the cluster after it was asked."""
+    global _refresh_started
+    asked = time.monotonic()
+    with _refresh_lock:
+        if _refresh_started > asked:
+            return list_jobs()
+        _refresh_started = time.monotonic()
+        by_host: dict[str, list[dict]] = {}
+        for job in list_jobs():
+            if job.get('slurm_id') and job['state'] not in FINAL_STATES and job.get('host'):
+                by_host.setdefault(host_key(job['host']), []).append(job)
+        for host, jobs in by_host.items():
+            with using(host) as s:
+                if s.transport is None:
+                    continue
+                jobs = [j for j in jobs if not wrong_port(j, s)]
+                if jobs:
+                    _refresh_jobs(jobs)
     return list_jobs()
 
 
-def _refresh_job(job: dict, sid: str) -> None:
+def _in_order(ids) -> list[str]:
+    return sorted(ids, key=lambda i: (len(i), i))
+
+
+def _job_ids(ids) -> str:
+    return ','.join(shlex.quote(i) for i in _in_order(ids))
+
+
+def _squeue_rows(ids: list[str]) -> dict[str, tuple[str, str]] | None:
+    """{Slurm id: (state, time used)} of the jobs squeue still lists; None when squeue failed.
+
+    Slurm answers "Invalid job id" when a job it is asked about by itself has left the queue; asked about several, it
+    lists the ones it knows. Should it refuse a list like that, each job is asked about on its own."""
+    rc, out, err = session.run(f'squeue -h -j {_job_ids(ids)} -o "%i|%T|%M"', timeout=30)
+    if rc != 0:
+        if 'invalid job id' not in f'{out}{err}'.lower():
+            return None
+        if len(ids) == 1:
+            return {}
+        rows = {}
+        for i in _in_order(ids):
+            one = _squeue_rows([i])
+            if one is None:
+                return None
+            rows.update(one)
+        return rows
+    rows = {}
+    for line in out.splitlines():
+        sid, state, used = ([part.strip() for part in line.split('|')] + ['', ''])[:3]
+        if sid:
+            rows.setdefault(sid, (state, used))
+    return rows
+
+
+def _refresh_jobs(jobs: list[dict]) -> None:
+    """Refresh the live jobs of one host, whose login `session` is."""
+    by_sid: dict[str, list[dict]] = {}
+    for job in jobs:
+        by_sid.setdefault(str(job['slurm_id']), []).append(job)
     try:
-        rc, out, err = session.run(f'squeue -h -j {shlex.quote(sid)} -o "%T|%M"', timeout=30)
-        if rc != 0 and 'invalid job id' not in f'{out}{err}'.lower():  # that error is how Slurm says the job left the queue
+        rows = _squeue_rows(list(by_sid))
+    except Exception as exc:
+        for job in jobs:
+            _update(job['id'], message=f'Status check failed: {exc}')
+        return
+    if rows is None:
+        for job in jobs:
             _update(job['id'], message='Status check failed: squeue returned an error')
-            return
-        line = out.strip().splitlines()[0] if rc == 0 and out.strip() else ''
-        # squeue still lists a job for a few minutes after it ended (MinJobAge), as COMPLETED / FAILED ...: a final state
-        # goes on to the sacct branch below, which records when it finished and starts the automatic download
-        if line and (line.split('|') + [''])[0].strip() in FINAL_STATES:
-            line = ''
-        if line:
-            state, elapsed = (line.split('|') + [''])[:2]
+        return
+    gone = []
+    for sid, sid_jobs in by_sid.items():
+        state, used = rows.get(sid, ('', ''))
+        # squeue still lists a job for a few minutes after it ended (MinJobAge), as COMPLETED / FAILED ...: a final
+        # state goes to sacct below, which records when it finished and starts the automatic download
+        if not state or state in FINAL_STATES:
+            gone.append(sid)
+            continue
+        for job in sid_jobs:
             started = {}
             if state != 'PENDING' and job.get('wait_s') is None:  # first seen started: how long it waited in the queue
-                used, queued = slurm_duration(elapsed), job.get('queued_at') or job.get('submitted_at')
-                if used is not None and queued:
-                    started['wait_s'] = max(0, int(time.time() - used - queued))
-            _update(job['id'], state=state, elapsed=elapsed, **started)
-            return
-        rc, out, _ = session.run(f'sacct -n -X -P -j {shlex.quote(sid)} -o State,Elapsed', timeout=30)
-        line = out.strip().splitlines()[0] if rc == 0 and out.strip() else ''
-        if not line:
-            _update(job['id'], message='Final state unknown: sacct gave no answer. Check the job on the cluster.')
-            return
-        state, elapsed = (line.split('|') + [''])[:2]
-        state = state.split()[0].rstrip('+') if state.strip() else ''
-        if state not in FINAL_STATES:
-            _update(job['id'], message=f'Final state unknown: sacct reports {state or "nothing"}. Check the job on the cluster.')
-            return
-        job = _update(job['id'], state=state, elapsed=elapsed, finished_at=time.time())
-        if job.get('wait_s') is None:  # never seen running (it started and ended between two looks): Slurm knows
-            wait = _queue_wait(sid)
-            if wait is not None:
-                job = _update(job['id'], wait_s=wait)
-        if state == 'COMPLETED' and job.get('auto_fetch') and not job.get('fetch'):
-            fetch(job['id'])
+                spent, queued = slurm_duration(used), job.get('queued_at') or job.get('submitted_at')
+                if spent is not None and queued:
+                    started['wait_s'] = max(0, int(time.time() - spent - queued))
+            _update(job['id'], state=state, elapsed=used, **started)
+    if gone:
+        _settle(gone, by_sid)
+
+
+def _settle(gone: list[str], by_sid: dict[str, list[dict]]) -> None:
+    """The final state of the jobs that left the queue, from one sacct: when they finished, how long they waited, and
+    the automatic download of those that completed."""
+    try:
+        rc, out, _ = session.run(f'sacct -n -X -P -j {_job_ids(gone)} -o JobID,State,Elapsed,Submit,Start',
+                                 timeout=30)
     except Exception as exc:
-        _update(job['id'], message=f'Status check failed: {exc}')
+        for sid in gone:
+            for job in by_sid[sid]:
+                _update(job['id'], message=f'Status check failed: {exc}')
+        return
+    rows = {}
+    for line in (out.splitlines() if rc == 0 else []):
+        sid, *rest = [part.strip() for part in line.split('|')]
+        if sid:
+            rows.setdefault(sid, (rest + ['', '', '', ''])[:4])
+    for sid in gone:
+        for job in by_sid[sid]:
+            try:
+                _settle_job(job, rows.get(sid))
+            except Exception as exc:
+                _update(job['id'], message=f'Status check failed: {exc}')
+
+
+def _settle_job(job: dict, row: list[str] | None) -> None:
+    if not row:
+        _update(job['id'], message='Final state unknown: sacct gave no answer. Check the job on the cluster.')
+        return
+    state, elapsed, submit, start = row
+    state = state.split()[0].rstrip('+') if state else ''
+    if state not in FINAL_STATES:
+        _update(job['id'], message=f'Final state unknown: sacct reports {state or "nothing"}. Check the job on the cluster.')
+        return
+    job = _update(job['id'], state=state, elapsed=elapsed, finished_at=time.time())
+    if job.get('wait_s') is None:  # never seen running (it started and ended between two looks): Slurm knows
+        wait = _queue_wait(submit, start)
+        if wait is not None:
+            job = _update(job['id'], wait_s=wait)
+    if state == 'COMPLETED' and job.get('auto_fetch') and not job.get('fetch'):
+        fetch(job['id'])
 
 
 @on_job_host

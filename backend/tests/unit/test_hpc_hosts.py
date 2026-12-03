@@ -64,10 +64,10 @@ def test_refresh_asks_each_jobs_own_host(two):
     _job(id='d', host='cpu.cluster.example', slurm_id='11')
     _job(id='e', host='gpu.cluster.example', slurm_id='22')
     _job(id='x', host='elsewhere.edu', slurm_id='33')  # not logged in: left alone
-    a.reply(r'squeue', out='RUNNING|0:01\n')
-    b.reply(r'squeue', out='RUNNING|0:02\n')
+    a.reply(r'squeue', out='11|RUNNING|0:01\n')
+    b.reply(r'squeue', out='22|RUNNING|0:02\n')
     jobs = {j['id']: j for j in hpc.refresh()}
-    assert a.cmds == ['squeue -h -j 11 -o "%T|%M"'] and b.cmds == ['squeue -h -j 22 -o "%T|%M"']
+    assert a.cmds == ['squeue -h -j 11 -o "%i|%T|%M"'] and b.cmds == ['squeue -h -j 22 -o "%i|%T|%M"']
     assert (jobs['d']['elapsed'], jobs['e']['elapsed'], jobs['x']['state']) == ('0:01', '0:02', 'PENDING')
 
 
