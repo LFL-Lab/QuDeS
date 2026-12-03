@@ -24,7 +24,7 @@ import {
 import { effectiveTheme, getAppearance, setAppearance } from '../appearance/appearance.js'
 import { useTutorialsOptional } from '../tutorials/TutorialsContext.jsx'
 import { useAssistantOptional } from '../assistant/AssistantContext.jsx'
-import { SUBTABS as MODULE_PAGES } from '../pages/ModulesPage.jsx'
+import { SUBTABS as MODULE_PAGES } from '../pages/modulesSubtabs.js'
 import './CommandPalette.css'
 import { COMMAND_EVENT, OPEN_EVENT } from './commandEvents.js'
 import { isPaletteKey, keepsShortcut, shortcutKeys } from './paletteShortcut.js'
