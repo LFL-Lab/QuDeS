@@ -290,6 +290,7 @@ httpx==0.28.1 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sy
     #   huggingface-hub
     #   jupyterlab
     #   mcp
+    #   qudes
 httpx-sse==0.4.3 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via mcp
 huggingface-hub==1.33.0 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
@@ -1027,6 +1028,7 @@ websocket-client==1.9.2 ; (platform_machine == 'arm64' and sys_platform == 'darw
     # via jupyter-server
 websockets==16.1.1 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
     # via
+    #   qudes
     #   streamlit
     #   uvicorn
 werkzeug==3.1.9 ; (platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux' or sys_platform == 'win32'
