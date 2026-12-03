@@ -46,6 +46,10 @@ from websockets.exceptions import ConnectionClosed, InvalidStatus  # noqa: E402
 from backend.services import local_guard  # noqa: E402
 
 DIST = _ROOT_DIR / 'frontend' / 'dist'
+# The tutorial pack (backend/services/tutorial_pack.py): once installed, its media and search model are served from
+# here, in place of the getting-started media the build carries.
+PACK = _ROOT_DIR / 'tools' / 'tutorials'
+PACK_PATHS = ('tutorials/media/', 'tutorials/search-model/')
 DEFAULT_WEB_PORT = 5174
 DEFAULT_API_PORT = 8767
 
@@ -200,12 +204,24 @@ async def _read_body(receive, limit: int) -> bytes:
             return data
 
 
+def _inside(folder: Path, rel: str) -> Path | None:
+    """The file `rel` under `folder`, or None when it is missing or lies outside the folder."""
+    try:
+        found = (folder / rel).resolve()
+    except (OSError, ValueError):
+        return None
+    if not found.is_relative_to(folder) or not found.is_file():
+        return None
+    return found
+
+
 class WebApp:
     """The ASGI app: the gate, the static files of the build, and the proxy to the app's servers."""
 
     def __init__(self, dist: Path = DIST, token: str = '', web_port: int = DEFAULT_WEB_PORT,
-                 api_port: int = DEFAULT_API_PORT, hpc_port: int = 0, assistant_port: int = 0):
+                 api_port: int = DEFAULT_API_PORT, hpc_port: int = 0, assistant_port: int = 0, pack: Path = PACK):
         self.dist = Path(dist).resolve()
+        self.pack = Path(pack).resolve()
         self.token = token
         self.web_port = web_port
         self.ports = {'api': api_port, 'hpc': hpc_port, 'assistant': assistant_port}
@@ -293,13 +309,11 @@ class WebApp:
         rel = unquote(path).lstrip('/')
         if not rel or '\0' in rel:
             return None
-        try:
-            found = (self.dist / rel).resolve()
-        except (OSError, ValueError):
-            return None
-        if not found.is_relative_to(self.dist) or not found.is_file():
-            return None
-        return found
+        if rel.startswith(PACK_PATHS) and (self.pack / 'pack.json').is_file():
+            found = _inside(self.pack, rel.split('/', 1)[1])
+            if found is not None:
+                return found
+        return _inside(self.dist, rel)
 
     async def _static(self, path: str, send, headers: dict[str, str], method: str):
         if method not in ('GET', 'HEAD'):

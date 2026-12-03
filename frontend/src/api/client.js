@@ -678,6 +678,19 @@ export const api = {
     toDesign: (doc, design, opts = {}) => post('/squadds/to-design', { doc, design, ...opts }),
   },
 
+  // The optional tutorial pack (backend/api/tutorials.py): the tutorials' media and search model.
+  tutorials: {
+    pack: {
+      // { needed, installed, outdated, pack: { file, version, bytes, url }, job: { state, done, total, error } }
+      status: () => request('/tutorials/pack'),
+      download: () => post('/tutorials/pack/download'),
+      // The browser sends the file's bytes; the backend checks them against the SHA-256 the app wants.
+      upload: (file) =>
+        request('/tutorials/pack', { method: 'PUT', body: file, headers: { 'Content-Type': 'application/octet-stream' } }),
+      remove: () => request('/tutorials/pack', { method: 'DELETE' }),
+    },
+  },
+
   // QCap (SQuADDS's capacitance network) and its Q3D dataset (backend/api/qcap.py): Modules > QCap capacitance and
   // Capacitance database.
   qcap: {

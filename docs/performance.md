@@ -114,3 +114,7 @@ payload is 117.7 MB.
 An installed app also syncs its environment without the default dependency groups of `pyproject.toml`: `dev` (pytest,
 pre-commit) and `ensight-viz` (the trame viewer stack), which the app does not use. That leaves out 21 packages of 266,
 34.7 MB of an installed Linux environment, and their downloads. A source checkout keeps the groups.
+
+The tutorials' pictures and clips and the tutorial search model are now an optional download, the tutorial pack of each
+release (packaging/README.md says how it is made and installed). The installers keep only the getting-started
+tutorial's media. Until the pack is installed the tutorials show their text and search uses its keyword layers.

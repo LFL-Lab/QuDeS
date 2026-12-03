@@ -1,6 +1,7 @@
 import { Maximize2, Minimize2, X } from 'lucide-react'
 import { useTutorials } from '../TutorialsContext.jsx'
 import TutorialBrowser from './TutorialBrowser.jsx'
+import TutorialPackBanner from './TutorialPackBanner.jsx'
 import './panel.css'
 
 /**
@@ -22,6 +23,7 @@ export default function TutorialsPanel() {
         </button>
       </header>
       <div className="tutorials-body">
+        <TutorialPackBanner />
         <TutorialBrowser selectedId={view === 'list' ? null : view.id} onSelect={showTutorial} onBack={showList} />
       </div>
     </aside>

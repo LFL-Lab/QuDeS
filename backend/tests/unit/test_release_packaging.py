@@ -14,6 +14,7 @@ Rules:
 from __future__ import annotations
 
 import hashlib
+import json
 import importlib.util
 import io
 import os
@@ -208,19 +209,72 @@ def test_a_release_payload_is_marked_and_listed(monkeypatch, tmp_path):
     def build_web_app(dest):
         dest.mkdir(parents=True)
         (dest / 'index.html').write_text('<!doctype html>')
+        _web_tutorials(dest / 'tutorials')
     monkeypatch.setattr(bp, 'build_web_app', build_web_app)
     path, ver = bp.build('linux', release=True)
     assert re.fullmatch(r'\d+\.\d+\.\d+\+\d{8}\.\d{4}', ver)
     assert (path / bp.DRC_RELEASE_MARKER).is_file() and 'ABCD-EF01' in (path / bp.DRC_RELEASE_MARKER).read_text()
     listing = (path / bp.FILE_LIST).read_text().splitlines()
     names = [line.split('  ', 1)[1] for line in listing]
-    assert names == sorted(['VERSION', 'frontend/dist/index.html', 'launcher/icons/qudes.ico', 'packaging/release.json',
-                            'pyproject.toml'])
+    assert names == sorted(['VERSION', 'frontend/dist/index.html', 'frontend/dist/tutorials/media/app-tour/open.webp',
+                            'frontend/dist/tutorials/media/manifest.json', 'frontend/dist/tutorials/pack.json',
+                            'launcher/icons/qudes.ico', 'packaging/release.json', 'pyproject.toml'])
+    pack = json.loads((path / 'frontend/dist/tutorials/pack.json').read_text())
+    assert (tmp_path / 'dist' / 'tutorial-pack-linux.sha256').read_text() == f"{pack['sha256']}  {pack['file']}\n"
     digest = hashlib.sha256((path / 'pyproject.toml').read_bytes()).hexdigest()
     assert f'{digest}  pyproject.toml' in listing
     assert (tmp_path / 'dist' / 'payload-linux-files.sha256').read_text() == (path / bp.FILE_LIST).read_text()
     path, _ = bp.build('linux', release=False)  # a development build has no marker
     assert not (path / bp.DRC_RELEASE_MARKER).exists()
+
+
+def _web_tutorials(tutorials: Path) -> None:
+    # What a web app build has of the tutorials: media with their manifest, and the search model.
+    for rel, data in {'media/app-tour/open.webp': b'RIFF tour', 'media/place-qubit/move.webm': b'webm clip',
+                      'media/place-qubit/move.webp': b'RIFF poster', 'search-model/meta.json': b'{}',
+                      'search-model/embeddings.bin': bytes(64)}.items():
+        (tutorials / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tutorials / rel).write_bytes(data)
+    manifest = {'app-tour/open': {'image': True}, 'place-qubit/move': {'image': True, 'clip': True}}
+    (tutorials / 'media' / 'manifest.json').write_text(json.dumps(manifest), encoding='utf-8')
+
+
+def test_the_tutorial_pack_takes_the_media_and_model_and_the_build_keeps_the_getting_started_media(tmp_path):
+    tutorials = tmp_path / 'dist' / 'tutorials'
+    _web_tutorials(tutorials)
+    info = bp.make_tutorial_pack(tutorials, tmp_path / 'QuDeS-tutorials-1.2.3.zip', '1.2.3', 'owner/QuDeS')
+    with zipfile.ZipFile(tmp_path / 'QuDeS-tutorials-1.2.3.zip') as z:
+        names = z.namelist()
+        assert all(m.compress_type == zipfile.ZIP_STORED and m.date_time == bp.PACK_DATE for m in z.infolist())
+    assert names == sorted(names) and len(names) == info['files'] == 6
+    assert 'media/place-qubit/move.webm' in names and 'search-model/embeddings.bin' in names
+    left = sorted(p.relative_to(tutorials).as_posix() for p in tutorials.rglob('*') if p.is_file())
+    assert left == ['media/app-tour/open.webp', 'media/manifest.json', 'pack.json']
+    assert json.loads((tutorials / 'media' / 'manifest.json').read_text()) == {'app-tour/open': {'image': True}}
+    assert json.loads((tutorials / 'pack.json').read_text()) == info
+    assert info['url'] == 'https://github.com/owner/QuDeS/releases/download/v1.2.3/QuDeS-tutorials-1.2.3.zip'
+    assert info['sha256'] == hashlib.sha256((tmp_path / 'QuDeS-tutorials-1.2.3.zip').read_bytes()).hexdigest()
+
+
+def test_the_tutorial_pack_is_the_same_file_from_every_build(tmp_path):
+    shas = []
+    for name in ('a', 'b'):
+        tutorials = tmp_path / name / 'tutorials'
+        _web_tutorials(tutorials)
+        os.utime(tutorials / 'media' / 'app-tour' / 'open.webp', (1e9, 1e9 if name == 'a' else 2e9))
+        shas.append(bp.make_tutorial_pack(tutorials, tmp_path / name / 'pack.zip', '1.0.0')['sha256'])
+    assert shas[0] == shas[1]
+    assert json.loads((tmp_path / 'a' / 'tutorials' / 'pack.json').read_text())['url'] is None
+
+
+def test_no_tutorial_pack_from_a_build_without_its_media(tmp_path):
+    with pytest.raises(bp.BuildError, match='no tutorial media'):
+        bp.make_tutorial_pack(tmp_path / 'tutorials', tmp_path / 'pack.zip', '1.0.0')
+    _web_tutorials(tmp_path / 'tutorials')
+    (tmp_path / 'tutorials' / 'media' / 'place-qubit' / 'move.webm').write_bytes(
+        b'version https://git-lfs.github.com/spec/v1\noid sha256:abc\n')
+    with pytest.raises(bp.BuildError, match='git lfs pull'):
+        bp.make_tutorial_pack(tmp_path / 'tutorials', tmp_path / 'pack.zip', '1.0.0')
 
 
 def test_the_real_checkout_selects_every_signed_drc_file():

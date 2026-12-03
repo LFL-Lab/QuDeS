@@ -120,6 +120,31 @@ def test_no_file_outside_the_build_is_served(dist):
     assert app._file('/assets/index-abc123.js') == (dist / 'assets' / 'index-abc123.js').resolve()  # pylint: disable=protected-access
 
 
+def test_an_installed_tutorial_pack_serves_the_media_and_the_model(dist, tmp_path_factory):
+    (dist / 'tutorials' / 'media' / 'app-tour').mkdir(parents=True)
+    (dist / 'tutorials' / 'media' / 'app-tour' / 'open.webp').write_bytes(b'build')
+    (dist / 'tutorials' / 'media' / 'manifest.json').write_text('{"app-tour/open": {}}')
+    pack = tmp_path_factory.mktemp('pack')
+    (pack / 'media' / 'place-qubit').mkdir(parents=True)
+    (pack / 'media' / 'place-qubit' / 'move.webm').write_bytes(b'pack')
+    (pack / 'media' / 'manifest.json').write_text('{"app-tour/open": {}, "place-qubit/move": {}}')
+    (pack / 'search-model').mkdir()
+    (pack / 'search-model' / 'meta.json').write_text('{}')
+    (pack.parent / 'secret.txt').write_text('no')
+    app = ws.WebApp(dist=dist, pack=pack)
+    # pylint: disable=protected-access
+    assert app._file('/tutorials/media/manifest.json') == (dist / 'tutorials/media/manifest.json').resolve()  # none yet
+    assert app._file('/tutorials/media/place-qubit/move.webm') is None
+    (pack / 'pack.json').write_text('{}')
+    assert app._file('/tutorials/media/manifest.json') == (pack / 'media/manifest.json').resolve()
+    assert app._file('/tutorials/media/place-qubit/move.webm') == (pack / 'media/place-qubit/move.webm').resolve()
+    assert app._file('/tutorials/search-model/meta.json') == (pack / 'search-model/meta.json').resolve()
+    # The build's own media stay where the pack has no file; nothing outside either folder is served.
+    assert app._file('/tutorials/media/app-tour/open.webp') == (dist / 'tutorials/media/app-tour/open.webp').resolve()
+    for path in ('/tutorials/media/../../secret.txt', '/tutorials/media/%2e%2e/%2e%2e/secret.txt', '/tutorials/pack.json'):
+        assert app._file(path) is None, path
+
+
 def test_a_video_can_be_read_in_ranges(dist):
     async def go():
         async with client_for(ws.WebApp(dist=dist)) as c:
