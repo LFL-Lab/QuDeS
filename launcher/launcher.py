@@ -360,7 +360,11 @@ class Launcher:
         if not find('git'):
             raise RuntimeError('git is needed to fetch Qiskit Metal, pyEPR and SQuADDS. Install git (macOS: '
                                '"xcode-select --install") and start the app again.')
-        self.run_step('Setting up the Python environment (uv sync)', [uv, 'sync', '--frozen'], ROOT, 'setup.log')
+        # An installed app leaves out the default dependency groups (tests, pre-commit, the trame viewer), which it
+        # does not use; a source folder is for development and keeps them.
+        groups = [] if self.dev else ['--no-default-groups']
+        self.run_step('Setting up the Python environment (uv sync)', [uv, 'sync', '--frozen', *groups], ROOT,
+                      'setup.log')
         stamp.write_text(want)
 
     def ensure_built_ui(self) -> None:

@@ -99,6 +99,27 @@ def _tracked(*extra: str) -> set[str]:
             'LICENSES/x.txt', 'packaging/wheels/a.whl', *bp.DRC_SCRIPTS['linux'], *extra}
 
 
+def test_a_payload_carries_only_its_own_platforms_numpy_wheel():
+    win = 'packaging/wheels/numpy-1.26.4-cp313-cp313-win_amd64.whl'
+    lin = 'packaging/wheels/numpy-1.26.4-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl'
+    mac = 'packaging/wheels/numpy-1.26.4-cp313-cp313-macosx_14_0_arm64.whl'
+    readme = 'packaging/wheels/README.md'
+
+    def wheels(target):
+        tracked = _tracked(win, lin, mac, readme, *bp.DRC_SCRIPTS[target])
+        return [f for f in bp.select(target, tracked) if f.startswith('packaging/wheels/')]
+    assert wheels('windows') == [readme, win]
+    assert wheels('linux') == [readme, lin]
+    assert wheels('macos') == [readme, mac]
+
+
+def test_the_real_wheels_each_go_to_one_payload():
+    """Every wheel in packaging/wheels names a platform the payloads know, so none is dropped from all of them."""
+    for whl in (ROOT / 'packaging' / 'wheels').glob('*.whl'):
+        rel = f'packaging/wheels/{whl.name}'
+        assert sum(not bp._other_platform_wheel(rel, t) for t in bp.WHEEL_TAGS) == 1, whl.name
+
+
 def test_only_tracked_files_of_the_shipped_paths_are_staged():
     files = bp.select('linux', _tracked('docs/other.md', 'config/site.json'))
     assert 'backend/main.py' in files and 'assistant/.claude/skills/a.md' in files

@@ -221,7 +221,8 @@ Push-Location $InstallDir
 try {
     Say 'Setting up the Python environment (uv sync) - the first time takes a few minutes ...'
     $env:VIRTUAL_ENV = $null
-    & $uv sync --frozen
+    # without the default dependency groups (tests, pre-commit, the trame viewer): the app does not use them
+    & $uv sync --frozen --no-default-groups
     if ($LASTEXITCODE -ne 0) {
         # On some PCs Windows refuses the junction uv makes for the downloaded Python's minor version
         # (<app>\python\cpython-3.13-...; "untrusted mount point", os error 448 - astral-sh/uv#19616). The Python itself
@@ -231,7 +232,7 @@ try {
             ForEach-Object { Join-Path $_.FullName 'python.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
         if ($pyExe) {
             Say "Trying again on the downloaded Python ($pyExe) ..."
-            & $uv sync --frozen --python $pyExe
+            & $uv sync --frozen --no-default-groups --python $pyExe
         }
     }
     if ($LASTEXITCODE -ne 0) {

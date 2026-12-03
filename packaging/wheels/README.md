@@ -1,7 +1,8 @@
 # Prebuilt wheels
 
 `pyproject.toml` (`[tool.uv.sources]`) points uv at these files instead of PyPI, so every install - the dev venv and
-the installer's `uv sync` on users' computers - gets them.
+the installer's `uv sync` on users' computers - gets them. Each installer payload carries only the wheel of its own
+platform (`packaging/build_payload.py`), since `uv sync --frozen` reads only the wheel it installs.
 
 ## numpy-1.26.4-cp313-cp313-win_amd64.whl
 

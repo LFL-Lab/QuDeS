@@ -417,6 +417,19 @@ def test_with_setup_the_venv_is_synced_when_the_lock_file_changed_and_stamped(mo
     assert (app_dir / '.venv' / '.lock-hash').read_text() == mod._hash(app_dir / 'uv.lock')
 
 
+def test_an_installed_app_syncs_without_the_default_dependency_groups(mod, app_dir, monkeypatch):
+    """Tests, pre-commit and the trame viewer are for development: an installed app (a VERSION file) leaves them out."""
+    (app_dir / 'VERSION').write_text('1.0.0')
+    launcher, _ = make(mod, setup=True)
+    ran = steps_of(launcher, monkeypatch)
+    launcher.ensure_env()  # an environment nobody stamped is kept
+    assert ran == []
+    (app_dir / '.venv' / '.lock-hash').write_text('old')
+    launcher.ensure_env()
+    (_, cmd, _, _), = ran
+    assert cmd == ['/bin/uv', 'sync', '--frozen', '--no-default-groups']
+
+
 def test_with_setup_a_venv_without_a_stamp_is_kept(mod, app_dir, monkeypatch):
     """An existing environment nobody stamped (made by hand) is trusted: no rebuild on the first start."""
     launcher, _ = make(mod, setup=True)

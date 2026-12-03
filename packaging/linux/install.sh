@@ -174,7 +174,10 @@ fi
 # --- environments --------------------------------------------------------------------
 cd "$PREFIX" || fail "Cannot enter $PREFIX."
 say 'Setting up the Python environment (uv sync) - the first time takes a few minutes ...'
-"$UV" sync --frozen || fail 'uv sync failed - see the messages above.'
+# A release leaves out the default dependency groups (tests, pre-commit, the trame viewer), which the app does not
+# use; a source checkout is for development and keeps them.
+GROUPS=''; [ $BUILT -eq 1 ] && GROUPS='--no-default-groups'
+"$UV" sync --frozen $GROUPS || fail 'uv sync failed - see the messages above.'
 short_hash uv.lock | tr -d '\n' > .venv/.lock-hash
 
 say 'Setting up the design and mesh tools (gdswell, gdsfactory, Meshwell / Gmsh, Julia + DeviceLayout.jl) - several minutes, ~3 GB ...'

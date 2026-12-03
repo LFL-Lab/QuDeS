@@ -113,9 +113,19 @@ def _skipped(rel: str) -> bool:
     return Path(rel).suffix in SKIP_SUFFIXES
 
 
+# Each wheel in packaging/wheels installs on one platform (pyproject's [tool.uv.sources]), and `uv sync --frozen` reads
+# only the wheel it installs: a payload carries only its own target's.
+WHEEL_TAGS = {'windows': ('-win_',), 'linux': ('-manylinux', '-linux_'), 'macos': ('-macosx_',)}
+
+
+def _other_platform_wheel(rel: str, target: str) -> bool:
+    return (rel.startswith('packaging/wheels/') and rel.endswith('.whl')
+            and not any(tag in rel.rsplit('/', 1)[-1] for tag in WHEEL_TAGS[target]))
+
+
 def select(target: str, tracked: set[str]) -> list[str]:
     """The reviewed file list: every tracked file named by TOP_FILES, INCLUDE and the target's DRC_SCRIPTS (a folder
-    stands for the tracked files under it), minus what _skipped leaves out."""
+    stands for the tracked files under it), minus what _skipped leaves out and the wheels of other platforms."""
     if target not in DRC_SCRIPTS:
         raise ValueError(f'unknown target {target!r}: windows, macos or linux')
     chosen: set[str] = set()
@@ -124,7 +134,7 @@ def select(target: str, tracked: set[str]) -> list[str]:
         if name in tracked:
             chosen.add(name)
         elif under:
-            chosen.update(p for p in under if not _skipped(p))
+            chosen.update(p for p in under if not _skipped(p) and not _other_platform_wheel(p, target))
         elif name not in OPTIONAL:
             raise BuildError(f'{name} is not tracked by git: commit it, or take it off the list in build_payload.py')
     return sorted(chosen)
