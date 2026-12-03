@@ -201,7 +201,7 @@ def test_status_is_a_copy():
 
 def test_start_without_the_sidecar_says_how_to_set_it_up(design, tmp_path, monkeypatch):  # noqa: F811
     monkeypatch.setenv('QUDES_MESH_PYTHON', str(tmp_path / 'none.exe'))
-    with pytest.raises(local.MeshError, match='The mesh environment is not set up. Run `uv sync'):
+    with pytest.raises(local.MeshError, match=r'The mesh environment is not set up. Set it up with Set up on the Mesh subtab, or run `python launcher/layout_setup.py --tool mesh-env`'):
         local.start(design, _settings(tmp_path), str(tmp_path / 's.py'))
 
 

@@ -14,7 +14,12 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('OptionalToolSetup', () => {
   it('shows nothing once the tool is set up, or when the backend cannot say', async () => {
-    for (const answer of [() => Promise.resolve({ tools: tools('ready'), job: idle }), () => Promise.reject(new Error('404'))]) {
+    const answers = [
+      () => Promise.resolve({ tools: tools('ready'), job: idle }),
+      () => Promise.reject(new Error('404')),
+      () => Promise.resolve({ ok: false, error: 'no port' }), // not the tools' answer at all
+    ]
+    for (const answer of answers) {
       const status = vi.spyOn(api.optionalTools, 'status').mockImplementation(answer)
       const { unmount } = render(<OptionalToolSetup tool="mesh-env" />)
       await waitFor(() => expect(status).toHaveBeenCalled())

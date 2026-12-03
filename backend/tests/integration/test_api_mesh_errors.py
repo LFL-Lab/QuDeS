@@ -74,7 +74,7 @@ def test_bad_settings_are_400(client, tmp_path, monkeypatch, model, detail):
 def test_a_missing_sidecar_is_409_with_the_setup_hint(client, tmp_path, monkeypatch):
     monkeypatch.setenv('QUDES_MESH_PYTHON', str(tmp_path / 'none.exe'))
     r = client.post('/api/mesh', json={'settings': _settings(tmp_path)})
-    assert r.status_code == 409 and r.json()['detail'].startswith('The mesh environment is not set up. Run `uv sync')
+    assert r.status_code == 409 and r.json()['detail'].startswith('The mesh environment is not set up. Set it up with Set up on the Mesh subtab')
 
 
 def test_a_second_mesh_while_one_runs_is_409(client, tmp_path, monkeypatch):

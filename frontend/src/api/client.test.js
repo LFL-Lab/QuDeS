@@ -490,6 +490,13 @@ const ENDPOINTS = [
   ['tracker.updateSaved', () => api.tracker.updateSaved('s1', { note: 'n' }), '/api/tracker/saved/s1', 'PATCH', { note: 'n' }],
   ['tracker.removeSaved', () => api.tracker.removeSaved('s1'), '/api/tracker/saved/s1', 'DELETE'],
   ['tracker.savedFile', () => api.tracker.savedFile('s1', 'a.py'), '/api/tracker/saved/s1/snapshot/a.py', 'GET'],
+  ['optionalTools.status', () => api.optionalTools.status(), '/api/optional-tools', 'GET'],
+  ['optionalTools.setup', () => api.optionalTools.setup('mesh-env'), '/api/optional-tools/mesh-env/setup', 'POST'],
+  ['tutorials.pack.status', () => api.tutorials.pack.status(), '/api/tutorials/pack', 'GET'],
+  ['tutorials.pack.download', () => api.tutorials.pack.download(), '/api/tutorials/pack/download', 'POST'],
+  // The file's bytes go as they are (here a JSON text, so the row's body check can read them back)
+  ['tutorials.pack.upload', () => api.tutorials.pack.upload('[1,2]'), '/api/tutorials/pack', 'PUT', [1, 2]],
+  ['tutorials.pack.remove', () => api.tutorials.pack.remove(), '/api/tutorials/pack', 'DELETE'],
 ]
 
 describe('endpoints build the right URL, method and body', () => {
