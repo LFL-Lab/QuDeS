@@ -150,6 +150,18 @@ def test_without_a_key_nothing_is_pinned(app, tmp_path):
     assert not (home / 'trust' / dv.PUBLIC_KEY).exists() and (home / 'trust/packaging/windows/drc-edit.ps1').is_file()
 
 
+def test_a_released_copy_never_offers_to_install_unsigned_code(app, tmp_path):
+    """A payload built for release (packaging/release.json) installs signed code only: no UNSIGNED override."""
+    (app / 'packaging' / 'release.json').write_text('{}')
+    home = tmp_path / 'svc' / 'QuDeS-DRC'
+    res = _run(app, home, answer='UNSIGNED')
+    assert res.returncode != 0 and 'released copy' in res.stdout + res.stderr
+    assert 'ASKED' not in res.stdout + res.stderr and not (home / 'incoming').exists()
+    _sign(app, tmp_path / 'keys' / 'k.key')
+    res = _run(app, home)
+    assert res.returncode == 0, res.stdout + res.stderr
+
+
 def test_the_verifier_output_is_one_json_line(app, tmp_path):
     _sign(app, tmp_path / 'keys' / 'k.key')
     out = subprocess.run([sys.executable, '-I', str(app / 'packaging/drc_verify.py'), str(app)], capture_output=True, text=True)

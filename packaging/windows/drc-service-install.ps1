@@ -96,6 +96,10 @@ $DrcFiles = @('backend\__init__.py', 'backend\drc_service.py', 'backend\services
 $ScriptFiles = @('packaging\drc_service_install.py', 'packaging\drc_verify.py', 'packaging\windows\drc-service-install.ps1',
                  'packaging\windows\drc-service-uninstall.ps1', 'packaging\windows\drc-edit.ps1')
 $SignedExtra = @('packaging\drc_manifest.json', 'packaging\drc_manifest.sig', 'packaging\drc_signing_key.pub')
+# A copy built for release (packaging/build_payload.py --release) installs only signed code: no UNSIGNED override.
+$ReleaseCopy = Test-Path -LiteralPath (Join-Path $AppDir 'packaging\release.json') -PathType Leaf
+$ReleaseRefusal = ('this is a released copy of QuDeS, which installs only DRC code signed by the release key. Reinstall ' +
+                   'the release from its official download; nothing was changed.')
 $Packages = @('klayout==0.30.12', 'shapely==2.1.2', 'fastapi==0.141.1', 'uvicorn==0.54.0', 'cryptography==50.0.1')
 
 function Step($text) { Write-Host "`n== $text" -ForegroundColor Cyan }
@@ -262,6 +266,7 @@ if ($Staged) {  # the service's own installer checked this copy and handed over 
                 throw "the files added for this installer are not signed by the release key ($($check.why)); nothing was changed."
             }
         } else {
+            if ($ReleaseCopy) { Remove-Item -Recurse -Force $Incoming; throw "the added DRC files are not signed: $ReleaseRefusal" }
             Write-Host ('This installer also installs these files, which the service does not have and the installer that ' +
                         'checked the code did not show:') -ForegroundColor Yellow
             $missing | ForEach-Object { Write-Host "  $_" }
@@ -303,6 +308,7 @@ if ($Staged) {  # the service's own installer checked this copy and handed over 
             $mine = Installed-Copy $_
             -not (Test-Path $mine) -or (Text-Hash $mine) -ne (Text-Hash (Join-Path $Incoming $_))
         })
+        if ($ReleaseCopy) { Remove-Item -Recurse -Force $Incoming; throw "the DRC code is not signed ($($check.why)): $ReleaseRefusal" }
         Write-Host "This DRC code is not signed by the release key the service trusts: $($check.why)." -ForegroundColor Yellow
         Write-Host ('Installing it lets this code run as the DRC service, with your rules decrypted, and as Administrator. Only go ' +
                     'on if you made or checked these changes yourself (a development copy of the app). Changed from what the ' +
