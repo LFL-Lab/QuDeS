@@ -156,14 +156,16 @@ def test_double_slashes_are_collapsed_before_the_check():
 def _actor_app():
     app = FastAPI()
     for path in ('/api/drc/check/design', '/api/drc/save', '/api/drc/service/start', '/api/drc/service/rules/edit',
-                 '/api/hpc/connect', '/api/assistant/sessions', '/api/modules/transmon/synthesize', '/api/schematic/skrf/solve', '/mcp'):
+                 '/api/hpc/connect', '/api/assistant/sessions', '/api/modules/transmon/synthesize', '/api/schematic/skrf/solve', '/mcp',
+                 '/api/design/load', '/api/layout/import-script'):
         app.post(path)(lambda: {'ok': True})
     app.add_middleware(local_guard.LocalGuard)
     return TestClient(app)
 
 
 @pytest.mark.parametrize('path', ['/api/drc/save', '/api/drc/service/start', '/api/drc/service/rules/edit', '/api/hpc/connect',
-                                  '/api/assistant/sessions', '/mcp', '/api/drc/save/', '/api/drc//save'])
+                                  '/api/assistant/sessions', '/mcp', '/api/drc/save/', '/api/drc//save',
+                                  '/api/design/load', '/api/layout/import-script/'])
 def test_the_assistants_requests_never_reach_these_routes(monkeypatch, path):
     monkeypatch.delenv('QUDES_TOKEN', raising=False)
     monkeypatch.delenv('QUDES_LAN', raising=False)
@@ -181,7 +183,7 @@ def test_the_assistants_other_calls_still_reach_theirs(monkeypatch, path):
 
 
 @pytest.mark.parametrize('path', ['/api/drc/save', '/api/drc/service/start', '/api/hpc/connect',
-                                  '/api/assistant/sessions', '/mcp'])
+                                  '/api/assistant/sessions', '/mcp', '/api/design/load', '/api/layout/import-script'])
 def test_the_pages_own_requests_still_reach_them(monkeypatch, path):
     monkeypatch.delenv('QUDES_TOKEN', raising=False)
     monkeypatch.delenv('QUDES_LAN', raising=False)
@@ -196,7 +198,8 @@ def test_the_pages_own_requests_still_reach_them(monkeypatch, path):
                                           ('POST', '/api/hpc/files/put'), ('POST', '/api/hpc/files/get'),
                                           ('PUT', '/api/sketch/MyCap/code'), ('POST', '/api/hpc/jobs'),
                                           ('DELETE', '/api/hpc/jobs/j1'), ('POST', '/api/hpc/mkdir'),
-                                          ('POST', '/api/palace/local/start')])
+                                          ('POST', '/api/palace/local/start'), ('POST', '/api/design/load'),
+                                          ('POST', '/api/layout/import-script')])
 def test_these_routes_are_for_the_dedicated_tools_or_the_user(sent, method, path):
     args = {'path': path} if method == 'GET' else {'path': path, 'method': method, 'summary': 'x', 'body': {}}
     out = tools.run('app_api_get' if method == 'GET' else 'app_api_call', args)

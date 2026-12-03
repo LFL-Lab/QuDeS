@@ -366,7 +366,8 @@ TOOLS: list[Tool] = [
          "The design loaded on the Simulate page. detail 'summary': script, errors, chips, layers, region, ports, open ends, junctions, fine-mesh rules, undo state; "
          "'components': each component with its options and pins (middle, normal, width, gap - design units); 'shapes': shape ids, layers, names, bounds."),
     Tool('load_design_in_simulate', PathIn, "Load a design script (.py, e.g. a saved Design-tab design's script from list_saved_designs) into the Simulate page. Runs the script (seconds to minutes) and replaces the design loaded there.",
-         approval=lambda a: f'Load {a["path"]} into Simulate. This runs the script and replaces the design loaded there.', changes=('design',)),
+         approval=lambda a: (f'Load {a["path"]} into Simulate. This runs that Python script as you, with your access to files and the '
+                             'network, and replaces the design loaded there. Allow it only for a script you trust.'), changes=('design',)),
     Tool('add_port', AddPortIn,
          "Add a driven port to the Simulate design. how 'lumped_at_pin': a lumped port from a component pin's end to the ground plane (component, pin); "
          "'wave_at_pin': a wave port on the chip / region boundary nearest that pin, centered on its line; 'lumped_line': a lumped port along the line a -> b "

@@ -20,6 +20,8 @@ These paths are refused whatever the method, except the one marked as PUT only:
 - The native file dialogs. A 'pick' route opens a window on the user's screen, so the assistant passes paths instead.
 - Cluster commands and file transfers (``/api/hpc/run``, ``/api/hpc/files``). The tools hpc_run, hpc_put and hpc_get
   say what they do before the user approves them.
+- Loading or importing a design script (``/api/design/load``, ``/api/layout/import-script``), which runs it with the
+  user's permissions. load_design_in_simulate does that after an approval that says so.
 - Bug reports (``/api/reports``), and, for PUT only, a custom component's code (``/api/sketch/<name>/code``), which
   the app loads and runs. Reading it is allowed.
 - For every method but GET, the rest of ``/api/hpc`` (jobs, folders, shells), the local Palace run
@@ -60,6 +62,7 @@ _REFUSED = [
     # These have a dedicated tool that says exactly what it does before the user approves it, or are for the user alone.
     (re.compile(r'^/api/hpc/(run|files)(/|$)', re.I), 'Commands and file transfers on a cluster go through hpc_run, hpc_put and hpc_get.'),
     (re.compile(r'^/api/reports(/|$)', re.I), 'Bug reports and feature requests (sent to GitHub with their files) are for the user to send from the sidebar.'),
+    (re.compile(r'^/api/(design/load|layout/import-script)/?$', re.I), "Loading or importing a design script runs it as the user: use load_design_in_simulate, whose approval says so, or ask the user to open it on the Design tab."),
 ]
 # Refused for one method only: (method, pattern, why).
 _REFUSED_METHOD = [
