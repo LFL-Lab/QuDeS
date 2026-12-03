@@ -1,6 +1,8 @@
 # Builds the static demo (frontend/src/demo: the app with prepared examples and no backend) and publishes it on GitHub
 # Pages. It runs on every push to main and by hand, and works once Pages is enabled for the repository
-# (Settings > Pages > Source: GitHub Actions). The site is at https://<owner>.github.io/<repository>/.
+# (Settings > Pages > Source: GitHub Actions). The site is at https://<owner>.github.io/<repository>/. While the
+# repository is private the demo is still built (so a broken build shows up), but the deploy job is skipped: Pages is
+# not available for it and the deploy would fail with a 404.
 name: Static demo
 
 on:
@@ -45,6 +47,7 @@ jobs:
 
   deploy:
     needs: build
+    if: ${{ !github.event.repository.private }}  # Pages is off while the repository is private
     runs-on: ubuntu-latest
     permissions:
       pages: write     # publish the artifact the build job uploaded
