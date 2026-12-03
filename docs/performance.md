@@ -63,3 +63,23 @@ Issue #10 proposes a ceiling of 60 MB for the core installer and 750 kB gzipped 
 bundle report counts the entry chunk and the home page's chunk with everything they import statically, so moving code
 into a lazy chunk the home page still needs does not lower the number. They become checks once the smoke jobs have
 recorded enough runs to compare.
+
+## Slurm queries and command output
+
+The HPC page asks the HPC server for the stored job list every 5 seconds while it is visible. That request reads the
+job list and runs no command on the cluster. The cluster is asked by the background poller, every 60 seconds while a
+host is logged in and a job is live, and by explicit actions: Refresh, Cancel, a rerun or a new sweep, stopping a
+download, and the assistant's job tool.
+
+Each of those refreshes used to run one `squeue` per live job and, for each job that had left the queue, one `sacct`
+for its final state and one more for its queue wait when it was never seen running. Ten live jobs of which three had
+finished took 16 commands. A refresh now runs one `squeue` for all live jobs of a host and one `sacct` for those that
+left the queue, so the same ten jobs take 2 commands, and ten jobs still in the queue take 1 instead of 10. Refreshes
+asked for at the same time are coalesced: one runs at a time, and a caller that waited takes the result of a refresh
+that began after it asked, so all the requests that arrive while one refresh runs are answered by a single next
+refresh. These counts come from the tests in
+`backend/tests/unit/test_hpc_jobs.py`, which run against a scripted cluster.
+
+Every command the app runs on the cluster now has one deadline for the whole command, however slowly its output
+arrives, and its standard output and standard error are read together. Standard output longer than 32 MB is an error
+rather than a silent cut, and standard error keeps its first 1 MB.
