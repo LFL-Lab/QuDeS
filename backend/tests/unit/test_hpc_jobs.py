@@ -11,9 +11,11 @@ The pipeline, as these tests pin it:
    (``mkdir -p``), uploads the .aedt with a progress callback, writes
    ``job.sh`` and runs ``sbatch --parsable job.sh`` in that folder; the Slurm
    id is the part of the output before ';'. Any failure -> SUBMIT_FAILED.
-3. ``refresh()`` (and the background ``_Poller``) asks ``squeue`` for live
-   jobs, ``sacct`` once they left the queue; a COMPLETED job with
-   auto_fetch starts ``fetch()``.
+3. ``refresh()`` (and the background ``_Poller``) asks one ``squeue`` for
+   all live jobs of a host, one ``sacct`` for those that left the queue; a
+   COMPLETED job with auto_fetch starts ``fetch()``. Refreshes are coalesced:
+   one at a time, and a caller that waited takes the result of a refresh that
+   began after it asked.
 4. ``fetch()`` -> ``_fetch_worker`` downloads ``<stem>.aedtresults`` into a
    temp folder, the solved .aedt and the Slurm log, then swaps them in next
    to the local project, keeping the old project as ``<stem>.aedt.pre_hpc``.
@@ -193,6 +195,7 @@ def get_state():
 def jobs_file(tmp_path, monkeypatch):
     f = tmp_path / 'state' / 'jobs.json'
     monkeypatch.setattr(hpc, 'JOBS_FILE', f)
+    monkeypatch.setattr(hpc, '_refresh_started', float('-inf'))
     return f
 
 
@@ -471,16 +474,16 @@ def test_refresh_skips_final_unsubmitted_and_foreign_jobs(cluster):
     _job(id='nosid', state='UPLOADING', slurm_id=None)
     _job(id='other', state='RUNNING', slurm_id='2', host='other.example')
     _job(id='live', state='PENDING', slurm_id='3')
-    cluster.reply(r'squeue', out='RUNNING|0:42\n')
+    cluster.reply(r'squeue', out='3|RUNNING|0:42\n')
     hpc.refresh()
-    assert cluster.cmds == ['squeue -h -j 3 -o "%T|%M"']
+    assert cluster.cmds == ['squeue -h -j 3 -o "%i|%T|%M"']
 
 
 def test_refresh_live_job_from_squeue(cluster):
-    """In the queue: state and elapsed from squeue '%T|%M'; sacct not
+    """In the queue: state and elapsed from squeue '%i|%T|%M'; sacct not
     asked; not finished."""
     _job(id='a', state='PENDING', slurm_id='55')
-    cluster.reply(r'squeue', out='RUNNING|1:23:45\n')
+    cluster.reply(r'squeue', out='55|RUNNING|1:23:45\n')
     (job,) = hpc.refresh()
     assert (job['state'], job['elapsed'], job['finished_at']) == ('RUNNING', '1:23:45', None)
     assert not any(c.startswith('sacct') for c in cluster.cmds)
@@ -493,23 +496,23 @@ def test_the_queue_wait_is_recorded_when_the_job_is_first_seen_started(cluster, 
     works out when it started from squeue's time used (%M) and stores wait_s = start - queued_at, once."""
     monkeypatch.setattr(hpc.time, 'time', lambda: 10_000.0)
     _job(id='a', state='PENDING', slurm_id='55', queued_at=10_000.0 - 3600 - 600, submitted_at=1.0)
-    cluster.reply(r'squeue', out='RUNNING|10:00\n')  # running for 10 min; queued 1 h 10 min ago -> waited 1 h
+    cluster.reply(r'squeue', out='55|RUNNING|10:00\n')  # running for 10 min; queued 1 h 10 min ago -> waited 1 h
     (job,) = hpc.refresh()
     assert job['state'] == 'RUNNING' and job['wait_s'] == 3600
     monkeypatch.setattr(hpc.time, 'time', lambda: 20_000.0)
     cluster.replies.clear()
-    cluster.reply(r'squeue', out='RUNNING|2:46:50\n')
+    cluster.reply(r'squeue', out='55|RUNNING|2:46:50\n')
     assert hpc.refresh()[0]['wait_s'] == 3600  # not recomputed
 
 
 def test_a_pending_job_has_no_wait_yet_and_falls_back_to_the_submit_time(cluster, monkeypatch):
     monkeypatch.setattr(hpc.time, 'time', lambda: 5_000.0)
     _job(id='p', state='PENDING', slurm_id='1', queued_at=100.0)
-    cluster.reply(r'squeue', out='PENDING|0:00\n')
+    cluster.reply(r'squeue', out='1|PENDING|0:00\n')
     assert 'wait_s' not in hpc.refresh()[0] or hpc.refresh()[0]['wait_s'] is None
     _job(id='old', state='PENDING', slurm_id='2', submitted_at=4_000.0)  # a record without queued_at
     cluster.replies.clear()
-    cluster.reply(r'squeue', out='RUNNING|00:01:00\n')
+    cluster.reply(r'squeue', out='1|PENDING|0:00\n2|RUNNING|00:01:00\n')
     old = next(j for j in hpc.refresh() if j['id'] == 'old')
     assert old['wait_s'] == 5_000 - 60 - 4_000
 
@@ -517,10 +520,11 @@ def test_a_pending_job_has_no_wait_yet_and_falls_back_to_the_submit_time(cluster
 def test_a_job_that_started_and_ended_between_two_looks_gets_its_wait_from_sacct(cluster):
     """Never seen running: Slurm's Submit and Start times (the cluster's own clock, so a difference) give the wait."""
     _job(id='a', state='PENDING', slurm_id='55', auto_fetch=False)
-    cluster.reply(r'sacct -n -X -P -j 55 -o State,Elapsed', out='COMPLETED|00:10:00\n')
-    cluster.reply(r'-o Submit,Start', out='2026-10-05T09:00:00|2026-10-05T10:30:30\n')
+    cluster.reply(r'sacct -n -X -P -j 55 -o JobID,State,Elapsed,Submit,Start',
+                  out='55|COMPLETED|00:10:00|2026-10-05T09:00:00|2026-10-05T10:30:30\n')
     (job,) = hpc.refresh()
     assert job['state'] == 'COMPLETED' and job['wait_s'] == 90 * 60 + 30
+    assert len(cluster.cmds) == 2  # squeue, then one sacct that also gives the wait
 
 
 def _no_download(monkeypatch):
@@ -564,7 +568,7 @@ def test_sacct_running_does_not_set_finished_at(cluster, monkeypatch):
     _no_download(monkeypatch)
     _job(id='a', state='PENDING', slurm_id='55')
     cluster.reply(r'squeue', rc=0, out='')
-    cluster.reply(r'sacct', out='RUNNING|00:01:00\n')
+    cluster.reply(r'sacct', out='55|RUNNING|00:01:00||\n')
     (job,) = hpc.refresh()
     assert job['state'] == 'PENDING' and job['finished_at'] is None
 
@@ -578,8 +582,8 @@ def test_submit_failed_is_a_final_state(cluster):
 
 def test_an_unreadable_start_time_leaves_the_wait_unknown(cluster):
     _job(id='a', state='PENDING', slurm_id='55')
-    cluster.reply(r'sacct -n -X -P -j 55 -o State,Elapsed', out='CANCELLED by 1|00:00:00\n')
-    cluster.reply(r'-o Submit,Start', out='2026-10-05T09:00:00|Unknown\n')  # canceled while pending: never started
+    # canceled while pending: never started
+    cluster.reply(r'sacct', out='55|CANCELLED by 1|00:00:00|2026-10-05T09:00:00|Unknown\n')
     (job,) = hpc.refresh()
     assert job['state'] == 'CANCELLED' and job.get('wait_s') is None
 
@@ -600,10 +604,10 @@ def test_refresh_finished_job_from_sacct_starts_auto_fetch(cluster, monkeypatch)
     fetched = []
     monkeypatch.setattr(hpc, 'fetch', lambda jid: fetched.append(jid))
     _job(id='a', state='RUNNING', slurm_id='55')
-    cluster.reply(r'sacct', out='COMPLETED|00:10:00\n')
+    cluster.reply(r'sacct', out='55|COMPLETED|00:10:00|2026-10-05T09:00:00|2026-10-05T09:00:05\n')
     (job,) = hpc.refresh()
     assert (job['state'], job['elapsed']) == ('COMPLETED', '00:10:00') and job['finished_at']
-    assert 'sacct -n -X -P -j 55 -o State,Elapsed' in cluster.cmds
+    assert 'sacct -n -X -P -j 55 -o JobID,State,Elapsed,Submit,Start' in cluster.cmds
     assert fetched == ['a']
 
 
@@ -612,7 +616,7 @@ def test_refresh_no_auto_fetch_when_off_or_already_fetched(cluster, monkeypatch,
     """No fetch if the user turned auto-fetch off or it already ran."""
     monkeypatch.setattr(hpc, 'fetch', lambda jid: pytest.fail('should not fetch'))
     _job(id='a', state='RUNNING', slurm_id='9', **kw)
-    cluster.reply(r'sacct', out='COMPLETED|1:00\n')
+    cluster.reply(r'sacct', out='9|COMPLETED|1:00||\n')
     assert hpc.refresh()[0]['state'] == 'COMPLETED'
 
 
@@ -1366,14 +1370,103 @@ def test_account_usage_asks_squeue_and_sacct_once_for_all_accounts(cluster):
     assert hpc.account_usage([]) == {'days': 7, 'accounts': {}}
 
 
+# ---------------------------------------------------------------- one query per host, refreshes coalesced
+
+def _live(n_running, n_gone):
+    for i in range(n_running):
+        _job(id=f'r{i}', state='RUNNING', slurm_id=str(100 + i), auto_fetch=False)
+    for i in range(n_gone):
+        _job(id=f'g{i}', state='RUNNING', slurm_id=str(200 + i), auto_fetch=False)
+
+
+def test_one_squeue_and_one_sacct_answer_for_every_live_job_of_a_host(cluster):
+    """Ten live jobs, three of which left the queue: two commands (it used to be one squeue per job plus one or two
+    sacct per finished job, 13 to 16 commands)."""
+    _live(7, 3)
+    cluster.reply(r'^squeue', out=''.join(f'{100 + i}|RUNNING|1:0{i}\n' for i in range(7)))
+    cluster.reply(r'^sacct', out='200|COMPLETED|1:00|2026-10-05T09:00:00|2026-10-05T09:00:10\n'
+                                 '201|FAILED|0:10|2026-10-05T09:00:00|2026-10-05T09:01:00\n'
+                                 '202|TIMEOUT|9:00|2026-10-05T09:00:00|2026-10-05T09:00:00\n')
+    jobs = {j['id']: j for j in hpc.refresh()}
+    assert cluster.cmds == ['squeue -h -j 100,101,102,103,104,105,106,200,201,202 -o "%i|%T|%M"',
+                            'sacct -n -X -P -j 200,201,202 -o JobID,State,Elapsed,Submit,Start']
+    assert [jobs[f'r{i}']['elapsed'] for i in range(7)] == [f'1:0{i}' for i in range(7)]
+    assert [(jobs[f'g{i}']['state'], jobs[f'g{i}']['wait_s']) for i in range(3)] == [
+        ('COMPLETED', 10), ('FAILED', 60), ('TIMEOUT', 0)]
+
+
+def test_a_job_sacct_does_not_know_is_unknown_and_the_others_settle(cluster, monkeypatch):
+    _no_download(monkeypatch)
+    _live(0, 2)
+    cluster.reply(r'^sacct', out='200|CANCELLED|0:01||\n')
+    jobs = {j['id']: j for j in hpc.refresh()}
+    assert jobs['g0']['state'] == 'CANCELLED' and jobs['g0']['finished_at']
+    _assert_state_unknown(jobs['g1'], 'RUNNING')
+
+
+def test_if_slurm_refuses_a_list_with_a_job_it_no_longer_knows_each_job_is_asked_alone(cluster):
+    """A single job that left the queue is "Invalid job id"; should squeue refuse a whole list for one such job, the
+    jobs are asked about one by one instead, so the live ones are not taken for finished."""
+    _live(1, 1)
+
+    def squeue(cmd):
+        if ',' in cmd or '200' in cmd:
+            return 1, '', 'slurm_load_jobs error: Invalid job id specified'
+        return 0, '100|RUNNING|5:00\n', ''
+    cluster.replies.append((r'^squeue', squeue))
+    cluster.reply(r'^sacct', out='200|COMPLETED|1:00||\n')
+    jobs = {j['id']: j for j in hpc.refresh()}
+    assert (jobs['r0']['state'], jobs['r0']['elapsed'], jobs['g0']['state']) == ('RUNNING', '5:00', 'COMPLETED')
+    assert [c.split(' -o')[0] for c in cluster.cmds] == ['squeue -h -j 100,200', 'squeue -h -j 100',
+                                                         'squeue -h -j 200', 'sacct -n -X -P -j 200']
+
+
+def test_job_ids_are_quoted_in_the_commands(cluster):
+    _job(id='a', state='RUNNING', slurm_id='7;touch x')
+    hpc.refresh()
+    assert cluster.cmds[0] == 'squeue -h -j ' + "'7;touch x'" + ' -o "%i|%T|%M"'
+
+
+def test_refreshes_asked_for_together_cost_at_most_two_rounds(cluster):
+    """While one refresh asks the cluster, four more are asked for (the poller, the page, the assistant): the first of
+    them runs once it may, since the cluster may have changed after the running one began, and the other three take
+    its result."""
+    _live(2, 0)
+    inside, release = threading.Event(), threading.Event()
+
+    def slow_squeue(cmd):
+        inside.set()
+        release.wait(5)
+        return 0, '100|RUNNING|1:00\n101|RUNNING|1:00\n', ''
+    cluster.replies.append((r'^squeue', slow_squeue))
+    first = threading.Thread(target=hpc.refresh)
+    first.start()
+    assert inside.wait(5)
+    waiting = [threading.Thread(target=hpc.refresh) for _ in range(4)]
+    [t.start() for t in waiting]
+    time.sleep(0.1)
+    release.set()
+    [t.join(5) for t in (first, *waiting)]
+    assert len(cluster.cmds) == 2
+
+
+def test_a_refresh_asked_for_after_another_ended_asks_the_cluster_again(cluster):
+    """No reuse of an earlier result: a Refresh after a Cancel shows the cluster after the Cancel."""
+    _live(1, 0)
+    cluster.reply(r'^squeue', out='100|RUNNING|1:00\n')
+    hpc.refresh()
+    hpc.refresh()
+    assert len(cluster.cmds) == 2
+
+
 def test_a_job_squeue_still_lists_as_completed_is_finished_and_fetched(cluster, monkeypatch):
     """squeue keeps a job for a few minutes after it ended (MinJobAge) as COMPLETED: that is not a live state, so it goes
     the sacct way (finished_at set, the automatic download started) instead of being stored as COMPLETED and skipped."""
     fetched = []
     monkeypatch.setattr(hpc, 'fetch', lambda jid: fetched.append(jid))
     _job(id='a', state='RUNNING', slurm_id='55')
-    cluster.reply(r'squeue', out='COMPLETED|00:10:00')
-    cluster.reply(r'sacct', out='COMPLETED|00:10:00')
+    cluster.reply(r'squeue', out='55|COMPLETED|00:10:00')
+    cluster.reply(r'sacct', out='55|COMPLETED|00:10:00||')
     (job,) = hpc.refresh()
     assert job['state'] == 'COMPLETED' and job['finished_at']
     assert fetched == ['a']
