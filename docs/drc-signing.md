@@ -6,9 +6,8 @@ changed from your account. If both came from the app folder, which your account 
 even an innocent debug print, would reach the service with the next "update the DRC service", and an edited setup
 script would run as administrator the next time someone approved the prompt.
 
-The repository ships none of the three files below. A first release runs `packaging/sign_drc.py keygen` and then `sign`
-(the key outside the app folder) and commits the manifest, its signature and the public key before the release is built;
-a copy built without them is a development copy.
+The repository carries the three files below. Each release signs them again for its version before it is built; the
+release workflow refuses to build when the signature does not match the files or names another version.
 
 The service takes only code that a release signed. This page explains how that works, what the
 maintainer does for each release, and what changes on a development copy of the app.
@@ -59,7 +58,16 @@ uv run python packaging/sign_drc.py sign
 
 It asks for the passphrase, writes the manifest and its signature, and checks the result. Commit both files with the
 release. To see whether the current checkout is signed and unchanged, run `uv run python packaging/sign_drc.py check`,
-which lists any file that changed since the last signature.
+which lists any file that changed since the last signature. The release workflow runs the same check and stops when it
+fails (`docs/releasing.md`).
+
+## A released copy
+
+An installer built for release carries `packaging/release.json`. A copy with that file installs signed DRC code only:
+when the code does not match the signature, or the signature is not the trusted key's, the setup stops and offers no
+UNSIGNED override. A released copy should never have changed DRC code, so a mismatch there means the folder was
+changed after it was installed. Reinstall the release, or use a development copy (a source checkout) to run changed
+code.
 
 ## A development copy
 
@@ -80,6 +88,11 @@ change the app could therefore change what the first step runs, including the wi
 The service's own copies make sure that the administrator steps run checked code once that first step hands over to
 them, but they cannot vouch for the first step itself. None of these ways in is safer than another, so use the app's
 buttons. If a passphrase window or an administrator prompt appears when you did not ask for one, do not answer it.
+
+The very first setup of the service has nothing pinned yet. It checks the copy against the public key in the app
+folder, which a program running as you could have replaced together with the code before that first setup. The
+released-copy rule above does not change this: the pinning protects every later update, not the first install. Set up
+the service soon after installing a release, before running agents or untrusted scripts in that copy.
 
 A program that can run DRC can still learn a rule value by trying shapes of different sizes and seeing which ones fail.
 The service keeps the decks from being read and stops code changes from leaking them, but it cannot hide the values

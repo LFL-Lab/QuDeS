@@ -2,7 +2,7 @@
 (dist/QuDeS-macOS-<version>.zip) with the executable bits set,
 so it can be built on any OS. On a Mac, build_dmg.sh turns it into a .dmg.
 
-    uv run python packaging/macos/make_app.py
+    uv run python packaging/macos/make_app.py [--release]
 
 The app bundles the source (Resources/app) with the macOS DRC service
 scripts (packaging/macos/drc-*.sh). On start it copies that to
@@ -19,6 +19,7 @@ notarize, see build_dmg.sh (SIGN_ID).
 """
 from __future__ import annotations
 
+import os
 import shutil
 import stat
 import sys
@@ -93,9 +94,8 @@ fi
 
 UV="$(command -v uv || true)"
 if [ -z "$UV" ]; then
-  if ask "QuDeS needs uv (a Python package manager) to set up its Python environment. Install it now from astral.sh?" "Install uv"; then
-    curl -LsSf https://astral.sh/uv/install.sh | sh >>"$LOGS/setup.log" 2>&1
-    UV="$(command -v uv || echo "$HOME/.local/bin/uv")"
+  if ask "QuDeS needs uv (a Python package manager) to set up its Python environment. Install the pinned release from GitHub (checked against its SHA-256) into ~/.local/bin now?" "Install uv"; then
+    UV="$(sh "$RES/app/packaging/uv-bootstrap.sh" 2>>"$LOGS/setup.log" || true)"
   fi
   if [ ! -x "$UV" ]; then
     alert "uv is not installed - see https://docs.astral.sh/uv/ and open the app again."
@@ -174,5 +174,12 @@ def make() -> Path:
 
 
 if __name__ == '__main__':
-    p = make()
+    from build_payload import BuildError
+
+    if '--release' in sys.argv[1:]:  # committed files only, signed DRC code (packaging/build_payload.py)
+        os.environ['QUDES_RELEASE'] = '1'
+    try:
+        p = make()
+    except BuildError as exc:
+        sys.exit(f'make_app: {exc}')
     print(f'Built {p} ({p.stat().st_size / 1e6:.1f} MB) and {DIST / "macos" / APP}')

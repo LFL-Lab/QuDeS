@@ -127,6 +127,28 @@ def test_without_any_key_the_code_is_unsigned_and_no_key_is_pinned(world, capsys
     assert (world.lay.trust / 'packaging/drc_service_install.py').is_file()
 
 
+def test_a_released_copy_never_offers_to_install_unsigned_code(world):
+    """A payload built for release (packaging/release.json) installs signed code only: no UNSIGNED override."""
+    (world.app / inst.RELEASE_MARKER).write_text('{}')
+    world.answers.append('UNSIGNED')  # would be typed, but it is never asked
+    with pytest.raises(inst.SetupError, match='released copy'):
+        inst.stage_code(world.ctx)
+    assert world.answers == ['UNSIGNED'] and not world.lay.incoming.exists()
+    _sign(world.app, world.key)  # signed code installs as before
+    assert inst.stage_code(world.ctx) == world.lay.incoming and world.ctx.signed
+
+
+def test_a_released_copy_refuses_unsigned_added_files(world):
+    world.answers.append('UNSIGNED')
+    src = inst.stage_code(world.ctx)  # an earlier development copy
+    (src / 'backend/services/drc_deck.py').unlink()
+    (world.app / inst.RELEASE_MARKER).write_text('{}')
+    world.answers.append('UNSIGNED')
+    with pytest.raises(inst.SetupError, match='released copy'):
+        inst.add_unknown_files(world.ctx, src)
+    assert world.answers == ['UNSIGNED'] and not src.exists()
+
+
 def test_an_incomplete_app_is_refused(world):
     (world.app / 'backend/services/drc_dolan.py').unlink()
     with pytest.raises(inst.SetupError, match='drc_dolan.py is missing'):

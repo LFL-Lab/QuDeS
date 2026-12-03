@@ -110,10 +110,9 @@ because the service runs its own checked copy of it (`docs/drc-signing.md`). Uni
 unlocks the vault folder (an encrypted deck stays encrypted). Uninstalling leaves the recovery folder
 (`<drive>\QuDeS-DRC-recovery`; `/opt/qudes-drc-recovery` on Linux, `/Library/Application Support/QuDeS-DRC-recovery` on
 macOS) in place on purpose: it holds the recovery key and the decks set aside by Start over, and a later install reuses
-the key. Delete it yourself when you no longer need them. A first release must run `packaging/sign_drc.py keygen` and
-then `sign` (the key outside the app folder) and commit the manifest, its signature and the public key before the
-release is built; the repository ships none of the three, so until then every setup shows the unsigned prompt
-(`docs/drc-signing.md`).
+the key. Delete it yourself when you no longer need them. Each release runs `packaging/sign_drc.py sign` (the key
+outside the app folder) and commits the manifest and its signature before it is built (`docs/drc-signing.md`). A copy
+built with `--release` carries `packaging/release.json` and never offers the UNSIGNED override.
 
 **macOS.** Unzip the file and drag the app to Applications. On first open it
 copies itself to `~/Library/Application Support/QuDeS` and sets up the
@@ -122,7 +121,19 @@ time, right-click it and choose Open. Apple silicon only.
 
 **Linux.** Unpack the tarball and run `./install.sh` (`packaging/linux/install.sh`, the port of `setup-env.ps1`): it
 checks uv, git and Node.js, copies `app/` to `~/.local/share/QuDeS`, runs `uv sync`, `launcher/layout_setup.py` and
-`npm ci` with every cache inside the app folder, and adds a menu entry and a `qudes` command. `uninstall.sh` removes it.
+`npm ci` with every cache inside the app folder, and adds a menu entry and a `qudes` command. `uninstall.sh` removes it,
+moving `user_data` and `custom_components` next to the app folder first unless `--purge` is given.
+
+**uv.** When uv is missing, the setups download the release pinned in `packaging/uv-pin.txt` (the version CI uses)
+from GitHub and install it only if its SHA-256 matches the one recorded there: `setup-env.ps1` on Windows,
+`packaging/uv-bootstrap.sh` on Linux and macOS. To move to a newer uv, change `UV_VERSION` in the workflows and the
+version and hashes in `uv-pin.txt` together (from the `.sha256` files of uv's GitHub release); a test checks they agree.
+
+**Release builds.** `build_installer.ps1 -Release`, `make_tarball.py --release`, `make_app.py --release` and
+`QUDES_RELEASE=1 build_dmg.sh` build from git-tracked files only, refuse uncommitted changes and DRC code that is not
+signed for this version, and write `packaging/release.json`. Every build writes `FILES.sha256` into the payload, and
+`packaging/scan_payload.py <folder or archive>` checks a payload for files and text that must not ship. The release
+workflow and what it publishes are described in `docs/releasing.md`.
 
 **The DRC service.** Windows: `packaging/windows/drc-service-*.ps1` (a scheduled task as Local Service). Linux and
 macOS: `packaging/drc_service_install.py` with thin wrappers in `packaging/linux` and `packaging/macos` (a systemd unit

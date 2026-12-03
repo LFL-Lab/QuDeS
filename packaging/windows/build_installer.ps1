@@ -1,9 +1,13 @@
 # Builds the Windows setup wizard, dist\QuDeS-Setup-<version>.exe, with Inno Setup 6 (packaging\windows\QuDeS.iss).
 # The wizard asks where to install, copies the app, sets up its environments in a console window and adds the shortcuts.
 #
-#   powershell -ExecutionPolicy Bypass -File packaging\windows\build_installer.ps1
+#   powershell -ExecutionPolicy Bypass -File packaging\windows\build_installer.ps1 [-Release]
+#
+# -Release builds from committed files only, with the committed icons, signed DRC code and a commit-time version
+# (packaging/build_payload.py --release); it needs only uv, not the app's environment.
 #
 # Needs Inno Setup 6 on the build computer (once):  winget install -e --id JRSoftware.InnoSetup
+param([switch]$Release)
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $root = (Resolve-Path (Join-Path $here '..\..')).Path
@@ -19,9 +23,14 @@ if (-not $iscc) { throw 'Inno Setup 6 was not found. Install it once with:  wing
 
 Push-Location $root
 try {
-    & uv run python launcher/make_icons.py
-    if ($LASTEXITCODE -ne 0) { throw 'make_icons.py failed' }
-    & uv run python packaging/build_payload.py --target windows
+    if ($Release) {
+        # The committed icons, and only the package drc_verify.py needs (the version uv.lock pins)
+        & uv run --no-project --with 'cryptography==50.0.1' python packaging/build_payload.py --target windows --release
+    } else {
+        & uv run python launcher/make_icons.py
+        if ($LASTEXITCODE -ne 0) { throw 'make_icons.py failed' }
+        & uv run python packaging/build_payload.py --target windows
+    }
     if ($LASTEXITCODE -ne 0) { throw 'build_payload.py failed' }
 } finally {
     Pop-Location

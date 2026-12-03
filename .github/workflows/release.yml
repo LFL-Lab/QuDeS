@@ -1,0 +1,402 @@
+# Release builds: the Windows setup, the macOS app and the Linux tarball, each built in a clean job from a version tag
+# (packaging/build_payload.py --release: committed files only, DRC code signed for this version). Every payload and
+# archive is scanned (packaging/scan_payload.py), the installers are signed when the signing settings below exist,
+# and install, repair, upgrade and uninstall are tried on Windows and Linux. The last job writes SHA256SUMS, the
+# software bill of materials and the build provenance, and opens a DRAFT release for a maintainer to review and
+# publish. A manual run (Actions > Release > Run workflow) builds and tests the current commit without a release.
+#
+# Signing settings (repository variables and secrets; docs/releasing.md says how to make them):
+#   Windows (Azure Artifact Signing, OpenID Connect): variables AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_SUBSCRIPTION_ID,
+#     SIGNING_ENDPOINT, SIGNING_ACCOUNT, SIGNING_PROFILE
+#   macOS (Developer ID and notarization): variable MACOS_SIGN_ID; secrets MACOS_CERT_P12 (base64), MACOS_CERT_PASSWORD,
+#     APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD
+# Without them the installers are built unsigned and the draft release says so.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  UV_VERSION: "0.13.1"        # the same uv as ci.yml and packaging/uv-pin.txt
+  CRYPTOGRAPHY: "50.0.1"      # the version uv.lock pins; drc_verify.py needs it
+  NODE_VERSION: "22.12.0"     # the oldest Node.js 22 the app supports (packaging/README.md)
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false   # no caches in a release
+          python-version: "3.13"
+      - name: Version of this commit
+        id: version
+        run: |
+          v="$(uv run --no-project python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: The tag names that version
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          [ "$TAG" = "v$VERSION" ] || { echo "::error::The tag $TAG does not match pyproject.toml's version $VERSION."; exit 1; }
+      - name: The DRC code is signed for this version
+        run: |
+          uv run --no-project --with "cryptography==$CRYPTOGRAPHY" python -c "
+          import sys; sys.path.insert(0, 'packaging')
+          import build_payload as b
+          print(b.check_drc_signature(b.ROOT)['why'])"
+
+  linux:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          lfs: true
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false   # no caches in a release
+          python-version: "3.13"
+      - name: Build
+        run: uv run --no-project --with "cryptography==$CRYPTOGRAPHY" python packaging/linux/make_tarball.py --release
+      - name: Scan the payload and the tarball
+        run: uv run --no-project python packaging/scan_payload.py dist/payload/app dist/QuDeS-linux-*.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: linux
+          path: |
+            dist/QuDeS-linux-*.tar.gz
+            dist/payload-linux-files.sha256
+          if-no-files-found: error
+
+  macos:
+    needs: check
+    runs-on: macos-15
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      SIGN_ID: ${{ vars.MACOS_SIGN_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          lfs: true
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false   # no caches in a release
+          python-version: "3.13"
+      - name: Signing keychain
+        if: vars.MACOS_SIGN_ID != ''
+        env:
+          CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          kc="$RUNNER_TEMP/signing.keychain-db"
+          kcpass="$(uuidgen)"
+          security create-keychain -p "$kcpass" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$kcpass" "$kc"
+          printf '%s' "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple: -k "$kcpass" "$kc" >/dev/null
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          xcrun notarytool store-credentials qudes-notary --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \
+            --password "$APPLE_APP_PASSWORD" --keychain "$kc"
+          echo "NOTARY_PROFILE=qudes-notary" >> "$GITHUB_ENV"
+      - name: Build the app and the disk image (signed and notarized when set up)
+        env:
+          QUDES_RELEASE: "1"
+        run: ./packaging/macos/build_dmg.sh
+      - name: Check the signature
+        if: vars.MACOS_SIGN_ID != ''
+        run: |
+          codesign --verify --deep --strict --verbose=2 dist/macos/QuDeS.app
+          spctl --assess --type execute --verbose=2 dist/macos/QuDeS.app
+          xcrun stapler validate dist/QuDeS-*.dmg
+      - name: Scan the payload and the archive
+        run: uv run --no-project python packaging/scan_payload.py dist/payload/app dist/QuDeS-macOS-*.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: macos
+          path: |
+            dist/QuDeS-macOS-*.zip
+            dist/QuDeS-*.dmg
+            dist/payload-macos-files.sha256
+          if-no-files-found: error
+
+  windows:
+    needs: check
+    runs-on: windows-2025
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write   # only for Azure Artifact Signing's OpenID Connect login
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          lfs: true
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false   # no caches in a release
+          python-version: "3.13"
+      - name: Build
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File packaging\windows\build_installer.ps1 -Release
+      - name: Scan the payload
+        run: uv run --no-project python packaging/scan_payload.py dist/payload/app
+      - name: Azure login for signing
+        if: vars.SIGNING_ACCOUNT != ''
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906  # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign and timestamp the setup
+        if: vars.SIGNING_ACCOUNT != ''
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82  # v2.0.0
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          files-folder: ${{ github.workspace }}\dist
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Check the signature
+        if: vars.SIGNING_ACCOUNT != ''
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem dist\QuDeS-Setup-*.exe | Select-Object -First 1
+          $sig = Get-AuthenticodeSignature $exe.FullName
+          if ($sig.Status -ne 'Valid' -or -not $sig.TimeStamperCertificate) { throw "Signature: $($sig.Status) $($sig.StatusMessage)" }
+          "Signed by $($sig.SignerCertificate.Subject), timestamped by $($sig.TimeStamperCertificate.Subject)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: windows
+          path: |
+            dist/QuDeS-Setup-*.exe
+            dist/payload-windows-files.sha256
+          if-no-files-found: error
+
+  # Windows: install without the environments (as when that step fails), finish the setup by hand like the Start menu's
+  # "finish setup", upgrade over it, then uninstall; your files must survive the upgrade and the uninstall.
+  smoke-windows:
+    needs: windows
+    runs-on: windows-2025
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: windows
+          path: dist
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false   # no caches in a release
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false   # no caches in a release
+      - name: Install, finish the setup, upgrade, uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Get-ChildItem dist\QuDeS-Setup-*.exe | Select-Object -First 1).FullName
+          $app = 'C:\qudes-smoke\QuDeS'   # the system drive: the setup wants 10 GB free
+          function Install-App([string]$extra) {
+            $p = Start-Process $exe -Wait -PassThru -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', "/DIR=`"$app`"",
+                 "/LOG=`"$env:RUNNER_TEMP\setup.log`"", $extra)
+            if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup.log" -Tail 40; throw "setup exit $($p.ExitCode)" }
+          }
+          Install-App '/NOENV=1'
+          uv run --no-project python packaging/scan_payload.py $app
+          if ($LASTEXITCODE -ne 0) { throw 'the installed files did not pass the scan' }
+          & powershell -NoProfile -ExecutionPolicy Bypass -File "$app\setup\setup-env.ps1" -InstallDir $app -Quiet
+          if ($LASTEXITCODE -ne 0) { throw "finishing the setup failed ($LASTEXITCODE)" }
+          Push-Location $app   # the installed backend, not this checkout's
+          & "$app\.venv\Scripts\python.exe" -c "import backend.main"
+          $imported = $LASTEXITCODE
+          Pop-Location
+          if ($imported -ne 0) { throw 'the installed backend does not import' }
+          New-Item -ItemType Directory -Force "$app\user_data\designs", "$app\custom_components\mine" | Out-Null
+          Set-Content "$app\user_data\designs\keep.txt" 'mine'
+          Set-Content "$app\custom_components\mine\keep.py" 'MINE = 1'
+          Install-App '/NOENV=0'
+          foreach ($f in "$app\user_data\designs\keep.txt", "$app\custom_components\mine\keep.py") {
+            if (-not (Test-Path $f)) { throw "the upgrade lost $f" }
+          }
+          Start-Process "$app\unins000.exe" -Wait -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES'
+          Start-Sleep -Seconds 15   # the uninstaller finishes in a copy of itself
+          foreach ($f in "$app\user_data\designs\keep.txt", "$app\custom_components\mine\keep.py") {
+            if (-not (Test-Path $f)) { throw "the uninstall removed $f" }
+          }
+          foreach ($d in 'backend', 'frontend', 'launcher', '.venv') {
+            if (Test-Path "$app\$d") { throw "the uninstall left $d" }
+          }
+          'install, finish setup, upgrade and uninstall: passed'
+
+  # Linux: an install stopped half way and run again, a repair over a finished install, then the uninstall; your files
+  # must survive.
+  smoke-linux:
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: linux
+          path: dist
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false   # no caches in a release
+      - name: System libraries the app loads
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libgl1 libglu1-mesa libopengl0 libegl1 libxft2 libxcursor1 libxinerama1 \
+            libxrender1 libxkbcommon0 libfontconfig1
+      - name: Install (uv from the pinned bootstrap), interrupted and repeated, repair, uninstall
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/unpacked"
+          tar -xzf dist/QuDeS-linux-*.tar.gz -C "$RUNNER_TEMP/unpacked"
+          src="$(echo "$RUNNER_TEMP"/unpacked/QuDeS-linux-*)"
+          app="$RUNNER_TEMP/QuDeS"
+          # the pinned uv bootstrap, on its own (a runner may already have a uv on the PATH)
+          HOME="$RUNNER_TEMP/home" sh "$src/app/packaging/uv-bootstrap.sh"
+          "$RUNNER_TEMP/home/.local/bin/uv" --version
+          timeout 120 "$src/install.sh" --prefix "$app" --yes --no-desktop || echo "first run stopped (exit $?)"
+          "$src/install.sh" --prefix "$app" --yes --no-desktop
+          (cd "$app" && .venv/bin/python -c "import backend.main")
+          mkdir -p "$app/user_data/designs" "$app/custom_components/mine"
+          echo mine > "$app/user_data/designs/keep.txt"
+          echo 'MINE = 1' > "$app/custom_components/mine/keep.py"
+          "$src/install.sh" --prefix "$app" --yes --no-desktop
+          test -f "$app/user_data/designs/keep.txt"
+          test -f "$app/custom_components/mine/keep.py"
+          "$app/packaging/linux/uninstall.sh" --prefix "$app" --yes
+          test ! -e "$app"
+          test -f "$app-user_data/designs/keep.txt"
+          test -f "$app-custom_components/mine/keep.py"
+          echo 'install, retry, repair and uninstall: passed'
+
+  release:
+    needs: [check, linux, macos, windows, smoke-windows, smoke-linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write        # the draft release
+      id-token: write        # the build provenance (Sigstore)
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false   # no caches in a release
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false   # no caches in a release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: out
+          merge-multiple: true
+      - name: Software bill of materials
+        run: |
+          mkdir -p out/sbom
+          uv export --frozen --no-dev --preview-features sbom-export --format cyclonedx1.5 -o out/sbom/python-app.cdx.json
+          for env in layout_env mesh_env; do
+            uv export --frozen --no-dev --preview-features sbom-export --format cyclonedx1.5 --project "tools/$env" \
+              -o "out/sbom/python-$env.cdx.json"
+          done
+          for folder in frontend tools/claude_code tools/agents/codex tools/agents/copilot tools/agents/gemini tools/agents/grok; do
+            name="$(echo "$folder" | tr '/' '-')"
+            (cd "$folder" && npm sbom --sbom-format cyclonedx --package-lock-only) > "out/sbom/npm-$name.cdx.json"
+          done
+          tar -czf out/QuDeS-sbom.tar.gz -C out sbom
+          rm -rf out/sbom
+      - name: Checksums
+        run: |
+          cd out
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+      - name: Build provenance
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-path: |
+            out/QuDeS-*
+            out/SHA256SUMS
+      - name: Draft release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.check.outputs.version }}
+          REPO: ${{ github.repository }}
+          WIN_SIGNED: ${{ vars.SIGNING_ACCOUNT != '' }}
+          MAC_SIGNED: ${{ vars.MACOS_SIGN_ID != '' }}
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          {
+            echo "QuDeS $VERSION. Built from $TAG by this repository's Release workflow."
+            echo
+            echo "Check a download before you open it: compare its SHA-256 with SHA256SUMS, and"
+            [ "$PRIVATE" = true ] && echo "(build provenance is added once the repository is public)" \
+              || echo "\`gh attestation verify <file> --repo $REPO\` checks that this workflow built it."
+            echo
+            [ "$WIN_SIGNED" = true ] && echo "The Windows setup is signed and timestamped." \
+              || echo "**The Windows setup is NOT signed.** Do not publish this draft until it is."
+            [ "$MAC_SIGNED" = true ] && echo "The macOS disk image is signed and notarized." \
+              || echo "**The macOS app is NOT signed or notarized.** Do not publish this draft until it is."
+            echo
+            echo "QuDeS-sbom.tar.gz holds the software bill of materials (CycloneDX) of every locked dependency;"
+            echo "payload-<os>-files.sha256 lists every file each installer ships."
+          } > notes.md
+          gh release create "$TAG" --repo "$REPO" --draft --verify-tag --title "QuDeS $VERSION" --notes-file notes.md out/*

@@ -503,6 +503,17 @@ def ensure_python(ctx: Ctx, uv: str) -> None:
         pins.write_text('\n'.join(PACKAGES), encoding='utf-8')
 
 
+# A copy built for release (packaging/build_payload.py --release) installs only signed code: no UNSIGNED override.
+RELEASE_MARKER = 'packaging/release.json'
+RELEASE_REFUSAL = ('this is a released copy of QuDeS, which installs only DRC code signed by the release key. Reinstall '
+                   'the release from its official download; nothing was changed.')
+
+
+def is_release_copy(app: Path) -> bool:
+    """Whether `app` was built for release (it carries RELEASE_MARKER)."""
+    return (Path(app) / RELEASE_MARKER).is_file()
+
+
 def installed_copy(lay: Layout, f: str) -> Path:
     """Where the service keeps its copy of a signed file: the code in the home, the scripts in trust/."""
     return lay.home / f if f.startswith('backend/') else lay.trust / f
@@ -551,6 +562,9 @@ def stage_code(ctx: Ctx) -> Path:
             say(f'  From now on this service takes only DRC code signed with the release key {result["key"]}. Compare it '
                 'with the fingerprint that sign_drc.py keygen printed.')
         return inc
+    if is_release_copy(ctx.app):
+        shutil.rmtree(inc, ignore_errors=True)
+        raise SetupError(f'the DRC code is not signed ({result["why"]}): {RELEASE_REFUSAL}')
     changed = [f for f in SIGNED_FILES if not installed_copy(lay, f).is_file()
                or text_hash(installed_copy(lay, f)) != text_hash(inc / f)]
     say(f'This DRC code is not signed by the release key the service trusts: {result["why"]}.', 'yellow')
@@ -599,6 +613,9 @@ def add_unknown_files(ctx: Ctx, inc: Path) -> None:
             raise SetupError(f'the files added for this installer are not signed by the release key ({ok["why"]}); '
                              'nothing was changed.')
         return
+    if is_release_copy(ctx.app):
+        shutil.rmtree(inc, ignore_errors=True)
+        raise SetupError(f'the added DRC files are not signed: {RELEASE_REFUSAL}')
     say('This installer also installs these files, which the service does not have and the installer that checked the '
         'code did not show:', 'yellow')
     for f in missing:
