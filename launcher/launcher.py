@@ -1,24 +1,29 @@
 """Desktop launcher for QuDeS: starts the FastAPI backend,
-the HPC server, the assistant host and the Vite frontend, opens the app in the default browser, and shows a
+the HPC server, the assistant host and the web server, opens the app in the default browser, and shows a
 small window while they run - closing it (or Quit) stops them all.
 
     <venv python> launcher/launcher.py [--setup] [--no-browser]
-        [--web-port 5174] [--api-port 8767] [--console] [--use-this-python]
+        [--web-port 5174] [--api-port 8767] [--console] [--use-this-python] [--built-ui]
+
+The web server of an installed app (a VERSION file, which the installers add) is backend/web_server.py: it serves the
+built web app in frontend/dist and needs no Node.js. A source folder runs the Vite dev server instead, which rebuilds
+the page on every saved change; --built-ui runs the installed app's server there too (after `npm run build`).
 
 --use-this-python (or QUDES_APP_PYTHON=<python>) runs the app with an environment set up by conda or pip instead of the
 project's .venv; that environment is then the user's to keep up to date (requirements/app.txt).
 
 What the desktop shortcut (Windows) and the .app bundle (macOS) run. Stdlib
 only, so it also runs before the project environment exists: with --setup
-(the macOS app) a missing or out-of-date .venv is created with `uv sync` and
-the frontend's node_modules with `npm ci`, with progress in the window.
+(the macOS app) a missing or out-of-date .venv is created with `uv sync` (and,
+in a source folder, the frontend's node_modules with `npm ci`), with progress
+in the window.
 
 If the app is already running on those ports, it just opens the browser.
 
 Four processes run: the backend, the HPC server (backend/hpc_server.py: the
 one that holds the cluster login, so restarting the backend never logs the user
 out of the HPC), the assistant host (backend/assistant_server.py: the sidebar's
-Claude Code chats, so restarting the backend never cuts them off) and Vite. The
+Claude Code chats, so restarting the backend never cuts them off) and the web server. The
 HPC server is not restarted on code changes - only when the app is restarted.
 The assistant host is restarted when its own code changes, once no chat is busy,
 and the open tabs reopen their chats resumed (claude_code.py and statusline.py
@@ -131,9 +136,10 @@ def venv_python(console: bool = True) -> Path:
 
 
 # A secret made at each start of the app: the backends (main, HPC, assistant) serve only requests that carry it
-# (backend/services/local_guard.py). Vite's proxy adds it only for the browser this launcher opened (a cookie it
-# gets from OPEN_PATH, frontend/qudesGate.js), so another account on this computer or a page from another local
-# port cannot use them. The same one for the whole run (backend restarts included).
+# (backend/services/local_guard.py). The web server's proxy adds it only for the browser this launcher opened (a
+# cookie it gets from OPEN_PATH: frontend/qudesGate.js for Vite, backend/web_server.py for the built web app), so
+# another account on this computer or a page from another local port cannot use them. The same one for the whole run
+# (backend restarts included).
 TOKEN = os.environ.get('QUDES_TOKEN') or secrets.token_urlsafe(32)
 TOKEN_HEADER = 'X-QuDeS-Token'
 OPEN_PATH = '/__qudes/open'  # gives the browser the cookie (frontend/qudesGate.js)
@@ -250,7 +256,8 @@ def _hash(path: Path) -> str:
 
 
 class Launcher:
-    def __init__(self, web_port: int, api_port: int, setup: bool, open_browser: bool, status):
+    def __init__(self, web_port: int, api_port: int, setup: bool, open_browser: bool, status,
+                 built_ui: bool | None = None):
         self.web_port, self.api_port = web_port, api_port
         self.hpc_port = api_port + 1  # the HPC server (holds the cluster login)
         self.assistant_port = api_port + 2  # the assistant host (runs the sidebar's Claude Code chats)
@@ -261,6 +268,8 @@ class Launcher:
         self.url = f'http://localhost:{web_port}/'
         self.stopping = False
         self.dev = not (ROOT / 'VERSION').is_file()  # a source folder being edited
+        # The built web app and backend/web_server.py (an installed app, or --built-ui), else the Vite dev server.
+        self.built_ui = (not self.dev) if built_ui is None else built_ui
         self.backend: subprocess.Popen | None = None
         self.hpc: subprocess.Popen | None = None
         self.assistant: subprocess.Popen | None = None
@@ -276,20 +285,20 @@ class Launcher:
         env['PATH'] = os.pathsep.join([env.get('PATH', '')] + [str(p) for p in EXTRA_PATH if p.is_dir()])
         env['PYTHONPATH'] = str(ROOT)
         env['ANSYS_SIM_WEB_PORT'] = str(self.api_port)
-        # Tells the backend to leave the HPC routes to the HPC server, and Vite where to send them.
+        # Tells the backend to leave the HPC routes to the HPC server, and the web server where to send them.
         env['ANSYS_SIM_HPC_PORT'] = str(self.hpc_port)
         # ... and the sidebar's Claude Code sessions to the assistant host.
         env['ANSYS_SIM_ASSISTANT_PORT'] = str(self.assistant_port)
-        env['ANSYS_SIM_WEB_HOST'] = '127.0.0.1'  # only the Vite proxy talks to it
+        env['ANSYS_SIM_WEB_HOST'] = '127.0.0.1'  # only the web server's proxy talks to it
         # Never uvicorn's reload (see the module docstring): watch_code()
         # restarts the backend on code changes instead.
         env['ANSYS_SIM_WEB_RELOAD'] = '0'
-        env['QUDES_TOKEN'] = TOKEN  # the backends require it, Vite's proxy sends it
+        env['QUDES_TOKEN'] = TOKEN  # the backends require it, the web server's proxy sends it
         env['QUDES_WEB_PORT'] = str(self.web_port)
         env['PYTHONUNBUFFERED'] = '1'
         env.pop('VIRTUAL_ENV', None)
-        # Temp files of the backend, Vite and everything they start (AEDT, gmsh, Julia) stay in the app folder, as
-        # backend/services/app_paths.py's use_app_temp does.
+        # Temp files of the backend, the web server and everything they start (AEDT, gmsh, Julia) stay in the app
+        # folder, as backend/services/app_paths.py's use_app_temp does.
         tmp = Path(os.environ.get('QUDES_DATA_DIR') or ROOT / 'user_data') / 'tmp'
         tmp.mkdir(parents=True, exist_ok=True)
         env['TMP'] = env['TEMP'] = env['TMPDIR'] = str(tmp)
@@ -353,6 +362,15 @@ class Launcher:
                                '"xcode-select --install") and start the app again.')
         self.run_step('Setting up the Python environment (uv sync)', [uv, 'sync', '--frozen'], ROOT, 'setup.log')
         stamp.write_text(want)
+
+    def ensure_built_ui(self) -> None:
+        """The built web app must be there: an installer brings it, a source folder makes it with `npm run build`."""
+        if (FRONTEND / 'dist' / 'index.html').is_file():
+            return
+        if self.dev:
+            raise RuntimeError('The web app is not built (frontend/dist is missing). Run `npm run build` in frontend, '
+                               'or start without --built-ui.')
+        raise RuntimeError(f'The web app is missing from this install (frontend/dist). Install {APP_NAME} again.')
 
     def ensure_node_modules(self) -> None:
         vite = FRONTEND / 'node_modules' / 'vite' / 'bin' / 'vite.js'
@@ -428,11 +446,14 @@ class Launcher:
                                    f'ports (--web-port / --api-port; the HPC server uses the API port + 1, the '
                                    f'assistant the API port + 2).')
         self.ensure_env()
-        self.ensure_node_modules()
+        if self.built_ui:
+            self.ensure_built_ui()
+        else:
+            self.ensure_node_modules()
         self.ensure_claude_code()
         self.ensure_layout_tools()
-        node = find('node')
-        if not node:
+        node = None if self.built_ui else find('node')
+        if not self.built_ui and not node:
             raise RuntimeError('Node.js is not installed. Install the LTS from https://nodejs.org and start again.')
         if not http_ok(hpc_api):
             self.status('Starting the HPC server ...')
@@ -444,8 +465,11 @@ class Launcher:
             self.status('Starting the backend ...')
             self.start_backend()
         self.status('Starting the web app ...')
-        self.procs.append(self.popen([node, FRONTEND / 'node_modules' / 'vite' / 'bin' / 'vite.js'], FRONTEND,
-                                     'frontend.log'))
+        if self.built_ui:
+            self.procs.append(self.popen([venv_python(), ROOT / 'backend' / 'web_server.py'], ROOT, 'frontend.log'))
+        else:
+            self.procs.append(self.popen([node, FRONTEND / 'node_modules' / 'vite' / 'bin' / 'vite.js'], FRONTEND,
+                                         'frontend.log'))
         t0 = time.time()
         while time.time() - t0 < 180:
             if self.stopping:
@@ -828,7 +852,8 @@ def run_window(args) -> int:
     icon_error = set_window_icon(root, Path(__file__).resolve().parent / 'icons')
     events: queue.Queue = queue.Queue()
     launcher = Launcher(args.web_port, args.api_port, args.setup, not args.no_browser,
-                        lambda text, kind='info': events.put((kind, text)))
+                        lambda text, kind='info': events.put((kind, text)),
+                        built_ui=True if args.built_ui else None)
 
     frame = ttk.Frame(root, padding=16)
     frame.grid()
@@ -957,7 +982,8 @@ def run_window(args) -> int:
 
 def run_console(args) -> int:
     launcher = Launcher(args.web_port, args.api_port, args.setup, not args.no_browser,
-                        lambda text, kind='info': print(f'[{kind}] {text}', flush=True))
+                        lambda text, kind='info': print(f'[{kind}] {text}', flush=True),
+                        built_ui=True if args.built_ui else None)
     try:
         launcher.start()
         print('Press Ctrl+C to stop.', flush=True)
@@ -981,6 +1007,9 @@ def main(argv=None) -> int:
     ap.add_argument('--web-port', type=int, default=int(os.environ.get('QUDES_WEB_PORT', 5174)))
     ap.add_argument('--api-port', type=int, default=int(os.environ.get('ANSYS_SIM_WEB_PORT', 8767)))
     ap.add_argument('--setup', action='store_true', help='create / update .venv and node_modules when needed')
+    ap.add_argument('--built-ui', action='store_true',
+                    help='serve the built web app (frontend/dist, `npm run build`) with backend/web_server.py instead '
+                         'of the Vite dev server; an installed app always does')
     ap.add_argument('--no-browser', action='store_true')
     ap.add_argument('--console', action='store_true', help='no window: log to the terminal, Ctrl+C stops')
     ap.add_argument('--use-this-python', action='store_true',

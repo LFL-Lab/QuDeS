@@ -48,8 +48,8 @@ class FakeLauncher:
 
     instances = []
 
-    def __init__(self, web_port, api_port, setup, open_browser, status):
-        self.web_port, self.api_port, self.setup = web_port, api_port, setup
+    def __init__(self, web_port, api_port, setup, open_browser, status, built_ui=None):
+        self.web_port, self.api_port, self.setup, self.built_ui = web_port, api_port, setup, built_ui
         self.open_browser, self.status = open_browser, status
         self.url = f'http://localhost:{web_port}/'
         self.logs = Path('D:/app/user_data/logs')
@@ -82,7 +82,7 @@ class FakeLauncher:
 
 
 def args(**kw):
-    base = dict(web_port=5174, api_port=8767, setup=False, no_browser=False, console=False)
+    base = dict(web_port=5174, api_port=8767, setup=False, no_browser=False, console=False, built_ui=False)
     return SimpleNamespace(**{**base, **kw})
 
 
@@ -134,8 +134,8 @@ def scripted(mod, monkeypatch):
     script = {'start': lambda status: None, 'gone': None}
 
     class Scripted(FakeLauncher):
-        def __init__(self, *a):
-            super().__init__(*a)
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k)
             self.start_does, self.gone = script['start'], script['gone']
     FakeLauncher.instances = []
     monkeypatch.setattr(mod, 'Launcher', Scripted)
