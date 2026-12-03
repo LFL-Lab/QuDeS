@@ -60,9 +60,12 @@ frontend change.
 
 `.github/workflows/security.yml` runs on every pull request, every push to `main` and once a week. It checks the
 locked Python packages of the three uv environments and the npm packages of the web app and the assistant's agents
-against the published advisories, and checks the workflows with [zizmor](https://docs.zizmor.sh). Run the Python
-check yourself with `uv run --no-project python packaging/audit_dependencies.py` and the npm one with `npm audit` in
-the folder of a `package-lock.json`. To fix a match, upgrade that package in its lock (`uv lock --upgrade-package
+against the published advisories, and checks the workflows with [zizmor](https://docs.zizmor.sh). Its weekly run
+(and a manual one) also checks the Julia manifests of the optional Julia tooling and the wheels in `packaging/wheels`
+with the native libraries inside them, against the OSV database. Run the Python check yourself with
+`uv run --no-project python packaging/audit_dependencies.py`, the Julia and wheel one with
+`uv run --no-project python packaging/audit_bundled.py` and the npm one with `npm audit` in the folder of a
+`package-lock.json`. To fix a match, upgrade that package in its lock (`uv lock --upgrade-package
 NAME`, `npm audit fix`), export the requirements files again and run the tests.
 
 The workflows pin every action, and `.pre-commit-config.yaml` every hook, to a commit, with the version in a comment.

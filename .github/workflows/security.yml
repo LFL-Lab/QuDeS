@@ -1,6 +1,7 @@
 # Security checks: known vulnerabilities in the locked Python and npm packages, and the workflows' own safety. They run
 # on every pull request and push to main, and once a week, so an advisory published after a lock was last changed
-# still turns up. Needs no secrets.
+# still turns up. The weekly and manual runs also check the Julia manifests and the wheels in packaging/wheels.
+# Needs no secrets.
 name: Security checks
 
 on:
@@ -35,6 +36,24 @@ jobs:
           version: ${{ env.UV_VERSION }}
           python-version: "3.13"
       - run: uv run --no-project python packaging/audit_dependencies.py
+
+  # What the uv locks do not hold: the Julia manifests of the optional Julia tooling and the prebuilt wheels in
+  # packaging/wheels with the native libraries they bundle (packaging/audit_bundled.py, OSV database). Weekly and by
+  # hand only, not on pull requests: the Julia standard libraries that Julia itself pins can match advisories that no
+  # pull request here can fix.
+  julia-and-wheels:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.13"
+      - run: uv run --no-project python packaging/audit_bundled.py
 
   # The web app and the assistant's agent packages; npm reads the lockfile, so nothing is installed
   npm-packages:
