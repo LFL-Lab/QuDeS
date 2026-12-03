@@ -69,6 +69,48 @@ function Test-NodeVersion([string]$node) {
     $major = [int]$Matches[1]; $minor = [int]$Matches[2]
     return ($major -gt 22) -or ($major -eq 22 -and $minor -ge 12) -or ($major -eq 20 -and $minor -ge 19)
 }
+# Installs the uv named in <app>\packaging\uv-pin.txt into %USERPROFILE%\.local\bin: downloads its release archive from
+# GitHub, checks the SHA-256 against the pin, and only then unpacks it. Nothing is piped into a shell.
+function Install-PinnedUv {
+    $pin = Join-Path $InstallDir 'packaging\uv-pin.txt'
+    if (-not (Test-Path $pin)) { Write-Host "  $pin is missing." -ForegroundColor Yellow; return }
+    $lines = Get-Content $pin | Where-Object { $_ -and -not $_.StartsWith('#') }
+    $version = ($lines | Where-Object { $_ -match '^version\s+(\S+)' } | ForEach-Object { $Matches[1] } | Select-Object -First 1)
+    $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'aarch64' } else { 'x86_64' }
+    $archive = "uv-$arch-pc-windows-msvc.zip"
+    $want = ($lines | Where-Object { $_ -match "^([0-9a-f]{64})\s+$([regex]::Escape($archive))$" } | ForEach-Object { $Matches[1] } | Select-Object -First 1)
+    if (-not $version -or -not $want) { Write-Host "  $pin names no hash for $archive." -ForegroundColor Yellow; return }
+    $tmp = Join-Path $InstallDir '.setup\uv-download'  # on the install drive, like the other downloads
+    New-Item -ItemType Directory -Force $tmp | Out-Null
+    try {
+        $zip = Join-Path $tmp $archive
+        $url = "https://github.com/astral-sh/uv/releases/download/$version/$archive"
+        Say "Downloading uv $version ($url) ..."
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip
+        $got = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+        if ($got -ne $want) {
+            Write-Host "  $archive has SHA-256 $got, not the pinned $want; nothing was installed." -ForegroundColor Red
+            return
+        }
+        Expand-Archive -Path $zip -DestinationPath (Join-Path $tmp 'x') -Force
+        $dest = Join-Path $env:USERPROFILE '.local\bin'
+        New-Item -ItemType Directory -Force $dest | Out-Null
+        foreach ($exe in 'uv.exe', 'uvx.exe', 'uvw.exe') {
+            $f = Get-ChildItem -Path (Join-Path $tmp 'x') -Recurse -Filter $exe | Select-Object -First 1
+            if ($f) { Copy-Item $f.FullName (Join-Path $dest $exe) -Force }
+        }
+        # Put the folder on the user's PATH, as uv's own installer does, so a terminal and the launcher find it.
+        $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+        if (-not (($userPath -split ';') -contains $dest)) {
+            [Environment]::SetEnvironmentVariable('Path', (($userPath, $dest) | Where-Object { $_ }) -join ';', 'User')
+        }
+    } catch {
+        Write-Host "  Installing uv failed: $($_.Exception.Message)" -ForegroundColor Yellow
+    } finally {
+        Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
 function Node-Version([string]$node) {
     if (-not $node) { return 'not found' }
     return (& $node --version 2>$null | Select-Object -First 1)
@@ -87,8 +129,8 @@ $winget = Find-Tool 'winget' @()
 $uv = Find-Tool 'uv' $uvExtra
 if (-not $uv) {
     Write-Host 'uv (the Python package manager the app uses) is not installed.'
-    if (Ask 'Install uv now (from astral.sh, for this user)?') {
-        powershell -NoProfile -ExecutionPolicy ByPass -Command 'irm https://astral.sh/uv/install.ps1 | iex'
+    if (Ask 'Install uv now (the pinned release from GitHub, checked against its SHA-256, into your .local\bin)?') {
+        Install-PinnedUv
         Refresh-Path
         $uv = Find-Tool 'uv' $uvExtra
     }

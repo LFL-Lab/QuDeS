@@ -80,8 +80,8 @@ echo
 UV="$(find_tool uv)"
 if [ -z "$UV" ]; then
   echo 'uv (the Python package manager the app uses) is not installed.'
-  if ask 'Install uv now (from astral.sh, for this user)?'; then
-    curl -LsSf https://astral.sh/uv/install.sh | sh
+  if ask 'Install uv now (the pinned release from GitHub, checked against its SHA-256, into ~/.local/bin)?'; then
+    sh "$SRC/packaging/uv-bootstrap.sh" >/dev/null || warn 'Installing uv failed (see above).'
     UV="$(find_tool uv)"
   fi
   [ -n "$UV" ] || fail 'uv is required: see https://docs.astral.sh/uv/getting-started/installation/ and run this again.'
