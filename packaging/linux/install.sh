@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Installs QuDeS on Linux (the twin of packaging/windows/setup-env.ps1 plus the Windows setup's copy step): checks
-# that uv, git and Node.js 20.19+ or 22.12+ are there (offering to install uv), copies the app into its folder, then
-# sets up the environments - `uv sync` (Python), the design tools (gdswell, gdsfactory, Meshwell / Gmsh, Julia + DeviceLayout.jl)
-# and `npm ci` (the web app, Claude Code for the Assistant) - and adds a menu entry and a `qudes` command.
+# that uv and git are there (offering to install uv) and looks for Node.js, copies the app into its folder, then sets
+# up the environments - `uv sync` (Python), the design tools (gdswell, gdsfactory, Meshwell / Gmsh, Julia +
+# DeviceLayout.jl) and, with Node.js, Claude Code for the Assistant - and adds a menu entry and a `qudes` command.
+# A release brings the built web app and needs Node.js only for the Assistant (Node.js 22 or newer). A source
+# checkout runs the Vite dev server, so there Node.js 20.19+ or 22.12+ is required and `npm ci` installs the web app.
 #
 #   ./install.sh [--prefix DIR] [--yes] [--no-desktop] [--check-only]
 #
 # Run it from the unpacked release (QuDeS-linux-<version>/, next to its app/ folder) or from a source checkout
 # (packaging/linux/install.sh: the checkout itself is the app). Default folder: ~/.local/share/QuDeS. Running it again
-# repairs or upgrades an installation: environments, node_modules, Julia, user_data and your components are kept.
+# repairs or upgrades an installation: environments, Julia, user_data and your components are kept.
 # Everything the app downloads stays inside its folder (uv's Python and caches too), nothing goes to the home folder
 # but the menu entry, the icon and the ~/.local/bin/qudes link.
 # Exit code 0 = ready, 1 = something is missing or failed.
@@ -43,13 +45,18 @@ ask() {  # ask "question" -> 0 for yes
   case "$a" in y|Y|yes|YES) return 0 ;; *) return 1 ;; esac
 }
 short_hash() { sha256sum "$1" | cut -c1-16; }
-# The web app's build tool (Vite 8) needs Node.js 20.19+ or 22.12+ (23 and later included).
+# node_ok node [vite]: Claude Code (the Assistant) needs Node.js 22 or newer; the web app's build tool (Vite 8), which
+# only a source checkout runs, needs 20.19+ or 22.12+ (23 and later included).
 node_ok() {
   local v major minor
   v="$("$1" --version 2>/dev/null | head -1)"
   [[ "$v" =~ ^v([0-9]+)\.([0-9]+) ]] || return 1
   major=${BASH_REMATCH[1]}; minor=${BASH_REMATCH[2]}
-  [ "$major" -gt 22 ] || { [ "$major" -eq 22 ] && [ "$minor" -ge 12 ]; } || { [ "$major" -eq 20 ] && [ "$minor" -ge 19 ]; }
+  if [ "${2:-}" = vite ]; then
+    [ "$major" -gt 22 ] || { [ "$major" -eq 22 ] && [ "$minor" -ge 12 ]; } || { [ "$major" -eq 20 ] && [ "$minor" -ge 19 ]; }
+  else
+    [ "$major" -ge 22 ]
+  fi
 }
 find_tool() {  # find_tool name -> its path (the PATH, then the usual user install places)
   local c
@@ -87,14 +94,28 @@ if [ -z "$UV" ]; then
   [ -n "$UV" ] || fail 'uv is required: see https://docs.astral.sh/uv/getting-started/installation/ and run this again.'
 fi
 GIT="$(find_tool git)" || fail 'git is needed to fetch Qiskit Metal, pyEPR and SQuADDS: install it (e.g. sudo apt install git) and run this again.'
+# A release carries the built web app (frontend/dist); a source checkout runs the Vite dev server.
+BUILT=0; [ -f "$SRC/VERSION" ] && BUILT=1
 NODE="$(find_tool node)"
-if [ -z "$NODE" ] || ! node_ok "$NODE"; then
-  found=none
-  [ -n "$NODE" ] && found="$("$NODE" --version)"
-  fail "Node.js 20.19+ or 22.12+ (21 and 22.0 to 22.11 are too old) is required (found: $found). Install the LTS (https://nodejs.org, or your distribution's nodejs package if it is new enough, or nvm) and run this again."
+found=none
+[ -n "$NODE" ] && found="$("$NODE" --version)"
+if [ $BUILT -eq 0 ]; then
+  if [ -z "$NODE" ] || ! node_ok "$NODE" vite; then
+    fail "Node.js 20.19+ or 22.12+ (21 and 22.0 to 22.11 are too old) is required to run the web app from a source checkout (found: $found). Install the LTS (https://nodejs.org, or your distribution's nodejs package if it is new enough, or nvm) and run this again."
+  fi
+elif [ -z "$NODE" ] || ! node_ok "$NODE"; then
+  warn "Node.js 22 or newer was not found (found: $found). The app works without it; only the Assistant panel (Claude Code) needs it. Install the LTS (https://nodejs.org, or nvm) and run this again to add the Assistant."
+  NODE=''
 fi
-NPM="$(dirname "$NODE")/npm"
-[ -x "$NPM" ] || NPM="$(find_tool npm)" || fail 'npm was not found next to node.'
+NPM=''
+if [ -n "$NODE" ]; then
+  NPM="$(dirname "$NODE")/npm"
+  [ -x "$NPM" ] || NPM="$(find_tool npm)" || NPM=''
+  if [ -z "$NPM" ]; then
+    [ $BUILT -eq 1 ] || fail 'npm was not found next to node.'
+    warn 'npm was not found next to node: going on without the Assistant panel.'
+  fi
+fi
 for t in rsync curl; do command -v "$t" >/dev/null 2>&1 || warn "$t is not installed: copying the app (rsync) or the uv download (curl) needs it."; done
 # The OpenGL, X11, keyboard and font libraries that Qt (PySide6), VTK and Gmsh load. Qiskit Metal imports Gmsh, which
 # links GLU, libOpenGL and the X11 libraries of its window, so without them no Qiskit Metal design builds. Most desktops
@@ -119,7 +140,7 @@ FREE=$(df -Pk "$PREFIX" | awk 'NR==2 {printf "%d", $4 / 1048576}')
 echo "  Free disk space at $PREFIX: $FREE GB (everything is kept there)"
 [ "$FREE" -ge "$NEED" ] || fail "Not enough free disk space: $FREE GB free, about $NEED GB are needed."
 if [ $CHECK_ONLY -eq 1 ]; then
-  printf '\033[32mChecks passed.\033[0m (uv %s, git, node %s)\n' "$("$UV" --version | cut -d' ' -f2)" "$("$NODE" --version)"
+  printf '\033[32mChecks passed.\033[0m (uv %s, git, node %s)\n' "$("$UV" --version | cut -d' ' -f2)" "$([ -n "$NODE" ] && "$NODE" --version || echo none)"
   exit 0
 fi
 
@@ -128,7 +149,7 @@ if [ "$SRC" != "$PREFIX" ]; then
   say "Copying the app into $PREFIX ..."
   command -v rsync >/dev/null 2>&1 || fail 'rsync is needed to copy the app: install it (e.g. sudo apt install rsync).'
   # the code folders are replaced (files a release removed go); the rest is only added to, never deleted
-  for d in backend launcher packaging assistant frontend/src frontend/public; do
+  for d in backend launcher packaging assistant frontend/src frontend/public frontend/dist; do
     if [ -d "$SRC/$d" ]; then mkdir -p "$PREFIX/$d"; rsync -a --delete --exclude __pycache__ "$SRC/$d/" "$PREFIX/$d/" || fail "Copying $d failed."; fi
   done
   rsync -a --exclude .venv --exclude node_modules "$SRC/" "$PREFIX/" || fail 'Copying the app failed.'
@@ -161,16 +182,21 @@ if ! .venv/bin/python launcher/layout_setup.py --root "$PREFIX" --uv "$UV"; then
   warn 'Some design tools could not be set up (see above). The app still works; run launcher/layout_setup.py later to retry.'
 fi
 
-cd "$PREFIX/frontend" || fail 'The frontend folder is missing.'
-H="$(short_hash package-lock.json)"
-if [ -f node_modules/.lock-hash ] && [ "$(cat node_modules/.lock-hash)" = "$H" ]; then
-  say 'The web app packages are unchanged - keeping them.'
+if [ $BUILT -eq 1 ]; then
+  # the web app's packages and public folder that versions before the built web app installed
+  rm -rf "$PREFIX/frontend/node_modules" "$PREFIX/frontend/public"
 else
-  say 'Installing the web app (npm ci) ...'
-  "$NPM" ci --no-audit --no-fund || fail 'npm ci failed - see the messages above.'
-  printf '%s' "$H" > node_modules/.lock-hash
+  cd "$PREFIX/frontend" || fail 'The frontend folder is missing.'
+  H="$(short_hash package-lock.json)"
+  if [ -f node_modules/.lock-hash ] && [ "$(cat node_modules/.lock-hash)" = "$H" ]; then
+    say 'The web app packages are unchanged - keeping them.'
+  else
+    say 'Installing the web app (npm ci) ...'
+    "$NPM" ci --no-audit --no-fund || fail 'npm ci failed - see the messages above.'
+    printf '%s' "$H" > node_modules/.lock-hash
+  fi
 fi
-if [ -f "$PREFIX/tools/claude_code/package-lock.json" ]; then
+if [ -n "$NPM" ] && [ -f "$PREFIX/tools/claude_code/package-lock.json" ]; then
   cd "$PREFIX/tools/claude_code" || true
   H="$(short_hash package-lock.json)"
   if [ -f node_modules/.lock-hash ] && [ "$(cat node_modules/.lock-hash)" = "$H" ]; then
@@ -190,7 +216,7 @@ mkdir -p "$PREFIX/bin"
 cat > "$PREFIX/bin/qudes" <<EOF
 #!/usr/bin/env bash
 # Starts QuDeS (installed by packaging/linux/install.sh): the launcher window, or --console in a terminal.
-export PATH="$(dirname "$NODE"):$(dirname "$UV"):\$PATH"
+export PATH="${NODE:+$(dirname "$NODE"):}$(dirname "$UV"):\$PATH"
 cd "$PREFIX" && exec "$PREFIX/.venv/bin/python" "$PREFIX/launcher/launcher.py" --setup "\$@"
 EOF
 chmod +x "$PREFIX/bin/qudes"

@@ -1,12 +1,14 @@
 """How long the installed app takes to start, and how much memory it holds.
 
-    <app>/.venv/bin/python packaging/measure_startup.py [--app <app folder>] [--runs 3] [--idle 20] [--json out.json]
+    <app>/.venv/bin/python packaging/measure_startup.py [--app <app folder>] [--runs 3] [--idle 20] [--built-ui]
+        [--json out.json]
     (Windows: <app>\\.venv\\Scripts\\python.exe)
 
 Each run starts the launcher in console mode without a browser, on ports no other QuDeS uses (--web-port, default
 15174; the API, HPC and assistant servers take --api-port and the two after it, default 18767), and times how long it
 takes until the launcher reports that every server answers. The first run after an install is a cold start (no Python
-bytecode or Vite cache yet); the later runs are warm. Memory is the resident set of the launcher and every process it
+bytecode yet); the later runs are warm. An installed app serves the built web app; in a source folder the launcher runs
+the Vite dev server unless --built-ui is given, which passes the launcher's own --built-ui (it needs `npm run build`). Memory is the resident set of the launcher and every process it
 started, once when it is ready and again after --idle seconds, when the background warmups have run. Then the run is
 stopped: the launcher's process tree, and anything still listening on the run's own ports.
 
@@ -68,14 +70,15 @@ def stop(procs: list[psutil.Process]) -> None:
     psutil.wait_procs(procs, timeout=15)
 
 
-def one_run(app: Path, python: str, web: int, api: int, idle: float, timeout: float) -> dict:
+def one_run(app: Path, python: str, web: int, api: int, idle: float, timeout: float, built_ui: bool = False) -> dict:
     ports = {web, api, api + 1, api + 2}
     if on_ports(ports):
         raise RuntimeError(f'something already listens on {sorted(ports)}: pick other ports')
     env = {**os.environ, 'PYTHONUNBUFFERED': '1'}
     t0 = time.perf_counter()
     proc = subprocess.Popen([python, str(app / 'launcher' / 'launcher.py'), '--console', '--no-browser',
-                             '--web-port', str(web), '--api-port', str(api)], cwd=app, env=env,
+                             '--web-port', str(web), '--api-port', str(api), *(['--built-ui'] if built_ui else [])],
+                            cwd=app, env=env,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8',
                             errors='replace')
     lines, ready = [], threading.Event()
@@ -118,16 +121,20 @@ def main(argv=None) -> int:
     ap.add_argument('--timeout', type=float, default=300)
     ap.add_argument('--web-port', type=int, default=15174)
     ap.add_argument('--api-port', type=int, default=18767)
+    ap.add_argument('--built-ui', action='store_true',
+                    help="serve the built web app in a source folder too (the launcher's --built-ui)")
     ap.add_argument('--json', type=Path)
     a = ap.parse_args(argv)
-    runs = [one_run(a.app.resolve(), a.python, a.web_port, a.api_port, a.idle, a.timeout) for _ in range(a.runs)]
+    runs = [one_run(a.app.resolve(), a.python, a.web_port, a.api_port, a.idle, a.timeout, a.built_ui)
+            for _ in range(a.runs)]
     md = markdown(runs, a.idle)
     sys.stdout.write(md)
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:
             f.write(md + '\n')
     if a.json:
-        a.json.write_text(json.dumps({'runs': runs, 'idle_seconds': a.idle, 'platform': sys.platform,
+        a.json.write_text(json.dumps({'runs': runs, 'idle_seconds': a.idle, 'built_ui': a.built_ui,
+                                      'platform': sys.platform,
                                       'cpus': os.cpu_count(), 'memory_gb': round(psutil.virtual_memory().total / 1e9, 1)},
                                      indent=1), encoding='utf-8')
     return 0

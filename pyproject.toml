@@ -35,6 +35,9 @@ dependencies = [
     "flask>=3.0",
     "fastapi>=0.141.1",
     "uvicorn[standard]>=0.53.0",
+    # the web server of an installed app (backend/web_server.py): its proxy to the app's servers
+    "httpx>=0.28",
+    "websockets>=15",
     "pywin32>=312; sys_platform == 'win32'",
     "numpy",
     "pandas",

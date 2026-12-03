@@ -1,11 +1,12 @@
 # Installers
 
-The installed app is the same backend + Vite web app as in development,
-started by `launcher/launcher.py`. The launcher starts both servers,
-opens the browser and shows a small window; closing that window stops both.
+The installed app runs the same backend as in development. Its web app is built when the release is made
+(`frontend/dist`) and served by `backend/web_server.py`, so it needs no Node.js. `launcher/launcher.py` starts the
+servers, opens the browser and shows a small window; closing that window stops them all.
 
-Requirements on the target machine: [uv](https://docs.astral.sh/uv/), git and
-Node.js 20.19+ or 22.12+ (21 and 22.0 to 22.11 are too old; the Claude Code assistant needs Node.js 22 or newer). The installers offer to install any that are missing or too old.
+Requirements on the target machine: [uv](https://docs.astral.sh/uv/) and git. Node.js 22 or newer is needed only for
+the Claude Code assistant; without it the app runs and the Assistant panel stays off. The installers offer to install
+what is missing or too old.
 A fresh install needs about 10 GB of free disk space on the install drive. Building
 and solving with Ansys also need AEDT, which runs on Windows and Linux, not on macOS. The user guide for Linux and
 macOS is [docs/install-linux-macos.md](../docs/install-linux-macos.md).
@@ -17,18 +18,22 @@ macOS is [docs/install-linux-macos.md](../docs/install-linux-macos.md).
 | macOS (on a Mac) | `./packaging/macos/build_dmg.sh` (`SIGN_ID=...` to sign, `NOTARY_PROFILE=...` to notarize) | `dist/QuDeS-<version>.dmg` |
 | Linux (any OS) | `uv run python packaging/linux/make_tarball.py` | `dist/QuDeS-linux-<version>.tar.gz` |
 
+Every build makes the web app with `npm ci` and `vite build` in `frontend` (`packaging/build_payload.py`), so the build
+computer needs Node.js 20.19+ or 22.12+ and npm. Of the web app's source only the Knowledge docs go into the payload.
+
 **Windows.** `QuDeS-Setup-<version>.exe` is a normal setup wizard (Inno Setup, `packaging/windows/QuDeS.iss`): welcome,
 license, install folder (default `%LOCALAPPDATA%\Programs\QuDeS`; no admin rights are needed), optional desktop shortcut,
 progress, finish. After copying the files it opens a console window that sets up the environments (`setup-env.ps1`:
-`uv sync --frozen` on Python 3.13, the design tools and the Mesh subtab's Meshwell / Gmsh environment, `npm ci`; the first
-time several minutes, internet needed) and offers to install
+`uv sync --frozen` on Python 3.13, the design tools and the Mesh subtab's Meshwell / Gmsh environment, and Claude Code
+when Node.js is there; the first time several minutes, internet needed) and offers to install
 uv, git or Node.js if they are missing. If that step fails the files stay installed and **QuDeS - finish setup** in
 the Start menu runs it again. Start menu and Apps & features (Uninstall) entries are added; uninstalling removes the whole
 folder including the environments and the logs.
 
 Running a newer setup upgrades in place: the code folders are replaced (no stale files), the environments and
-`config\site.json` are kept, there is still one Apps & features entry, and `npm ci` only runs again when the web app's
-lock file changed. An upgrade that changes the Python version rebuilds the Python environment (uv does it by
+`config\site.json` are kept, there is still one Apps & features entry, and Claude Code is installed again only when its
+lock file changed. The whole `frontend` folder is replaced, which also removes the web app's packages that versions
+before the built web app installed. An upgrade that changes the Python version rebuilds the Python environment (uv does it by
 itself: the old one no longer fits the project) and adds the mesh environment, so it needs about 4 GB free.
 Installing an older version over a newer one asks first. Quit the app before upgrading (the setup
 stops if its ports are in use).
@@ -39,8 +44,8 @@ npm's cache and the temp folder go to `<app>\.setup` (deleted when the setup end
 on goes to `<app>\python` (uv never uses a Windows Store or system Python), and Julia's packages go to
 `<app>\tools\julia-depot` (the launcher points the app's Julia workers at it). Only Git, Node.js and uv themselves, when
 they have to be installed, land where their own installers put them. An environment built on some other Python (an older
-setup) is rebuilt on the one in `<app>\python`. The script also requires Node.js 20.19+ or 22.12+ (Vite 8) and offers to install
-the current LTS with winget. `setup-env.ps1 -CheckOnly` runs just the checks.
+setup) is rebuilt on the one in `<app>\python`. The script also looks for Node.js 22 or newer, which only the Assistant
+needs, and offers to install the current LTS with winget; without it the setup goes on and the Assistant panel stays off. `setup-env.ps1 -CheckOnly` runs just the checks.
 
 Uninstall: Apps & features (or **Uninstall QuDeS** in the Start menu) removes the program folder, the environments
 and the logs. It asks whether to also delete your files in `user_data` and `custom_components`, which hold your
@@ -58,8 +63,8 @@ Building the Windows setup needs Inno Setup 6 on the build computer, once: `wing
 **Assistant (Claude Code).** The sidebar's Assistant is the unmodified Claude Code CLI in a terminal, signed in by each
 person with their own Claude account (no API key, no billing through the app). It is pinned in
 `tools/claude_code/package.json` / `package-lock.json` (the official npm package), shipped in the payload, and installed
-by the setup with `npm ci` into `tools\claude_code\node_modules` - inside the app folder, like the web app's packages, and
-again only when its lock file changed; its auto-updater is off, so an app update is what moves it (change the version
+by the setup with `npm ci` into `tools\claude_code\node_modules` - inside the app folder, and again only when its lock
+file changed; its auto-updater is off, so an app update is what moves it (change the version
 there and run `npm install` in that folder). It runs with its own configuration folder, `user_data\claude`
 (`CLAUDE_CONFIG_DIR`): its login and history are separate from Claude Desktop and any other Claude Code on the computer.
 Its instructions, skills and subagents are `assistant/` (`AGENTS.md`, which `CLAUDE.md` imports, `.claude/skills`,
@@ -120,8 +125,10 @@ environments, with progress in its window. The app is unsigned: the first
 time, right-click it and choose Open. Apple silicon only.
 
 **Linux.** Unpack the tarball and run `./install.sh` (`packaging/linux/install.sh`, the port of `setup-env.ps1`): it
-checks uv, git and Node.js, copies `app/` to `~/.local/share/QuDeS`, runs `uv sync`, `launcher/layout_setup.py` and
-`npm ci` with every cache inside the app folder, and adds a menu entry and a `qudes` command. `uninstall.sh` removes it,
+checks uv and git, looks for Node.js, copies `app/` to `~/.local/share/QuDeS`, runs `uv sync` and
+`launcher/layout_setup.py` and, with Node.js 22 or newer, installs Claude Code, with every cache inside the app folder,
+and adds a menu entry and a `qudes` command. Run from a source checkout it also installs the web app's packages
+(`npm ci`), because the launcher runs the Vite dev server there, and then Node.js 20.19+ or 22.12+ is required. `uninstall.sh` removes it,
 moving `user_data` and `custom_components` next to the app folder first unless `--purge` is given.
 
 **uv.** When uv is missing, the setups download the release pinned in `packaging/uv-pin.txt` (the version CI uses)

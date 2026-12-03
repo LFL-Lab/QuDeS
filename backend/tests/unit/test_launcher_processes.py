@@ -600,6 +600,56 @@ def test_an_installed_copy_has_no_code_watcher(mod, monkeypatch):
     assert said[-1] == ('ok', 'Running at http://localhost:5174/') and world.threads == []
 
 
+def test_an_installed_app_serves_its_built_web_app_without_node(mod, monkeypatch, tmp_path):
+    """An installed app (a VERSION file) runs backend/web_server.py on the build in frontend/dist: no npm, no Node."""
+    fake_time(mod, monkeypatch)
+    (tmp_path / 'app' / 'VERSION').parent.mkdir()
+    (tmp_path / 'app' / 'VERSION').write_text('1.0.0')
+    (tmp_path / 'frontend' / 'dist').mkdir(parents=True)
+    (tmp_path / 'frontend' / 'dist' / 'index.html').write_text('<!doctype html>')
+    monkeypatch.setattr(mod, 'ROOT', tmp_path / 'app')
+    monkeypatch.setattr(mod, 'FRONTEND', tmp_path / 'frontend')
+    monkeypatch.setattr(mod, 'venv_python', lambda: '/app/.venv/bin/python')
+    launcher, said = make(mod)
+    assert launcher.dev is False and launcher.built_ui is True
+    world = World(mod, monkeypatch, launcher)
+    commands = []
+    popen = launcher.popen
+    monkeypatch.setattr(launcher, 'popen', lambda cmd, cwd, log: commands.append((cmd, cwd)) or popen(cmd, cwd, log))
+    monkeypatch.setattr(mod, 'find', lambda name: None)  # no Node.js on this computer
+    launcher.start()
+    assert world.started == ['ensure_env', 'ensure_claude_code', 'ensure_layout_tools', 'hpc', 'assistant', 'backend',
+                             'frontend.log']
+    assert commands == [(['/app/.venv/bin/python', tmp_path / 'app' / 'backend' / 'web_server.py'], tmp_path / 'app')]
+    assert said[-1] == ('ok', 'Running at http://localhost:5174/')
+    assert launcher.which(launcher.procs[-1]) == 'frontend'  # its log is frontend.log, as Vite's was
+
+
+def test_a_missing_build_says_what_to_do(mod, monkeypatch, tmp_path):
+    monkeypatch.setattr(mod, 'FRONTEND', tmp_path / 'frontend')
+    launcher, _ = make(mod)
+    launcher.built_ui = True
+    with pytest.raises(RuntimeError, match=r'not built.*npm run build.*without --built-ui'):
+        launcher.ensure_built_ui()
+    launcher.dev = False
+    with pytest.raises(RuntimeError, match='missing from this install.*Install QuDeS again'):
+        launcher.ensure_built_ui()
+
+
+def test_a_source_folder_runs_vite_unless_asked_for_the_built_web_app(mod):
+    assert make(mod)[0].built_ui is False  # this checkout has no VERSION file
+    assert mod.Launcher(5174, 8767, False, False, print, built_ui=True).built_ui is True
+
+
+def test_built_ui_reaches_the_launcher(mod, monkeypatch):
+    made = []
+    monkeypatch.setattr(mod, 'Launcher', lambda *a, **k: made.append(k) or (_ for _ in ()).throw(SystemExit(0)))
+    for argv in (['--console'], ['--console', '--built-ui']):
+        with pytest.raises(SystemExit):
+            mod.main(argv)
+    assert made == [{'built_ui': None}, {'built_ui': True}]
+
+
 def test_servers_of_ours_still_running_are_reused_not_restarted(mod, monkeypatch):
     """The HPC server survives a crash of the launcher window: its port is busy but it answers its health URL, so it
     is no 'other program' and is not started a second time (the cluster login lives in it)."""

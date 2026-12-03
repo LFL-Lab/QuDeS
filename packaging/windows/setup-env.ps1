@@ -1,6 +1,7 @@
-# Sets up the environments of an installed QuDeS: checks that uv, git and Node.js are present (offering to install
-# them), then `uv sync` (Python), the design tools (gdswell, gdsfactory, Julia + DeviceLayout.jl) and `npm ci` (web
-# app). Run by the setup wizard (QuDeS.iss) in a console window after it has copied the files; can be run again by hand
+# Sets up the environments of an installed QuDeS: checks that uv and git are present and looks for Node.js (offering to
+# install them), then `uv sync` (Python), the design tools (gdswell, gdsfactory, Julia + DeviceLayout.jl) and, when
+# Node.js is there, Claude Code for the Assistant panel. The web app comes built (frontend\dist) and needs no Node.js.
+# Run by the setup wizard (QuDeS.iss) in a console window after it has copied the files; can be run again by hand
 # to repair an installation:
 #
 #   powershell -ExecutionPolicy Bypass -File setup-env.ps1 [-InstallDir <dir>] [-Quiet]
@@ -61,13 +62,12 @@ function Get-DriveRoot([string]$path) {
     if (-not $p) { return '' }
     return [IO.Path]::GetPathRoot((Resolve-Path $p).Path).ToUpper()
 }
-# The web app's build tool (Vite 8) needs Node.js 20.19+ or 22.12+ (23 and later included).
+# Claude Code (the Assistant panel) needs Node.js 22 or newer (the engines field in tools\claude_code\package-lock.json).
 function Test-NodeVersion([string]$node) {
     if (-not $node) { return $false }
     $v = (& $node --version 2>$null | Select-Object -First 1)
-    if ($v -notmatch '^v(\d+)\.(\d+)') { return $false }
-    $major = [int]$Matches[1]; $minor = [int]$Matches[2]
-    return ($major -gt 22) -or ($major -eq 22 -and $minor -ge 12) -or ($major -eq 20 -and $minor -ge 19)
+    if ($v -notmatch '^v(\d+)\.') { return $false }
+    return [int]$Matches[1] -ge 22
 }
 # Installs the uv named in <app>\packaging\uv-pin.txt into %USERPROFILE%\.local\bin: downloads its release archive from
 # GitHub, checks the SHA-256 against the pin, and only then unpacks it. Nothing is piped into a shell.
@@ -146,10 +146,11 @@ if (-not $git) {
     }
     if (-not $git) { Fail 'git is required: install it from https://git-scm.com and run this setup again (Start menu: QuDeS - finish setup).' }
 }
+# Node.js is optional: only the Assistant panel (Claude Code) runs on it.
 $node = Find-Tool 'node' $nodeExtra
 if (-not (Test-NodeVersion $node)) {
-    if ($node) { Write-Host "Node.js $(Node-Version $node) is too old: the web app needs Node.js 20.19+ or 22.12+ (21 and 22.0 to 22.11 are too old)." }
-    else { Write-Host 'Node.js is needed to run the web app.' }
+    if ($node) { Write-Host "Node.js $(Node-Version $node) is too old for the Assistant panel (Claude Code needs Node.js 22 or newer)." }
+    else { Write-Host 'Node.js is not installed. The app works without it; only the Assistant panel (Claude Code) needs it.' }
     if ($winget -and (Ask 'Install the current Node.js LTS with winget now?')) {
         & $winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
         Refresh-Path
@@ -158,12 +159,16 @@ if (-not (Test-NodeVersion $node)) {
         if (-not (Test-NodeVersion $node) -and (Test-Path $nodeExtra[0]) -and (Test-NodeVersion $nodeExtra[0])) { $node = $nodeExtra[0] }
     }
     if (-not (Test-NodeVersion $node)) {
-        Fail "Node.js 20.19+ or 22.12+ (21 and 22.0 to 22.11 are too old) is required (found: $(Node-Version $node)). Install the LTS from https://nodejs.org, close this window, and run 'QuDeS - finish setup' from the Start menu."
+        Write-Host "Going on without the Assistant panel. To add it later, install the Node.js LTS from https://nodejs.org and run 'QuDeS - finish setup' from the Start menu." -ForegroundColor Yellow
+        $node = $null
     }
 }
-$npm = Join-Path (Split-Path $node) 'npm.cmd'
-if (-not (Test-Path $npm)) { $npm = Find-Tool 'npm.cmd' @() }
-if (-not $npm) { Fail 'npm was not found next to node.' }
+$npm = $null
+if ($node) {
+    $npm = Join-Path (Split-Path $node) 'npm.cmd'
+    if (-not (Test-Path $npm)) { $npm = Find-Tool 'npm.cmd' @() }
+    if (-not $npm) { Write-Host 'npm was not found next to node: going on without the Assistant panel.' -ForegroundColor Yellow }
+}
 
 # --- keep everything on the install drive -------------------------------
 # By default uv's download cache and the Python it downloads, npm's cache, the temp folder and Julia's packages all go
@@ -244,22 +249,10 @@ try {
     & (Join-Path $InstallDir '.venv\Scripts\python.exe') (Join-Path $InstallDir 'launcher\layout_setup.py') --root $InstallDir --uv $uv
     if ($LASTEXITCODE -ne 0) { Write-Host 'Some design tools could not be set up (see above). The app still works; run launcher\layout_setup.py later to retry.' -ForegroundColor Yellow }
 
-    Set-Location (Join-Path $InstallDir 'frontend')
-    $npmHashFile = Join-Path $InstallDir 'frontend\node_modules\.lock-hash'
-    $npmHash = Short-Hash (Join-Path $InstallDir 'frontend\package-lock.json')
-    if ((Test-Path $npmHashFile) -and ((Get-Content $npmHashFile -Raw).Trim() -eq $npmHash)) {
-        Say 'The web app packages are unchanged - keeping them.'
-    } else {
-        Say 'Installing the web app (npm ci) ...'
-        & $npm ci --no-audit --no-fund
-        if ($LASTEXITCODE -ne 0) { Fail "npm ci failed (exit $LASTEXITCODE) - see the messages above." }
-        Set-Content -Path $npmHashFile -Value $npmHash -Encoding ascii -NoNewline
-    }
-
     # Claude Code for the Assistant panel (unmodified, pinned in tools\claude_code\package-lock.json, installed in the app
     # folder - never in the user's profile). Optional: the app works without it, the panel then says how to retry.
     $ccDir = Join-Path $InstallDir 'tools\claude_code'
-    if (Test-Path (Join-Path $ccDir 'package-lock.json')) {
+    if ($npm -and (Test-Path (Join-Path $ccDir 'package-lock.json'))) {
         Set-Location $ccDir
         $ccHashFile = Join-Path $ccDir 'node_modules\.lock-hash'
         $ccHash = Short-Hash (Join-Path $ccDir 'package-lock.json')

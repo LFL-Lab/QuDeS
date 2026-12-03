@@ -18,13 +18,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from scan_payload import _members  # noqa: E402  # pylint: disable=import-error  (packaging/ is on the path above)
 
+# Each part by the folders it is in: the media and the search model are in frontend/dist in a package (the built web
+# app), and in frontend/public in a source folder and in older packages.
 PARTS = [
-    ('tutorial media', 'frontend/public/tutorials/media/'),
-    ('tutorial search model', 'frontend/public/tutorials/search-model/'),
-    ('numpy wheels', 'packaging/wheels/'),
-    ('web app (rest)', 'frontend/'),
-    ('backend', 'backend/'),
-    ('tools', 'tools/'),
+    ('tutorial media', ('frontend/dist/tutorials/media/', 'frontend/public/tutorials/media/')),
+    ('tutorial search model', ('frontend/dist/tutorials/search-model/', 'frontend/public/tutorials/search-model/')),
+    ('numpy wheels', ('packaging/wheels/',)),
+    ('web app (rest)', ('frontend/',)),
+    ('backend', ('backend/',)),
+    ('tools', ('tools/',)),
 ]
 OTHER = 'everything else'
 
@@ -36,7 +38,7 @@ def app_relative(name: str) -> str:
 
 
 def part_of(rel: str) -> str:
-    return next((label for label, prefix in PARTS if rel.startswith(prefix)), OTHER)
+    return next((label for label, prefixes in PARTS if rel.startswith(prefixes)), OTHER)
 
 
 def measure(path: Path) -> dict:

@@ -13,9 +13,9 @@ On both systems the app needs three programs that it does not install by itself.
   `~/.local/bin` only if its SHA-256 matches. You can also install it yourself from https://docs.astral.sh/uv/.
 - git, which fetches Qiskit Metal, pyEPR and SQuADDS. On Linux install it with your package manager (for example
   `sudo apt install git`). On macOS the Command Line Tools provide it (`xcode-select --install`).
-- Node.js 20.19+ or 22.12+ (21 and 22.0 to 22.11 are too old), which runs the web app. Install the current LTS from https://nodejs.org,
-  with nvm, or from your distribution if its version is new enough. The installer checks the version and stops with a
-  clear message if it is too old. The Claude Code assistant needs Node.js 22 or newer.
+- Node.js 22 or newer, but only for the Claude Code assistant. The app serves its web pages itself and works without
+  Node.js; without it the Assistant panel stays off. Install the current LTS from https://nodejs.org, with nvm, or from
+  your distribution if its version is new enough.
 
 Plan for about 10 GB of free disk space for a first install. Everything the app downloads, including its own copy of
 Python 3.13, the package caches and Julia, stays inside the app's folder.
@@ -38,7 +38,8 @@ cd QuDeS-linux-<version>
 ```
 
 The installer copies the app to `~/.local/share/QuDeS` (use `--prefix <folder>` to choose another folder), sets up the
-Python environment with uv, sets up the design and mesh tools, installs the web app with npm, and adds an entry to your
+Python environment with uv, sets up the design and mesh tools, installs Claude Code for the assistant when Node.js is
+there, and adds an entry to your
 application menu together with a `qudes` command in `~/.local/bin`. The first run takes several minutes and needs an
 internet connection. Use `./install.sh --check-only` to check the requirements without installing anything.
 
@@ -46,14 +47,16 @@ Start the app from the application menu, or run `qudes` in a terminal. `qudes --
 without the small launcher window, which is handy over SSH. The app opens in your web browser.
 
 Running `install.sh` again repairs or upgrades an installation. Your designs and settings in `user_data`, your own
-components, the Python environment and the web app packages are kept.
+components and the Python environment are kept.
 
 To remove the app, run `~/.local/share/QuDeS/packaging/linux/uninstall.sh`. It moves your `user_data` and
 `custom_components` folders next to the app folder (`QuDeS-user_data` and `QuDeS-custom_components`; a name already
 taken gets the date) before it deletes the app. Add `--purge` to delete them too.
 
 You can also run the app from a source checkout. In that case run `packaging/linux/install.sh` inside the checkout,
-which sets up the environments in place, and start it with `python3 launcher/launcher.py --setup`.
+which sets up the environments in place and installs the web app's packages with npm, and start it with
+`python3 launcher/launcher.py --setup`. A source checkout runs the web app with the Vite dev server, so it needs
+Node.js 20.19+ or 22.12+ (21 and 22.0 to 22.11 are too old).
 
 ## Installing on macOS
 
@@ -61,8 +64,8 @@ Download `QuDeS-<version>.dmg` (or the zip), open it, and drag QuDeS into your A
 signed by Apple, so the first time you open it, right click QuDeS in Applications and choose Open, then confirm. If
 macOS still refuses, open System Settings, go to Privacy and Security, and click Open Anyway.
 
-On its first start the app copies itself to `~/Library/Application Support/QuDeS/app`, checks for uv, git and Node.js,
-and sets up its environments, which takes several minutes. Later starts are quick. When a new version is opened, only
+On its first start the app copies itself to `~/Library/Application Support/QuDeS/app`, checks for uv and git, looks
+for Node.js (for the assistant), and sets up its environments, which takes several minutes. Later starts are quick. When a new version is opened, only
 the program files are replaced; your `user_data`, settings and components stay.
 
 For the numpy speed on a Mac, see `packaging/wheels/README.md`: numpy is built from source there unless a prebuilt wheel

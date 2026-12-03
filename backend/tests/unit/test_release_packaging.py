@@ -7,7 +7,9 @@ Rules:
 - the scan reports local or secret files by name, credential-shaped text and Git LFS pointers, in folders and archives;
 - the uv the setups bootstrap is one version with one hash per archive, the same uv CI uses, and a download whose hash
   differs is not installed; the cryptography pin of the release builds is uv.lock's;
-- the Linux uninstall moves user_data and custom_components next to the app folder unless --purge.
+- the Linux uninstall moves user_data and custom_components next to the app folder unless --purge;
+- the Linux install needs Node.js only for the assistant (22 or newer) when it installs a release, which brings the
+  built web app, and Node.js 20.19+ or 22.12+ for the Vite dev server when it installs a source checkout.
 """
 from __future__ import annotations
 
@@ -92,6 +94,7 @@ def test_the_release_builds_pin_uv_locks_cryptography():
 def _tracked(*extra: str) -> set[str]:
     return {*bp.TOP_FILES, 'backend/main.py', 'backend/tests/test_x.py', 'backend/__pycache__/m.pyc',
             'frontend/src/App.jsx', 'frontend/node_modules/x/index.js', 'assistant/.claude/skills/a.md',
+            'frontend/src/knowledge/content/a.md',
             'launcher/launcher.py', 'custom_components/metal/a.py', *(n for n in bp.INCLUDE if '.' in Path(n).name),
             'LICENSES/x.txt', 'packaging/wheels/a.whl', *bp.DRC_SCRIPTS['linux'], *extra}
 
@@ -102,6 +105,44 @@ def test_only_tracked_files_of_the_shipped_paths_are_staged():
     assert 'backend/tests/test_x.py' not in files and 'frontend/node_modules/x/index.js' not in files
     assert 'backend/__pycache__/m.pyc' not in files
     assert 'config/site.json' not in files and 'docs/other.md' not in files  # not on the lists
+
+
+def test_of_the_web_app_only_the_knowledge_docs_are_staged_the_build_brings_the_rest():
+    files = bp.select('linux', _tracked('frontend/public/tutorials/media/a/b.webp', 'frontend/package.json',
+                                        'frontend/src/knowledge/content/palace.md'))
+    assert 'frontend/src/knowledge/content/palace.md' in files
+    assert [f for f in files if f.startswith('frontend/')] == ['frontend/src/knowledge/content/a.md',
+                                                               'frontend/src/knowledge/content/palace.md']
+
+
+def test_the_web_app_is_built_with_the_locked_packages(monkeypatch, tmp_path):
+    ran = []
+
+    def run(cmd, cwd, check):
+        ran.append((cmd, cwd))
+        if 'build' in cmd:
+            out = Path(cmd[cmd.index('--outDir') + 1])
+            (out / '.vite').mkdir(parents=True)
+            (out / 'index.html').write_text('<!doctype html>')
+    monkeypatch.setattr(bp.shutil, 'which', lambda name: '/bin/npm' if name == 'npm' else None)
+    monkeypatch.setattr(bp.subprocess, 'run', run)
+    bp.build_web_app(tmp_path / 'dist')
+    assert ran == [(['/bin/npm', 'ci', '--no-audit', '--no-fund'], bp.ROOT / 'frontend'),
+                   (['/bin/npm', 'run', 'build', '--', '--outDir', str(tmp_path / 'dist'), '--emptyOutDir'],
+                    bp.ROOT / 'frontend')]
+    assert (tmp_path / 'dist' / 'index.html').is_file() and not (tmp_path / 'dist' / '.vite').exists()
+    monkeypatch.setattr(bp.shutil, 'which', lambda name: None)
+    with pytest.raises(bp.BuildError, match='needs Node.js and npm'):
+        bp.build_web_app(tmp_path / 'again')
+
+
+def test_a_failed_web_app_build_stops_the_payload(monkeypatch, tmp_path):
+    def run(cmd, cwd, check):
+        raise bp.subprocess.CalledProcessError(1, cmd)
+    monkeypatch.setattr(bp.shutil, 'which', lambda name: '/bin/npm')
+    monkeypatch.setattr(bp.subprocess, 'run', run)
+    with pytest.raises(bp.BuildError, match='did not build'):
+        bp.build_web_app(tmp_path / 'dist')
 
 
 def test_a_listed_path_git_does_not_track_stops_the_build():
@@ -142,12 +183,18 @@ def test_a_release_payload_is_marked_and_listed(monkeypatch, tmp_path):
     monkeypatch.setattr(bp, 'select', lambda target, tracked: files)
     monkeypatch.setattr(bp, 'uncommitted', lambda f: [])
     monkeypatch.setattr(bp, 'check_drc_signature', lambda folder: {'key': 'ABCD-EF01'})
+
+    def build_web_app(dest):
+        dest.mkdir(parents=True)
+        (dest / 'index.html').write_text('<!doctype html>')
+    monkeypatch.setattr(bp, 'build_web_app', build_web_app)
     path, ver = bp.build('linux', release=True)
     assert re.fullmatch(r'\d+\.\d+\.\d+\+\d{8}\.\d{4}', ver)
     assert (path / bp.DRC_RELEASE_MARKER).is_file() and 'ABCD-EF01' in (path / bp.DRC_RELEASE_MARKER).read_text()
     listing = (path / bp.FILE_LIST).read_text().splitlines()
     names = [line.split('  ', 1)[1] for line in listing]
-    assert names == sorted(['VERSION', 'launcher/icons/qudes.ico', 'packaging/release.json', 'pyproject.toml'])
+    assert names == sorted(['VERSION', 'frontend/dist/index.html', 'launcher/icons/qudes.ico', 'packaging/release.json',
+                            'pyproject.toml'])
     digest = hashlib.sha256((path / 'pyproject.toml').read_bytes()).hexdigest()
     assert f'{digest}  pyproject.toml' in listing
     assert (tmp_path / 'dist' / 'payload-linux-files.sha256').read_text() == (path / bp.FILE_LIST).read_text()
@@ -341,6 +388,51 @@ def test_the_linux_uninstall_purges_only_when_asked(tmp_path):
     assert not app.exists() and not list(tmp_path.glob('QuDeS-*'))
 
 
+# --- the Linux install's Node.js check (POSIX) ----------------------------------------------------------------------
+
+def _install_check(tmp_path: Path, node_version: str, release: bool) -> str:
+    """Run install.sh --check-only with a fake node of `node_version` (and fake npm, uv, git) first on the PATH."""
+    tools = tmp_path / 'bin'
+    tools.mkdir(parents=True)
+    for name, out in (('node', node_version), ('npm', '10.0.0'), ('uv', 'uv 0.13.1'), ('git', 'git version 2')):
+        (tools / name).write_text(f'#!/bin/sh\necho "{out}"\n')
+        (tools / name).chmod(0o755)
+    if release:  # an unpacked release: install.sh next to app/ with its VERSION
+        here = tmp_path / 'QuDeS-linux-1.0.0'
+        (here / 'app').mkdir(parents=True)
+        (here / 'app' / 'pyproject.toml').write_text('')
+        (here / 'app' / 'VERSION').write_text('1.0.0')
+    else:  # a source checkout: packaging/linux/install.sh two folders below pyproject.toml
+        here = tmp_path / 'src' / 'packaging' / 'linux'
+        here.mkdir(parents=True)
+        (tmp_path / 'src' / 'pyproject.toml').write_text('')
+    script = here / 'install.sh'
+    script.write_bytes((PACKAGING / 'linux' / 'install.sh').read_bytes().replace(b'\r\n', b'\n'))
+    env = {**os.environ, 'HOME': str(tmp_path / 'home'), 'PATH': f'{tools}:/usr/bin:/bin'}
+    res = subprocess.run(['bash', str(script), '--check-only', '--prefix', str(tmp_path / 'inst')],
+                         capture_output=True, text=True, env=env)
+    return res.stdout + res.stderr  # the free space check may stop it later, on a full test disk
+
+
+@posix
+def test_a_release_installs_without_node_and_names_what_the_assistant_needs(tmp_path):
+    out = _install_check(tmp_path, 'v20.19.0', release=True)
+    assert 'Node.js 22 or newer was not found (found: v20.19.0)' in out and 'is required' not in out
+
+
+@posix
+def test_a_release_takes_node_22_for_the_assistant(tmp_path):
+    out = _install_check(tmp_path, 'v22.1.0', release=True)
+    assert 'Node.js' not in out
+
+
+@posix
+def test_a_source_checkout_needs_the_node_the_vite_dev_server_needs(tmp_path):
+    assert 'Node.js' not in _install_check(tmp_path / 'a', 'v20.19.0', release=False)
+    out = _install_check(tmp_path / 'b', 'v22.1.0', release=False)
+    assert 'is required to run the web app from a source checkout (found: v22.1.0)' in out
+
+
 # --- size and startup reports ------------------------------------------------------------------------------------
 
 sizes = _load('size_report')
@@ -349,20 +441,21 @@ sizes = _load('size_report')
 def test_the_size_report_splits_a_package_by_part(tmp_path):
     t = tmp_path / 'QuDeS-linux-1.0.0.tar.gz'
     with tarfile.open(t, 'w:gz') as tf:
-        for name, n in (('frontend/public/tutorials/media/a/b.webp', 300), ('frontend/src/App.jsx', 20),
+        for name, n in (('frontend/public/tutorials/media/a/b.webp', 200), ('frontend/dist/tutorials/media/c.webm', 100),
+                        ('frontend/src/App.jsx', 20),
                         ('packaging/wheels/numpy.whl', 100), ('backend/main.py', 10), ('install.sh', 5)):
             data = b'x' * n
             info = tarfile.TarInfo(f'QuDeS-linux-1.0.0/{"" if name == "install.sh" else "app/"}{name}')
             info.size = len(data)
             tf.addfile(info, io.BytesIO(data))
     r = sizes.measure(t)
-    assert r['bytes'] == t.stat().st_size and r['unpacked_bytes'] == 435 and r['files'] == 5
+    assert r['bytes'] == t.stat().st_size and r['unpacked_bytes'] == 435 and r['files'] == 6
     assert r['parts']['tutorial media']['bytes'] == 300 and r['parts']['numpy wheels']['bytes'] == 100
     assert r['parts']['web app (rest)']['bytes'] == 20 and r['parts']['everything else']['bytes'] == 5
     exe = tmp_path / 'QuDeS-Setup-1.0.0.exe'
     exe.write_bytes(b'MZ' * 10)
     assert sizes.measure(exe) == {'path': str(exe), 'bytes': 20}
-    assert '| tutorial media | 1 |' in sizes.markdown([r]) and sizes.main([str(t), '--json', str(tmp_path / 'o.json')]) == 0
+    assert '| tutorial media | 2 |' in sizes.markdown([r]) and sizes.main([str(t), '--json', str(tmp_path / 'o.json')]) == 0
 
 
 def test_the_startup_measurement_refuses_ports_in_use():

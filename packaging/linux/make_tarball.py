@@ -5,7 +5,7 @@ any OS:
 
 Inside, under QuDeS-linux-<version>/: install.sh and uninstall.sh (packaging/linux), README.txt, and app/ (the payload
 of packaging/build_payload.py for Linux). The user unpacks it and runs ./install.sh, which copies app/ to
-~/.local/share/QuDeS and sets up the environments there (uv sync, the design tools, npm ci).
+~/.local/share/QuDeS and sets up the environments there (uv sync, the design tools, Claude Code when Node.js is there).
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ Install:   ./install.sh            (into ~/.local/share/QuDeS; --prefix DIR for 
 Start:     the app menu (QuDeS), or run: qudes
 Remove:    ~/.local/share/QuDeS/packaging/linux/uninstall.sh
 
-Needs uv (offered by install.sh), git and Node.js 20.19+ or 22.12+ (21 and 22.0 to 22.11 are too old). Everything the app downloads stays in its folder.
+Needs uv (offered by install.sh) and git. Node.js 22 or newer is needed only for the Assistant panel. Everything the app downloads stays in its folder.
 Requirements, the DRC service and Palace: app/docs/install-linux-macos.md.
 """
 EXECUTABLE_SUFFIXES = ('.sh',)
