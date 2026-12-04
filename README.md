@@ -331,8 +331,8 @@ QuDeS is written and maintained by **Saikat Das**.
 If you use QuDeS in your work, please cite it. Citation metadata is available in [CITATION.cff](CITATION.cff).
 
 ```bibtex
-@software{levensonfalklab_qudes_2026,
-  author  = {{Levenson-Falk Lab}},
+@software{das_qudes_2026,
+  author  = {Das, Saikat and {Levenson-Falk Lab}},
   title   = {{QuDeS: Quantum Device Design \& Simulation}},
   year    = {2026},
   month   = {12},
