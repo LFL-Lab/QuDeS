@@ -8,7 +8,7 @@ From circuit sketch to chip layout to electromagnetic simulation and back to cir
   <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-blue.svg">
   <img alt="Node.js 20.19+ or 22.12+" src="https://img.shields.io/badge/node.js-%E2%89%A520.19%20or%20%E2%89%A522.12-green.svg">
   <img alt="Windows, Linux, macOS" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg">
-  <a href="https://codespaces.new/OWNER/REPO"><img alt="Open in GitHub Codespaces" src="https://github.com/codespaces/badge.svg"></a>
+  <a href="https://codespaces.new/LFL-Lab/QuDeS"><img alt="Open in GitHub Codespaces" src="https://github.com/codespaces/badge.svg"></a>
 </p>
 
 <p align="center">
@@ -86,15 +86,13 @@ your browser. The fonts (IBM Plex) are bundled with the app, so it makes no requ
 
 ## Try it without installing
 
-**Static demo.** The demo at `https://OWNER.github.io/REPO/` shows every page with prepared examples. Nothing is
+**Static demo.** The demo at [lfl-lab.github.io/QuDeS](https://lfl-lab.github.io/QuDeS/) shows every page with prepared examples. Nothing is
 computed in it: every result is a prepared example. It goes live once GitHub Pages is enabled for the repository
 (Settings > Pages > Source: GitHub Actions).
 
 **GitHub Codespaces.** The badge at the top opens the real app on a cloud machine, in your browser. Everything except
 Ansys works there, and Palace can be added. The first start takes several minutes. Codespaces use your own GitHub
 quota, so stop the Codespace when you are done. See [docs/codespaces.md](docs/codespaces.md).
-
-> Replace `OWNER/REPO` in this README with the repository's owner and name.
 
 ## Install
 
@@ -116,7 +114,7 @@ Julia with DeviceLayout.jl, about 2 GB).
 
 ### Windows
 
-1. Download `QuDeS-Setup-<version>.exe` from the [Releases](https://github.com/OWNER/REPO/releases) page and run it.
+1. Download `QuDeS-Setup-<version>.exe` from the [Releases](https://github.com/LFL-Lab/QuDeS/releases) page and run it.
    It installs to `%LOCALAPPDATA%\Programs\QuDeS` by default, needs no administrator rights and can add a desktop
    shortcut.
 2. Start **QuDeS** from the Start menu or the shortcut. It starts the backend and the web app and opens your browser.
@@ -152,7 +150,7 @@ versions: uv reads `uv.lock`, and conda and pip read `requirements/app.txt`, whi
 [git](https://git-scm.com/) and [Node.js](https://nodejs.org/) 20.19+ or 22.12+ (conda installs both for you).
 
 ```bash
-git clone https://github.com/OWNER/REPO.git qudes
+git clone https://github.com/LFL-Lab/QuDeS.git qudes
 cd qudes
 ```
 
