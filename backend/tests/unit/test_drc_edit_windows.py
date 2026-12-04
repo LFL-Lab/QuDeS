@@ -106,7 +106,7 @@ def _recoverable(tmp_path, vault):
     """A recovery key pair where the script looks (<home>-recovery) and the vault's decks with a recovery copy for it."""
     folder = tmp_path / 'home-recovery'
     drc_crypt.recovery_keygen(folder)
-    public = base64.b64decode((folder / 'recovery.pub').read_text())
+    public = base64.b64decode((folder / drc_crypt.RECOVERY_PUBLIC).read_text())
     for n, label in (('lab.qdeck', 'Lab'), ('other.qdeck', 'Other')):
         plain = drc_crypt.decrypt((vault / n).read_bytes(), OLD)
         (vault / n).write_bytes(drc_crypt.encrypt(plain, OLD, label, recovery=public))

@@ -16,7 +16,7 @@
   running service gets the new one.
 
   -Recover: for a forgotten passphrase. A new passphrase twice; every deck in the vault is opened with the recovery
-  key (<service home>-recovery\recovery.key, which only administrators can read; backend/services/drc_crypt.py recover)
+  key (<service home>-recovery, which only administrators can read; backend/services/drc_crypt.py recover)
   and encrypted again with the new one. A deck without a recovery copy cannot be recovered: for
   those only -StartOver is left.
 
@@ -251,7 +251,10 @@ if ($Mode -eq 'ChangePassphrase') {
 if ($Mode -eq 'Recover') {
     $Host.UI.RawUI.WindowTitle = 'QuDeS - recovering the DRC rules'
     Write-Host "QuDeS - recovering the DRC rules`n" -ForegroundColor Cyan
-    $key = Join-Path "$serviceHome-recovery" 'recovery.key'
+    $key = Join-Path "$serviceHome-recovery" 'recovery-mlkem1024.key'
+    if (-not (Test-Path -LiteralPath $key -PathType Leaf)) {
+        $key = Join-Path "$serviceHome-recovery" 'recovery.key'
+    }
     if (-not (Test-Path -LiteralPath $key)) {
         throw "There is no recovery key in $serviceHome-recovery. Set the DRC service up again (Stop DRC service, then Start DRC service) to make one. Decks it encrypts from then on can be recovered."
     }

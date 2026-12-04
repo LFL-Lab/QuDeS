@@ -42,10 +42,13 @@ def keys(tmp_path, monkeypatch):
 def test_the_key_pair_is_made_once_and_kept(tmp_path):
     folder = tmp_path / 'r'
     first = drc_crypt.recovery_keygen(folder)
-    private = (folder / 'recovery.key').read_text()
-    (folder / 'recovery.pub').unlink()  # the public half is written again from the private one
+    private_file = folder / 'recovery-mlkem1024.key'
+    public_file = folder / 'recovery-mlkem1024.pub'
+    private = private_file.read_text()
+    public = public_file.read_text()
+    public_file.unlink()  # the public half is written again from the private one
     assert drc_crypt.recovery_keygen(folder) == first
-    assert (folder / 'recovery.key').read_text() == private and (folder / 'recovery.pub').is_file()
+    assert private_file.read_text() == private and public_file.read_text() == public
 
 
 def test_the_app_folder_has_no_recovery_key():
@@ -58,11 +61,14 @@ def test_recover_gives_a_new_passphrase_without_the_old_one(tmp_path, keys):
     deck = tmp_path / 'lab.qdeck'
     deck.write_bytes(drc_crypt.encrypt(PLAIN, PHRASE, 'Lab rules'))
     data = deck.read_bytes()
+    rec = json.loads(data)['recovery']
+    assert rec['scheme'] == 'ml-kem-1024-aes256gcm'
+    assert len(base64.b64decode(rec['encapsulated'])) == 1568
     assert drc_crypt.has_recovery(data) and drc_crypt.decrypt(data, PHRASE) == PLAIN
     assert b'MET.W.1' not in data
     with pytest.raises(drc_crypt.CryptError, match='at least 12'):
-        drc_crypt.recover([deck], keys / 'recovery.key', 'short')
-    drc_crypt.recover([deck], keys / 'recovery.key', NEW)
+        drc_crypt.recover([deck], keys / drc_crypt.RECOVERY_PRIVATE, 'short')
+    drc_crypt.recover([deck], keys / drc_crypt.RECOVERY_PRIVATE, NEW)
     data = deck.read_bytes()
     assert drc_crypt.decrypt(data, NEW) == PLAIN and drc_crypt.label_of(data) == 'Lab rules'
     with pytest.raises(drc_crypt.CryptError):
@@ -71,23 +77,80 @@ def test_recover_gives_a_new_passphrase_without_the_old_one(tmp_path, keys):
     assert sorted(p.name for p in tmp_path.iterdir()) == ['home-recovery', 'lab.qdeck']  # no .new left
 
 
+def test_existing_x25519_decks_can_upgrade_with_or_without_the_passphrase(tmp_path, monkeypatch):
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
+    def b64(data):
+        return base64.b64encode(data).decode('ascii')
+
+    folder = tmp_path / 'home-recovery'
+    folder.mkdir()
+    old_key = X25519PrivateKey.generate()
+    old_private, old_public = old_key.private_bytes_raw(), old_key.public_key().public_bytes_raw()
+    old_file = folder / 'recovery.key'
+    old_file.write_text(b64(old_private), encoding='ascii')
+    # Build a v1 recovery entry independently of the new recovery writer.
+    scheme = 'x25519-hkdf-sha256-aes256gcm'
+    eph = X25519PrivateKey.generate()
+    eph_pub = eph.public_key().public_bytes_raw()
+    kek = HKDF(algorithm=hashes.SHA256(), length=32, salt=eph_pub + old_public, info=scheme.encode('ascii'))
+    aes_key = kek.derive(eph.exchange(old_key.public_key()))
+    nonce = b'\0' * 12
+    env = json.loads(drc_crypt.encrypt(PLAIN, PHRASE, 'Lab rules', recovery=False))
+    env['recovery'] = {'scheme': scheme, 'public': b64(old_public), 'key_id': drc_crypt.key_id(old_public),
+                       'ephemeral': b64(eph_pub), 'nonce': b64(nonce),
+                       'ciphertext': b64(AESGCM(aes_key).encrypt(nonce, PLAIN, b'Lab rules'))}
+    legacy = json.dumps(env).encode()
+
+    monkeypatch.setattr(drc_crypt, 'recovery_dir', lambda: folder)
+    opened, forgotten = tmp_path / 'opened.qdeck', tmp_path / 'forgotten.qdeck'
+    opened.write_bytes(legacy)
+    forgotten.write_bytes(legacy)
+    assert drc_crypt.decrypt(legacy, PHRASE) == PLAIN
+    assert drc_crypt.decrypt_recovery(legacy, old_private) == PLAIN
+    with pytest.raises(drc_crypt.CryptError, match='ML-KEM-1024'):
+        drc_crypt.rekey([opened], PHRASE, NEW)
+    assert opened.read_bytes() == legacy
+
+    drc_crypt.recovery_keygen(folder)
+    assert base64.b64decode(old_file.read_bytes()) == old_private
+    assert drc_crypt.add_recovery([opened], PHRASE) == [opened.name]
+    assert json.loads(opened.read_bytes())['recovery']['scheme'] == 'ml-kem-1024-aes256gcm'
+
+    drc_crypt.recover([opened, forgotten], folder / 'recovery-mlkem1024.key', NEW)
+    for path in (opened, forgotten):
+        data = path.read_bytes()
+        assert drc_crypt.decrypt(data, NEW) == PLAIN
+        assert json.loads(data)['recovery']['scheme'] == 'ml-kem-1024-aes256gcm'
+
+
 def test_recover_changes_nothing_when_one_deck_cannot_be_recovered(tmp_path, keys):
     good, old, other = tmp_path / 'a.qdeck', tmp_path / 'b.qdeck', tmp_path / 'c.qdeck'
     good.write_bytes(drc_crypt.encrypt(PLAIN, PHRASE, 'Lab rules'))
     old.write_bytes(drc_crypt.encrypt(PLAIN, PHRASE, 'Lab rules', recovery=None))
     drc_crypt.recovery_keygen(tmp_path / 'elsewhere')
-    foreign = base64.b64decode((tmp_path / 'elsewhere' / 'recovery.pub').read_text())
+    foreign = base64.b64decode((tmp_path / 'elsewhere' / drc_crypt.RECOVERY_PUBLIC).read_text())
     other.write_bytes(drc_crypt.encrypt(PLAIN, PHRASE, 'Lab rules', recovery=foreign))
     before = good.read_bytes()
     with pytest.raises(drc_crypt.CryptError, match='b.qdeck: It has no recovery copy'):
-        drc_crypt.recover([good, old], keys / 'recovery.key', NEW)
+        drc_crypt.recover([good, old], keys / drc_crypt.RECOVERY_PRIVATE, NEW)
     with pytest.raises(drc_crypt.CryptError, match='c.qdeck: Its recovery copy is for another recovery key'):
-        drc_crypt.recover([good, other], keys / 'recovery.key', NEW)
+        drc_crypt.recover([good, other], keys / drc_crypt.RECOVERY_PRIVATE, NEW)
     env = json.loads(good.read_bytes())
     env['recovery']['ciphertext'] = env['recovery']['ciphertext'][:-4] + 'AAA='
     (tmp_path / 'd.qdeck').write_text(json.dumps(env))
     with pytest.raises(drc_crypt.CryptError, match='changed or damaged'):
-        drc_crypt.recover([tmp_path / 'd.qdeck'], keys / 'recovery.key', NEW)
+        drc_crypt.recover([tmp_path / 'd.qdeck'], keys / drc_crypt.RECOVERY_PRIVATE, NEW)
+    env = json.loads(before)
+    encapsulated = bytearray(base64.b64decode(env['recovery']['encapsulated']))
+    encapsulated[0] ^= 1
+    env['recovery']['encapsulated'] = base64.b64encode(encapsulated).decode('ascii')
+    (tmp_path / 'd.qdeck').write_text(json.dumps(env))
+    with pytest.raises(drc_crypt.CryptError, match='changed or damaged'):
+        drc_crypt.recover([good, tmp_path / 'd.qdeck'], keys / drc_crypt.RECOVERY_PRIVATE, NEW)
     assert good.read_bytes() == before  # every deck is opened before any is written
 
 
@@ -103,7 +166,7 @@ def test_rekey_and_add_recovery_keep_or_add_the_copy(tmp_path, keys, monkeypatch
     monkeypatch.setattr(drc_crypt, 'recovery_dir', lambda: tmp_path / 'nowhere')
     drc_crypt.rekey([deck], PHRASE, NEW)
     assert drc_crypt.has_recovery(deck.read_bytes())
-    drc_crypt.recover([deck], keys / 'recovery.key', PHRASE)
+    drc_crypt.recover([deck], keys / drc_crypt.RECOVERY_PRIVATE, PHRASE)
     assert drc_crypt.decrypt(deck.read_bytes(), PHRASE) == PLAIN
 
 
@@ -118,9 +181,9 @@ def test_the_command_line_the_scripts_use(tmp_path, keys):
     assert out.returncode == 0 and len(out.stdout.strip()) == 16
     status = json.loads(run('recovery-status', deck, old).stdout)
     assert [(d['name'], d['recovery']) for d in status['decks']] == [('lab.qdeck', True), ('old.qdeck', False)]
-    bad = run('recover', keys / 'recovery.key', deck, old, stdin=NEW + '\n')
+    bad = run('recover', keys / drc_crypt.RECOVERY_PRIVATE, deck, old, stdin=NEW + '\n')
     assert bad.returncode == 1 and 'old.qdeck: It has no recovery copy' in bad.stderr
     # as the scripts run it: Windows PowerShell's byte-order mark in front of what it pipes
-    assert run('recover', keys / 'recovery.key', deck, stdin=f'﻿{NEW}\n').returncode == 0
+    assert run('recover', keys / drc_crypt.RECOVERY_PRIVATE, deck, stdin=f'﻿{NEW}\n').returncode == 0
     assert drc_crypt.decrypt(deck.read_bytes(), NEW) == PLAIN
     assert run('nonsense', deck).returncode == 2  # what a copy of this file without the command answers
