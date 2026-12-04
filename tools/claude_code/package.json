@@ -1,5 +1,6 @@
 {
   "name": "qudes-claude-code",
+  "version": "0.0.0",
   "private": true,
   "description": "Claude Code, unmodified, for the app's Assistant panel (installed by the setup with npm ci; see packaging/README.md)",
   "license": "Apache-2.0",
