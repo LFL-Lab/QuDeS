@@ -129,7 +129,7 @@ if [ -x "$LDCONFIG" ]; then
   missing=''
   for l in libGL.so.1 libGLU.so.1 libOpenGL.so.0 libEGL.so.1 libXft.so.2 libXcursor.so.1 libXinerama.so.1 \
            libXrender.so.1 libxkbcommon.so.0 libfontconfig.so.1; do
-    printf '%s' "$libs" | grep -qF "$l" || missing="$missing $l"
+    grep -qF "$l" <<<"$libs" || missing="$missing $l"
   done
   [ -z "$missing" ] || warn "Missing system libraries:$missing. Install them (Debian/Ubuntu: sudo apt install libgl1 libglu1-mesa libopengl0 libegl1 libxft2 libxcursor1 libxinerama1 libxrender1 libxkbcommon0 libfontconfig1; Fedora/RHEL: sudo dnf install mesa-libGL mesa-libGLU libglvnd-opengl mesa-libEGL libXft libXcursor libXinerama libXrender libxkbcommon fontconfig), or Qiskit Metal designs and the 3D views will not load."
 fi
@@ -179,8 +179,8 @@ cd "$PREFIX" || fail "Cannot enter $PREFIX."
 say 'Setting up the Python environment (uv sync) - the first time takes a few minutes ...'
 # A release leaves out the default dependency groups (tests, pre-commit, the trame viewer), which the app does not
 # use; a source checkout is for development and keeps them.
-GROUPS=''; [ $BUILT -eq 1 ] && GROUPS='--no-default-groups'
-"$UV" sync --frozen $GROUPS || fail 'uv sync failed - see the messages above.'
+SYNC_GROUPS=''; [ $BUILT -eq 1 ] && SYNC_GROUPS='--no-default-groups'   # not GROUPS: bash keeps the user's group IDs there
+"$UV" sync --frozen $SYNC_GROUPS || fail 'uv sync failed - see the messages above.'
 short_hash uv.lock | tr -d '\n' > .venv/.lock-hash
 
 # Optional tools (launcher/layout_setup.py): none on a fresh install (the app offers each where it is first needed),
