@@ -3,10 +3,7 @@ message: "If you use QuDeS in your work, please cite it as below."
 title: "QuDeS: Quantum Device Design & Simulation"
 type: software
 authors:
-  - family-names: Das
-    given-names: Saikat
-    affiliation: "University of Southern California"
-    orcid: "https://orcid.org/0009-0004-0669-2674"
+  - name: "Levenson-Falk Lab"
 version: 1.0.0
 date-released: 2026-12-03
 license: Apache-2.0
