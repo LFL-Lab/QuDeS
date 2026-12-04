@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use QuDeS in your work, please cite it as below."
+title: "QuDeS: Quantum Device Design & Simulation"
+type: software
+authors:
+  - family-names: Das
+    given-names: Saikat
+    affiliation: "University of Southern California"
+    orcid: "https://orcid.org/0009-0004-0669-2674"
+version: 1.0.0
+date-released: 2026-12-03
+license: Apache-2.0
+repository-code: "https://github.com/LFL-Lab/QuDeS"
+url: "https://lfl-lab.github.io/QuDeS/"
+abstract: >-
+  QuDeS is an open-source app for designing superconducting quantum chips. It
+  takes a chip from a circuit schematic to a layout with design rule checks, to
+  Palace and Ansys simulations run locally or on a Slurm cluster, and to qubit
+  and resonator parameters from quantization and fast models. AI agents can
+  optionally work the same steps through the app's tools.
+keywords:
+  - superconducting qubits
+  - quantum hardware
+  - circuit quantum electrodynamics
+  - electronic design automation
+  - chip layout
+  - design rule checking
+  - finite-element simulation
