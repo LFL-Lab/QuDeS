@@ -49,6 +49,7 @@ Schematic  ->  Design  ->  GDS 4 Fab  ->  Simulate (Ansys / Palace)  ->  Results
 - [Development](#development)
 - [Contributing](#contributing)
 - [Authors](#authors)
+- [Citation](#citation)
 - [Acknowledgments](#acknowledgments)
 - [License](#license)
 
@@ -324,6 +325,21 @@ Bug reports, feature requests and pull requests are welcome.
 ## Authors
 
 QuDeS is written and maintained by **Saikat Das**.
+
+## Citation
+
+If you use QuDeS in your work, please cite it. Citation metadata is available in [CITATION.cff](CITATION.cff).
+
+```bibtex
+@software{das_qudes_2026,
+  author  = {Das, Saikat and {Levenson-Falk Lab}},
+  title   = {{QuDeS: Quantum Device Design \& Simulation}},
+  year    = {2026},
+  month   = {12},
+  version = {1.0.0},
+  url     = {https://github.com/LFL-Lab/QuDeS/releases/tag/v1.0.0}
+}
+```
 
 ## Acknowledgments
 
