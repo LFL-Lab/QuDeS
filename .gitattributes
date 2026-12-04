@@ -4,7 +4,8 @@ frontend/public/tutorials/media/**/*.webp filter=lfs diff=lfs merge=lfs -text
 *.sbatch text eol=lf
 
 # the tutorial search vocabulary is one word piece per line: keep it byte-exact
-frontend/public/tutorials/search-model/vocab.txt -text
+# and the whole search model goes into the tutorial pack, which every OS must build byte for byte
+frontend/public/tutorials/search-model/** -text
 # shell scripts run on macOS / Linux
 *.sh text eol=lf
 # desktop entries are read on Linux
