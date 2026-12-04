@@ -794,7 +794,7 @@ def add_recovery(ctx: Ctx, phrase: str | None) -> str | None:
         'or Change passphrase adds it later).')
     phrase = phrase or ask_passphrase(ctx, 'Your DRC passphrase (Enter: not now)', lay.python)
     if not phrase:
-        say('Not added: these decks cannot be recovered without the passphrase until then.', 'yellow')
+        say('To add the current recovery key later, use Edit rules or Change passphrase.', 'yellow')
         return None
     stats = {n: (lay.vault / n).stat() for n in missing}
     res = subprocess.run([*py, 'add-recovery', *(str(lay.vault / n) for n in missing)], input=(phrase + '\n').encode('utf-8'),
@@ -1333,7 +1333,9 @@ def edit_recover(ctx: Ctx) -> int:
     encrypted again with a new passphrase (backend/services/drc_crypt.py recover: all are opened first, so one without a
     recovery copy changes nothing), then the running service gets it."""
     lay = ctx.lay
-    key = lay.recovery / 'recovery.key'
+    key = lay.recovery / 'recovery-mlkem1024.key'
+    if not key.is_file():
+        key = lay.recovery / 'recovery.key'
     if not key.is_file():
         raise SetupError(f'There is no recovery key in {lay.recovery}. Update the DRC service (Stop DRC service, then '
                          'Start DRC service) to make one. Decks it encrypts from then on can be recovered.')

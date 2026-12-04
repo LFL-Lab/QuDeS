@@ -9,20 +9,17 @@ A .qdeck is JSON: {"format": "qudes-drc-deck/1", "label", "kdf": {"name": "scryp
 "ciphertext"}. The ciphertext is AES-256-GCM over the deck's JSON bytes, with the label authenticated alongside it.
 The label is the rule set's name; it is not secret and is shown while the deck is locked. Bytes are stored as Base64.
 
-The recovery copy lets an administrator recover the decks when the passphrase is forgotten. The service's setup makes
-a recovery key pair (X25519) in a folder next to the service's home, <home>-recovery, that only administrators (root)
-can open; the DRC service itself never reads it. Every deck written while the public key is there also carries
-"recovery": {"scheme", "key_id", "public", "ephemeral", "nonce", "ciphertext"}, the same deck encrypted for that key
-(an ephemeral X25519 key agreement, HKDF-SHA256, AES-256-GCM, the label authenticated). Opening it needs the private
-key, so it is no way in for anything that runs as the user. `recover` uses it to give the decks a new passphrase. A
-deck without a recovery copy has none until it is written again (Edit rules, Change
-passphrase, or add-recovery).
+The recovery copy lets an administrator recover the decks when the passphrase is forgotten. Setup makes an
+ML-KEM-1024 key pair in <home>-recovery, which only administrators (root) can open. The recovery entry has
+"scheme", "key_id", "public", "encapsulated", "nonce", and "ciphertext": the AES-256-GCM key is the shared
+secret from the encapsulation, and the label is authenticated. Setup keeps any prior X25519 key so administrators
+can still recover those decks. Editing, changing the passphrase, or adding recovery uses the installed key.
 
     python -m backend.services.drc_crypt encrypt <deck.json> <out.qdeck>    passphrase on stdin (first line)
     python -m backend.services.drc_crypt decrypt <in.qdeck> <deck.json>     passphrase on stdin
     python -m backend.services.drc_crypt rekey <a.qdeck> [<b.qdeck> ...]   old, then new passphrase on stdin
     python -m backend.services.drc_crypt recovery-keygen <folder>           the recovery key pair (kept if there)
-    python -m backend.services.drc_crypt recover <recovery.key> <a.qdeck> [...]   new passphrase on stdin
+    python -m backend.services.drc_crypt recover <recovery-mlkem1024.key> <a.qdeck> [...]   new passphrase on stdin
     python -m backend.services.drc_crypt add-recovery <a.qdeck> [...]      passphrase on stdin
     python -m backend.services.drc_crypt recovery-status <a.qdeck> [...]   JSON: which decks have the recovery copy
 
@@ -39,14 +36,18 @@ import hashlib
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 FORMAT = 'qudes-drc-deck/1'
 SUFFIX = '.qdeck'
 SCRYPT = {'n': 2 ** 17, 'r': 8, 'p': 1}  # 128 MB of memory per try: slow to guess
 MIN_PASSPHRASE = 12
-RECOVERY_SCHEME = 'x25519-hkdf-sha256-aes256gcm'
-RECOVERY_PRIVATE, RECOVERY_PUBLIC = 'recovery.key', 'recovery.pub'
+RECOVERY_SCHEME = 'ml-kem-1024-aes256gcm'
+RECOVERY_PRIVATE, RECOVERY_PUBLIC = 'recovery-mlkem1024.key', 'recovery-mlkem1024.pub'
+LEGACY_RECOVERY_SCHEME = 'x25519-hkdf-sha256-aes256gcm'
+LEGACY_RECOVERY_PRIVATE = 'recovery.key'
+ML_KEM_PUBLIC_SIZE, ML_KEM_SEED_SIZE = 1568, 64
 
 
 class CryptError(ValueError):
@@ -75,12 +76,12 @@ def recovery_dir() -> Path:
 
 
 def installed_recovery_public() -> bytes | None:
-    """Return the installed recovery key's public half (32 bytes), or None when there is none."""
+    """Return the installed ML-KEM recovery public key, or None when there is none."""
     try:
         raw = base64.b64decode((recovery_dir() / RECOVERY_PUBLIC).read_text(encoding='ascii').strip(), validate=True)
     except (OSError, ValueError):
         return None
-    return raw if len(raw) == 32 else None
+    return raw if len(raw) == ML_KEM_PUBLIC_SIZE else None
 
 
 def key_id(public: bytes) -> str:
@@ -88,26 +89,25 @@ def key_id(public: bytes) -> str:
     return hashlib.sha256(public).hexdigest()[:16]
 
 
-def _recovery_aead_key(shared: bytes, ephemeral: bytes, public: bytes) -> bytes:
-    """Derive the recovery copy's AES key from the X25519 shared secret with HKDF-SHA256."""
+def _legacy_recovery_aead_key(shared: bytes, ephemeral: bytes, public: bytes) -> bytes:
+    """Derive the AES key for an X25519 recovery copy with HKDF-SHA256."""
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
     return HKDF(algorithm=hashes.SHA256(), length=32, salt=ephemeral + public,
-                info=RECOVERY_SCHEME.encode('ascii')).derive(shared)
+                info=LEGACY_RECOVERY_SCHEME.encode('ascii')).derive(shared)
 
 
 def _recovery_block(plain: bytes, label: str, public: bytes) -> dict:
-    """Encrypt a deck for a recovery public key, with a fresh ephemeral key pair, and return the "recovery" entry."""
-    from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
+    """Encrypt a deck for an ML-KEM-1024 recovery key."""
+    from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM1024PublicKey
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
-    eph = X25519PrivateKey.generate()
-    eph_pub = eph.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
-    key = _recovery_aead_key(eph.exchange(X25519PublicKey.from_public_bytes(public)), eph_pub, public)
+    if len(public) == 32:
+        raise CryptError('Set up the updated DRC service to write a recovery copy for its ML-KEM-1024 key.')
+    key, encapsulated = MLKEM1024PublicKey.from_public_bytes(public).encapsulate()
     nonce = os.urandom(12)
-    return {'scheme': RECOVERY_SCHEME, 'key_id': key_id(public), 'public': _b64(public), 'ephemeral': _b64(eph_pub),
+    return {'scheme': RECOVERY_SCHEME, 'encapsulated': _b64(encapsulated), 'key_id': key_id(public), 'public': _b64(public),
             'nonce': _b64(nonce), 'ciphertext': _b64(AESGCM(key).encrypt(nonce, plain, label.encode('utf-8')))}
 
 
@@ -212,7 +212,10 @@ def recovery_public_of(data: bytes) -> bytes | None:
         raw = base64.b64decode(rec['public'], validate=True) if isinstance(rec, dict) else None
     except (KeyError, TypeError, ValueError):
         return None
-    return raw if raw and len(raw) == 32 else None
+    if raw and ((rec.get('scheme') == RECOVERY_SCHEME and len(raw) == ML_KEM_PUBLIC_SIZE)
+                or (rec.get('scheme') == LEGACY_RECOVERY_SCHEME and len(raw) == 32)):
+        return raw
+    return None
 
 
 def has_recovery(data: bytes) -> bool:
@@ -220,81 +223,109 @@ def has_recovery(data: bytes) -> bool:
     return recovery_public_of(data) is not None
 
 
+def _write_key(path: Path, raw: bytes, *, replace: bool) -> None:
+    """Publish a complete Base64 key file, with private permissions during the write."""
+    tmp = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    tmp_path = Path(tmp.name)
+    try:
+        with tmp:
+            tmp.write(base64.b64encode(raw) + b'\n')
+        if replace:
+            os.replace(tmp_path, path)
+        else:
+            try:
+                os.link(tmp_path, path)  # Keep the first private key if two setup runs race.
+            except FileExistsError:
+                pass
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
 def _write_all(opened: list, passphrase: str, public: bytes | None = None) -> None:
     """Write each (path, plain deck, old file's bytes) anew with `passphrase`.
 
-    The recovery copy is made for `public`, else for the installed recovery key, else for the key the old file's copy
-    was made for, so writing a deck again never drops its recovery copy.
+    Use `public`, the installed key, or the deck's own ML-KEM key. A legacy recovery copy needs an upgrade key before
+    writing so a rewrite never drops a recovery copy or creates a new X25519 copy.
     """
     installed = public or installed_recovery_public()
-    for p, plain, data in opened:
+    rewrites = [(p, encrypt(plain, passphrase, label_of(data), installed or recovery_public_of(data)))
+                for p, plain, data in opened]
+    for p, ciphertext in rewrites:
         tmp = p.with_name(p.name + '.new')
-        tmp.write_bytes(encrypt(plain, passphrase, label_of(data), installed or recovery_public_of(data)))
+        tmp.write_bytes(ciphertext)
         os.replace(tmp, p)
 
 
 def recovery_keygen(folder: Path) -> str:
-    """Make the recovery key pair in `folder` and return its key id.
-
-    The private and the public half are each stored as Base64 of the raw 32 bytes. A pair that is there already is
-    kept (its public half is rewritten if it does not match).
-    """
-    from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
-    from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat, PublicFormat
+    """Install an ML-KEM-1024 key pair, keeping any existing keys, and return its key id."""
+    from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM1024PrivateKey
 
     priv_file, pub_file = folder / RECOVERY_PRIVATE, folder / RECOVERY_PUBLIC
-    if priv_file.is_file():
-        public = _public_from_private(_read_private(priv_file))
-        if not pub_file.is_file() or pub_file.read_text(encoding='ascii').strip() != _b64(public):
-            pub_file.write_text(_b64(public) + '\n', encoding='ascii')
-        return key_id(public)
-    folder.mkdir(parents=True, exist_ok=True)
-    key = X25519PrivateKey.generate()
-    priv_file.write_text(_b64(key.private_bytes(Encoding.Raw, PrivateFormat.Raw, NoEncryption())) + '\n', encoding='ascii')
-    public = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
-    pub_file.write_text(_b64(public) + '\n', encoding='ascii')
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if not priv_file.is_file():
+        seed = MLKEM1024PrivateKey.generate().private_bytes_raw()
+        _write_key(priv_file, seed, replace=False)
+    private = _read_private(priv_file)
+    if len(private) != ML_KEM_SEED_SIZE:
+        raise CryptError(f'{priv_file} is not an ML-KEM-1024 recovery key')
+    public = _private_key(private).public_key().public_bytes_raw()
+    if not pub_file.is_file() or pub_file.read_bytes().strip() != base64.b64encode(public):
+        _write_key(pub_file, public, replace=True)
     return key_id(public)
 
 
 def _read_private(path: Path) -> bytes:
-    """Read a recovery private key file (32 raw bytes), or raise CryptError."""
+    """Read a Base64 private key, either an ML-KEM seed or a legacy X25519 key."""
     try:
         raw = base64.b64decode(path.read_text(encoding='ascii').strip(), validate=True)
     except (OSError, ValueError) as exc:
         raise CryptError(f'Cannot read the recovery key {path}: {exc}') from exc
-    if len(raw) != 32:
+    if len(raw) not in (32, ML_KEM_SEED_SIZE):
         raise CryptError(f'{path} is not a recovery key')
     return raw
 
 
-def _public_from_private(private: bytes) -> bytes:
-    """Return the public half of an X25519 private key, as raw bytes."""
+def _private_key(private: bytes):
+    """Load a stored recovery private key."""
+    from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM1024PrivateKey
     from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
-    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
-    return X25519PrivateKey.from_private_bytes(private).public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+    if len(private) == ML_KEM_SEED_SIZE:
+        return MLKEM1024PrivateKey.from_seed_bytes(private)
+    return X25519PrivateKey.from_private_bytes(private)
 
 
-def decrypt_recovery(data: bytes, private: bytes) -> bytes:
+def decrypt_recovery(data: bytes, private: bytes, legacy_key_file: Path | None = None) -> bytes:
     """Return the deck's JSON bytes from its recovery copy, opened with the recovery key's private half."""
     from cryptography.exceptions import InvalidTag
-    from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
+    from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PublicKey
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
     env = envelope(data)
     rec = env.get('recovery')
     if not isinstance(rec, dict):
         raise CryptError('It has no recovery copy (it was encrypted without a recovery key)')
-    public = _public_from_private(private)
+    scheme = rec.get('scheme')
+    if scheme == LEGACY_RECOVERY_SCHEME and legacy_key_file is not None and len(private) == ML_KEM_SEED_SIZE:
+        if legacy_key_file.is_file():
+            private = _read_private(legacy_key_file)
+    key = _private_key(private)
+    public = key.public_key().public_bytes_raw()
     if rec.get('key_id') != key_id(public):
         raise CryptError(f'Its recovery copy is for another recovery key ({rec.get("key_id")}; this one is {key_id(public)})')
     try:
-        if rec.get('scheme') != RECOVERY_SCHEME:
-            raise ValueError(f'unknown scheme {rec.get("scheme")}')
-        eph = base64.b64decode(rec['ephemeral'])
-        shared = X25519PrivateKey.from_private_bytes(private).exchange(X25519PublicKey.from_public_bytes(eph))
-        return AESGCM(_recovery_aead_key(shared, eph, public)).decrypt(
-            base64.b64decode(rec['nonce']), base64.b64decode(rec['ciphertext']), str(env.get('label') or '').encode('utf-8'))
+        if rec.get('public') != _b64(public):
+            raise ValueError('wrong public key')
+        if scheme == RECOVERY_SCHEME and len(private) == ML_KEM_SEED_SIZE:
+            aes_key = key.decapsulate(base64.b64decode(rec['encapsulated'], validate=True))
+        elif scheme == LEGACY_RECOVERY_SCHEME and len(private) == 32:
+            eph = base64.b64decode(rec['ephemeral'], validate=True)
+            aes_key = _legacy_recovery_aead_key(key.exchange(X25519PublicKey.from_public_bytes(eph)), eph, public)
+        else:
+            raise ValueError('scheme does not match the recovery key')
+        return AESGCM(aes_key).decrypt(base64.b64decode(rec['nonce'], validate=True),
+                                      base64.b64decode(rec['ciphertext'], validate=True),
+                                      str(env.get('label') or '').encode('utf-8'))
     except InvalidTag as exc:
         raise CryptError('Its recovery copy was changed or damaged') from exc
     except (KeyError, TypeError, ValueError) as exc:
@@ -304,20 +335,30 @@ def decrypt_recovery(data: bytes, private: bytes) -> bytes:
 def recover(paths: list[Path], private_key_file: Path, new: str) -> None:
     """Open every deck given with the recovery key and write it again with the passphrase `new`.
 
-    The new files carry a recovery copy for the same key. All decks are opened first, so one that cannot be recovered
-    changes nothing.
+    The new files carry a recovery copy for the ML-KEM key. All decks are opened first, so one that cannot be
+    recovered changes nothing.
     """
     if len(new) < MIN_PASSPHRASE:
         raise CryptError(f'The new passphrase must be at least {MIN_PASSPHRASE} characters.')
     private = _read_private(private_key_file)
+    if len(private) == ML_KEM_SEED_SIZE:
+        legacy = private_key_file.with_name(LEGACY_RECOVERY_PRIVATE)
+    else:
+        legacy = private_key_file
+        current = private_key_file.with_name(RECOVERY_PRIVATE)
+        if not current.is_file():
+            raise CryptError('Set up the updated DRC service to write a recovery copy for its ML-KEM-1024 key.')
+        private = _read_private(current)
+        if len(private) != ML_KEM_SEED_SIZE:
+            raise CryptError(f'{current} is not an ML-KEM-1024 recovery key')
     opened = []
     for p in paths:
         data = p.read_bytes()
         try:
-            opened.append((p, decrypt_recovery(data, private), data))
+            opened.append((p, decrypt_recovery(data, private, legacy), data))
         except CryptError as exc:
             raise CryptError(f'{p.name}: {exc}') from exc
-    _write_all(opened, new, _public_from_private(private))
+    _write_all(opened, new, _private_key(private).public_key().public_bytes_raw())
 
 
 def add_recovery(paths: list[Path], passphrase: str) -> list[str]:

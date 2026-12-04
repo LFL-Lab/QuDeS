@@ -118,6 +118,9 @@ rule lets local users start and stop only this service without a password.
 The setup also makes a recovery key next to the service's home (`/opt/qudes-drc-recovery` on Linux,
 `/Library/Application Support/QuDeS-DRC-recovery` on macOS) that only root can open. Every deck written while it is
 there carries a second copy that this key opens, so root can recover the rules when the passphrase is forgotten.
+Both copies use AES-256-GCM, and new recovery copies use ML-KEM-1024 to establish the encryption key. When you update
+the service, enter your DRC passphrase at the recovery prompt to upgrade the copies in the vault. Recover rules can
+also upgrade them with the old recovery key if you forgot the passphrase. Keep that key for any older deck backups.
 
 The DRC rules menu next to Start DRC service in the Design tab edits a deck, changes the passphrase, recovers the rules,
 or starts over. Each opens a terminal where sudo asks for your password. Edit rules opens an encrypted deck in an editor

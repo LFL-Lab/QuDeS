@@ -451,7 +451,7 @@ if ($qdecks) {
                 Write-Warning 'Not added (not the passphrase of these decks?). Nothing was changed.'
                 $Phrase = $null
             }
-        } else { Write-Warning 'Not added: these decks cannot be recovered without the passphrase until then.' }
+        } else { Write-Warning 'To add the current recovery key later, use Edit rules or Change passphrase.' }
     }
 }
 

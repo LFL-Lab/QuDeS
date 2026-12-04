@@ -406,7 +406,8 @@ def test_change_passphrase_rekeys_every_deck_with_the_services_python_then_unloc
         inst.cmd_edit(args)
 
 
-def test_recover_gives_every_deck_a_new_passphrase_with_the_recovery_key_then_unlocks(tmp_path, monkeypatch):
+@pytest.mark.parametrize('key_name', ['recovery-mlkem1024.key', 'recovery.key'])
+def test_recover_gives_every_deck_a_new_passphrase_with_the_recovery_key_then_unlocks(tmp_path, monkeypatch, key_name):
     monkeypatch.setattr(inst, 'MACOS', False)
     args, ctx = _edit_args(tmp_path, '--recover')
     for n in ('a.qdeck', 'b.qdeck'):
@@ -414,7 +415,9 @@ def test_recover_gives_every_deck_a_new_passphrase_with_the_recovery_key_then_un
     with pytest.raises(inst.SetupError, match='no recovery key'):  # set up before recovery keys: update first
         inst.cmd_edit(args)
     ctx.lay.recovery.mkdir(parents=True)
-    (ctx.lay.recovery / 'recovery.key').write_text('key')
+    (ctx.lay.recovery / key_name).write_text('key')
+    if key_name == 'recovery-mlkem1024.key':
+        (ctx.lay.recovery / 'recovery.key').write_text('legacy key')
     answers = iter(['short', 'new passphrase 1', 'typo', 'new passphrase 1', 'new passphrase 1'])
     monkeypatch.setattr(inst, 'ask_passphrase', lambda c, prompt, python=None: next(answers))
     ran, unlocked = [], []
@@ -424,7 +427,7 @@ def test_recover_gives_every_deck_a_new_passphrase_with_the_recovery_key_then_un
     assert inst.cmd_edit(args) == 0
     cmd, given = ran[0]
     assert cmd[0] == str(ctx.lay.home / 'venv' / 'bin' / 'python')
-    assert cmd[-4:] == ['recover', str(ctx.lay.recovery / 'recovery.key'), str(ctx.lay.vault / 'a.qdeck'),
+    assert cmd[-4:] == ['recover', str(ctx.lay.recovery / key_name), str(ctx.lay.vault / 'a.qdeck'),
                         str(ctx.lay.vault / 'b.qdeck')]
     assert given == b'new passphrase 1\n' and unlocked == ['new passphrase 1']  # too short and a typo asked again
     assert ctx.lay.recovery == ctx.lay.home.with_name(ctx.lay.home.name + '-recovery')  # next to the home, not in it
