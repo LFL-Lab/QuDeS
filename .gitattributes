@@ -9,3 +9,5 @@ frontend/public/tutorials/search-model/vocab.txt -text
 *.sh text eol=lf
 # desktop entries are read on Linux
 *.desktop text eol=lf
+# the signed DRC manifest is checked byte for byte: keep its LF line endings on Windows too
+packaging/drc_manifest.json -text
