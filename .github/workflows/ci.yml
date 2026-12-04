@@ -9,9 +9,9 @@ on:
   pull_request:
   workflow_dispatch:
 
-# A newer push to the same branch or pull request cancels the run still going.
+# Cancel superseded PR runs. Keep main runs independent so a docs-only push cannot cancel code checks.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -26,6 +26,36 @@ env:
   PYTHONUNBUFFERED: "1"
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs-only: ${{ steps.diff.outputs.docs-only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          fetch-depth: 0
+          sparse-checkout: .github
+          persist-credentials: false
+      - name: Check for changes outside GitHub-rendered docs
+        id: diff
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # Only skip on a successful comparison. Treat renames as a deletion and an addition.
+          if [[ -n "$BASE_SHA" ]] && git diff --quiet --no-renames "$BASE_SHA" HEAD -- \
+            ':(exclude,top,literal)README.md' \
+            ':(exclude,top,literal)CITATION.cff' \
+            ':(exclude,top,literal)CONTRIBUTING.md' \
+            ':(exclude,top,literal)SECURITY.md' \
+            ':(exclude,top,literal)TESTING.md' \
+            ':(exclude,top,glob)docs/**/*.md' \
+            ':(exclude,top,glob)docs/images/**'; then
+            echo 'docs-only=true' >> "$GITHUB_OUTPUT"
+          fi
+
   pre-commit:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -49,6 +79,8 @@ jobs:
 
   # The unit tests and the API tests are two jobs that run side by side: each takes tens of minutes on one core.
   backend:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
     name: backend (${{ matrix.suite }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -83,6 +115,8 @@ jobs:
         run: xvfb-run -a uv run pytest -q -p no:cacheprovider "backend/tests/${SUITE}"
 
   frontend:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -108,6 +142,8 @@ jobs:
       - run: node scripts/bundle-report.mjs dist-demo
 
   docs:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
