@@ -7,7 +7,18 @@ authors:
     given-names: Saikat
     affiliation: "University of Southern California"
     orcid: "https://orcid.org/0009-0004-0669-2674"
+  - family-names: Levenson-Falk
+    given-names: Eli
+    affiliation: "University of Southern California"
   - name: "Levenson-Falk Lab"
+doi: 10.5281/zenodo.24845317
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24845317
+    description: "All versions of QuDeS (Zenodo concept DOI)"
+  - type: doi
+    value: 10.5281/zenodo.24845318
+    description: "QuDeS 1.0.0"
 version: 1.0.0
 date-released: 2026-12-03
 license: Apache-2.0

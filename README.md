@@ -4,6 +4,7 @@
 From circuit sketch to chip layout to electromagnetic simulation and back to circuit parameters, in one local app.</p>
 
 <p align="center">
+  <a href="https://doi.org/10.5281/zenodo.24845317"><img alt="DOI 10.5281/zenodo.24845317" src="https://zenodo.org/badge/DOI/10.5281/zenodo.24845317.svg"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue.svg"></a>
   <img alt="Python 3.13" src="https://img.shields.io/badge/python-3.13-blue.svg">
   <img alt="Node.js 20.19+ or 22.12+" src="https://img.shields.io/badge/node.js-%E2%89%A520.19%20or%20%E2%89%A522.12-green.svg">
@@ -333,12 +334,13 @@ If you use QuDeS in your work, please cite it. Citation metadata is available in
 
 ```bibtex
 @software{das_qudes_2026,
-  author  = {Das, Saikat and {Levenson-Falk Lab}},
+  author  = {Das, Saikat and Levenson-Falk, Eli and {Levenson-Falk Lab}},
   title   = {{QuDeS: Quantum Device Design \& Simulation}},
   year    = {2026},
   month   = {12},
   version = {1.0.0},
-  url     = {https://github.com/LFL-Lab/QuDeS/releases/tag/v1.0.0}
+  doi     = {10.5281/zenodo.24845318},
+  url     = {https://doi.org/10.5281/zenodo.24845318}
 }
 ```
 
