@@ -47,7 +47,10 @@ dependencies = [
     "matplotlib",
     "holoviews",
     "datashader",
-    "paramiko>=4",
+    # Paramiko 5.1 adds the hybrid post-quantum SSH key exchange mlkem768x25519-sha256, which needs ML-KEM from
+    # cryptography 48 or newer.
+    "paramiko>=5.1",
+    "cryptography>=48",
     "pywinpty>=2 ; sys_platform == 'win32'",
     "ptyprocess>=0.7 ; sys_platform != 'win32'",
 ]

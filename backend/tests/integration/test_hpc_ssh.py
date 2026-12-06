@@ -2,6 +2,7 @@
 (keyboard-interactive): the host key question reaches the listener, the password
 from the login goes back, then exec and the interactive shell work on that one
 login. A server that asks for anything more than the password fails the login."""
+import logging
 import socket
 import threading
 import time
@@ -127,6 +128,24 @@ def test_password_login_then_exec_and_shell(fake_ssh):
     assert 'hunter2' not in str(events)
     s.disconnect()
     assert s.state == 'disconnected'
+
+
+def test_login_uses_the_post_quantum_key_exchange(fake_ssh, caplog):
+    """A login to a server that speaks mlkem768x25519-sha256 (here paramiko's own server) agrees on it, so the
+    session keys do not rest on X25519 alone. The app's paramiko and cryptography must keep offering it first."""
+    caplog.set_level(logging.DEBUG, logger='paramiko.transport')
+    assert paramiko.Transport(socket.socket()).get_security_options().kex[0] == 'mlkem768x25519-sha256'
+    port, _ = fake_ssh
+    s = hpc.Session()
+    events = []
+    s.add_listener(events.append)
+    s.connect('127.0.0.1', port, 'alice', password='hunter2')
+    assert _wait(lambda: any(e['type'] == 'prompt' for e in events))
+    s.answer(['yes'])
+    assert _wait(lambda: s.state == 'connected'), s.message
+    agreed = [r.getMessage() for r in caplog.records if r.getMessage().startswith('Kex: ')]
+    assert agreed and set(agreed) == {'Kex: mlkem768x25519-sha256'}
+    s.disconnect()
 
 
 def test_server_asking_for_more_than_a_password_fails_cleanly(fake_ssh):
