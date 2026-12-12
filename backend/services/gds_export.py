@@ -307,7 +307,9 @@ def build_library(design: dict, model: dict, center: bool = True,
     gds_layers : bool
         True for a GDS for fabrication. A shape the design put on a GDS layer of its own (``gds: [layer, datatype]``,
         see layout/gds_layers.py) is then written there as drawn, whether metal, cut-out or helper, and not with its
-        design layer's metal. The simulation's GDS leaves it off and goes by the design layers.
+        design layer's metal. The simulation's GDS leaves it off and goes by the design layers. A GDS for fabrication
+        also keeps the junction and leads of each junction connection (``junction_metal`` shapes), merged with the
+        metal of their layer. Both leave out Metal's own junction lines (rect_jj).
 
     Returns
     -------
@@ -368,7 +370,10 @@ def _build_library(design: dict, model: dict, scale: float, off, junction_layer:
             continue
         if shape['helper'] or not shape['polygons']:
             continue
-        if shape['kind'] == 'junction':
+        if shape['kind'] == 'junction' and not (gds_layers and shape.get('junction_metal')):
+            # Metal's own junction rows (a qubit's rect_jj) only mark where Simulate puts a junction, so they are never
+            # written. A junction connection's junction and leads are drawn metal: a GDS for fabrication keeps them on
+            # their layer, and a GDS for simulation leaves them out for the lumped junction Simulate puts there.
             continue
         if not shape['subtract']:
             metal.setdefault(shape['layer'], []).extend(_to_gdstk(shape['polygons'], scale, shape['layer'], off))

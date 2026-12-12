@@ -442,6 +442,9 @@ def export_design(design, resolution: int = 16) -> dict:
     shapes: list[dict] = []
     shape_counts: dict[str, int] = {}
     pins_by_comp: dict[str, list[dict]] = {}
+    # The junctions of junction connections (metal_junction.py). Their rows in the junction table are drawn metal,
+    # unlike the junction lines of Metal's own qubits (rect_jj), which only mark where a junction goes.
+    connection_junctions = set(((getattr(design, 'metadata', None) or {}).get('qudes_junctions') or {}).keys())
 
     for kind, table in design.qgeometry.tables.items():
         if table is None or len(table) == 0:
@@ -455,6 +458,8 @@ def export_design(design, resolution: int = 16) -> dict:
             shape = _row_shape(kind, row, comp, comp_name, renderer, resolution, pins_by_comp, len(shapes))
             if shape is None:
                 continue
+            if kind == 'junction' and comp_name in connection_junctions:
+                shape['junction_metal'] = True
             shapes.append(shape)
             shape_counts[comp_name] = shape_counts.get(comp_name, 0) + 1
 
