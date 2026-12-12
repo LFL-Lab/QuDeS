@@ -263,3 +263,38 @@ def test_a_junction_needs_a_class_and_pins_that_face_each_other(custom):
     doc['instances'][1]['rotation'] = 0  # the second pin points away
     (st,) = engine_metal.build(doc)['connections']
     assert not st['ok'] and 'do not face each other' in st['error']
+
+
+def test_a_gds_for_fabrication_keeps_the_junction_and_its_leads_but_not_a_qubits_junction_line(custom, tmp_path):
+    import gdstk
+
+    from backend.services import gds_export
+
+    doc = _doc({'junction_class': 'jj_manhattan', 'junction': MANHATTAN, 'lead_width': '1.5um'})
+    doc['instances'].append({'id': 'Q1', 'component': 'TransmonPocket', 'x': 0.0, 'y': 0.3, 'rotation': 0,
+                             'params': {'pocket_width': '300um', 'pocket_height': '200um'}})
+    res = engine_metal.build(doc)
+    assert res['errors'] == {}
+    design = res['design']
+    junction, leads = _parts(res)
+    drawn = unary_union([junction, *[_geom([lead], lambda s: True) for lead in leads]])
+    (rect_jj,) = [s for s in design['shapes'] if s['component'] == 'Q1' and s['kind'] == 'junction']
+    assert not rect_jj.get('junction_metal')
+    marker = _geom([rect_jj], lambda s: True)
+
+    def metal(gds_layers):
+        path = tmp_path / f'{gds_layers}.gds'
+        # Without the ground plane, which the qubit's pocket turns on and which would cover the pads' gap.
+        gds_export.write_gds(design, {'ground_as_metal': False}, path, gds_layers=gds_layers)
+        cell = gdstk.read_gds(str(path)).top_level()[0]
+        return unary_union([Polygon(p.points) for p in cell.polygons if p.layer == 1]).buffer(0)
+
+    fab, sim = metal(True), metal(False)
+    # Fabrication: the junction and both leads are metal on their layer, as drawn.
+    assert fab.intersection(drawn).area == pytest.approx(drawn.area, rel=1e-3)
+    # Simulation: the junction itself stays out, for the lumped junction Simulate puts there. Simulate draws the
+    # leads itself.
+    assert sim.intersection(junction).area < 0.05 * junction.area
+    # The qubit's junction line only marks where its junction goes, in neither GDS.
+    for gds in (fab, sim):
+        assert gds.intersection(marker).area < 1e-3 * marker.area
