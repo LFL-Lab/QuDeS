@@ -147,7 +147,7 @@ numpy==2.5.3
     #   shapely
     #   tifffile
     #   trimesh
-orjson==3.12.0
+orjson==3.13.0
     # via gdsfactory
 packaging==26.3
     # via
